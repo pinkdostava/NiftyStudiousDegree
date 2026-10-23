@@ -1,0 +1,1 @@
+- [HR privacy boundary](hr-privacy-boundary.md) — employee, contract, salary and document data must never be publicly reachable.

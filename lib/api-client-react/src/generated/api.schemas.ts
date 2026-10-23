@@ -200,17 +200,22 @@ export interface Contract {
   id: string;
   employeeId: string;
   type: ContractType;
+  customTypeName: string;
   status: ContractStatus;
   startDate: string;
   endDate: string;
+  /** @minimum 0 */
+  contractDurationMonths: number;
   contractNumber: string;
   documentId: string;
   note: string;
   payMode: ContractPayMode;
   agreedAmount: number;
   weeklyHours: number;
-  cooperativeName?: string;
-  cooperativeNumber?: string;
+  cooperativeName: string;
+  cooperativeContact: string;
+  cooperativeNumber: string;
+  nightPremiumIncludedInBase: boolean;
   demo?: boolean;
   version: number;
 }
@@ -222,7 +227,10 @@ export const EmployeeDocumentCategory = {
   contract: 'contract',
   amendment: 'amendment',
   identity: 'identity',
+  registration: 'registration',
+  sanitary: 'sanitary',
   certificate: 'certificate',
+  vacation_decision: 'vacation_decision',
   medical: 'medical',
   training: 'training',
   other: 'other',
@@ -262,7 +270,6 @@ export type SettingsOvertimeMode = typeof SettingsOvertimeMode[keyof typeof Sett
 
 
 export const SettingsOvertimeMode = {
-  monthly: 'monthly',
   daily: 'daily',
 } as const;
 
@@ -282,9 +289,9 @@ export interface Settings {
   nightEnd: string;
   legalNightStart: string;
   legalNightEnd: string;
-  /** @minimum 0 */
+  /** @minimum 26 */
   legalNightPremiumFloorPercent: number;
-  applyLegalPremiumFloor: boolean;
+  applyLegalPremiumFloor: true;
   overtimeApprovalRequired: boolean;
   /**
      * @items.minimum 0
@@ -294,6 +301,7 @@ export interface Settings {
   overtimeMode: SettingsOvertimeMode;
   dailyOvertimeHours: number;
   nightPremiumPercent: number;
+  /** @minimum 26 */
   overtimePremiumPercent: number;
   workDays: number[];
   currency: string;
@@ -341,6 +349,31 @@ export interface AlertAcknowledgement {
   version: number;
 }
 
+export type SheetSyncConfigLastSyncStatus = typeof SheetSyncConfigLastSyncStatus[keyof typeof SheetSyncConfigLastSyncStatus];
+
+
+export const SheetSyncConfigLastSyncStatus = {
+  idle: 'idle',
+  connected: 'connected',
+  synced: 'synced',
+  error: 'error',
+} as const;
+
+export type SheetSyncConfigNicknameMappings = {[key: string]: string};
+
+export interface SheetSyncConfig {
+  id: string;
+  spreadsheetUrl: string;
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  tabTitle: string;
+  nicknameMappings: SheetSyncConfigNicknameMappings;
+  lastSyncAt: string;
+  lastSyncStatus: SheetSyncConfigLastSyncStatus;
+  lastSyncSummary: string;
+  version: number;
+}
+
 export interface Workspace {
   role: WorkspaceRole;
   settings: Settings;
@@ -354,7 +387,54 @@ export interface Workspace {
   contracts: Contract[];
   documents: EmployeeDocument[];
   alertAcknowledgements: AlertAcknowledgement[];
+  sheetSyncConfigs: SheetSyncConfig[];
   audit: AuditEntry[];
+}
+
+export type SheetsMetadataTabsItem = {
+  sheetId: number;
+  title: string;
+};
+
+export interface SheetsMetadata {
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  tabs: SheetsMetadataTabsItem[];
+}
+
+export type SheetsPreviewEntriesItem = { [key: string]: unknown };
+
+export type SheetsPreviewUnknownNamesItem = { [key: string]: unknown };
+
+export type SheetsPreviewConflictsItem = { [key: string]: unknown };
+
+export interface SheetsPreview {
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  tabTitle: string;
+  entries: SheetsPreviewEntriesItem[];
+  unknownNames: SheetsPreviewUnknownNamesItem[];
+  conflicts: SheetsPreviewConflictsItem[];
+  issues: string[];
+  totalEntries: number;
+}
+
+export type SheetsImportInputNicknameMappings = {[key: string]: string};
+
+export interface SheetsImportInput {
+  spreadsheetUrl: string;
+  tabTitle: string;
+  nicknameMappings: SheetsImportInputNicknameMappings;
+  confirmConflicts: boolean;
+}
+
+export interface SheetsImportResult {
+  imported: number;
+  skipped: number;
+  unknownNames: string[];
+  conflicts: string[];
+  lastSyncAt: string;
+  message: string;
 }
 
 export interface ScheduleInput {
@@ -450,6 +530,15 @@ export const DemoInputAction = {
 export interface DemoInput {
   action: DemoInputAction;
 }
+
+export type GetHrSheetsMetadataParams = {
+spreadsheetUrl: string;
+};
+
+export type PreviewHrSheetsImportParams = {
+spreadsheetUrl: string;
+tabTitle: string;
+};
 
 export type GetScheduleParams = {
 /**

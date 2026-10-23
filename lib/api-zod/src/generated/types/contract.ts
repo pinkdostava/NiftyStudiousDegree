@@ -12,17 +12,22 @@ export interface Contract {
   id: string;
   employeeId: string;
   type: ContractType;
+  customTypeName: string;
   status: ContractStatus;
   startDate: string;
   endDate: string;
+  /** @minimum 0 */
+  contractDurationMonths: number;
   contractNumber: string;
   documentId: string;
   note: string;
   payMode: ContractPayMode;
   agreedAmount: number;
   weeklyHours: number;
-  cooperativeName?: string;
-  cooperativeNumber?: string;
+  cooperativeName: string;
+  cooperativeContact: string;
+  cooperativeNumber: string;
+  nightPremiumIncludedInBase: boolean;
   demo?: boolean;
   version: number;
 }

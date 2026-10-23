@@ -82,7 +82,7 @@ export default function PayrollPage() {
             <Stat label="Procena ukupno" value={fmtMoney(totalPay, cur)} testId="stat-total-pay" />
             <Stat label="Od toga korekcije" value={fmtMoney(totalAdj, cur)} hint={`${adjs.length} stavki`} />
             <Stat label="Ostvareni sati" value={fmtNum(num(an.data?.totals.actualHours))} />
-            <Stat label="Noćni + prekov." value={`${fmtNum(num(an.data?.totals.nightHours))} + ${fmtNum(num(an.data?.totals.overtimeHours))} h`} hint={`+${ws.settings.nightPremiumPercent}% / +${ws.settings.overtimePremiumPercent}%`} />
+            <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
           {ws.settings.extraOffDayPolicy === 'unpaid' && num(an.data?.totals.offDayExcess) > 0 && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
@@ -92,14 +92,14 @@ export default function PayrollPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Procena</th><th className="px-4 py-2" />
+                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Procena</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {an.data?.rows.map((r) => (
                         <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-pay-${r.employeeId}`}>
                           <td className="px-4 py-2 font-medium">{r.name}</td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.actualHours)}</td>
-                          <td className="px-2 py-2 text-right tnum">{fmtNum(r.nightHours)}</td>
+                          <td className="px-2 py-2 text-right tnum" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtNum(r.nightHours)} / {fmtNum(r.legalNightHours)}</td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
                           <td className="px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
                           <td className="px-2 py-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, cur)}</td>

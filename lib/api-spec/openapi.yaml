@@ -324,14 +324,16 @@ components:
         version: {type: integer}
     Contract:
       type: object
-      required: [id, employeeId, type, status, startDate, endDate, contractNumber, documentId, note, payMode, agreedAmount, weeklyHours, version]
+      required: [id, employeeId, type, customTypeName, status, startDate, endDate, contractDurationMonths, contractNumber, documentId, note, payMode, agreedAmount, weeklyHours, cooperativeName, cooperativeContact, cooperativeNumber, nightPremiumIncludedInBase, version]
       properties:
         id: {type: string}
         employeeId: {type: string}
         type: {type: string, enum: [indefinite, fixed_term, temporary, student, other]}
+        customTypeName: {type: string}
         status: {type: string, enum: [draft, active, ended, archived]}
         startDate: {type: string}
         endDate: {type: string}
+        contractDurationMonths: {type: integer, minimum: 0}
         contractNumber: {type: string}
         documentId: {type: string}
         note: {type: string}
@@ -339,7 +341,9 @@ components:
         agreedAmount: {type: number}
         weeklyHours: {type: number}
         cooperativeName: {type: string}
+        cooperativeContact: {type: string}
         cooperativeNumber: {type: string}
+        nightPremiumIncludedInBase: {type: boolean}
         demo: {type: boolean}
         version: {type: integer}
     EmployeeDocument:
@@ -349,7 +353,7 @@ components:
         id: {type: string}
         employeeId: {type: string}
         name: {type: string}
-        category: {type: string, enum: [contract, amendment, identity, certificate, medical, training, other]}
+        category: {type: string, enum: [contract, amendment, identity, registration, sanitary, certificate, vacation_decision, medical, training, other]}
         mimeType: {type: string}
         sizeBytes: {type: integer}
         uploadedAt: {type: string}
@@ -380,14 +384,14 @@ components:
         nightEnd: {type: string}
         legalNightStart: {type: string}
         legalNightEnd: {type: string}
-        legalNightPremiumFloorPercent: {type: number, minimum: 0}
-        applyLegalPremiumFloor: {type: boolean}
+        legalNightPremiumFloorPercent: {type: number, minimum: 26}
+        applyLegalPremiumFloor: {type: boolean, enum: [true]}
         overtimeApprovalRequired: {type: boolean}
         contractAlertDays: {type: array, items: {type: integer, minimum: 0, maximum: 365}}
-        overtimeMode: {type: string, enum: [monthly, daily]}
+        overtimeMode: {type: string, enum: [daily]}
         dailyOvertimeHours: {type: number}
         nightPremiumPercent: {type: number}
-        overtimePremiumPercent: {type: number}
+        overtimePremiumPercent: {type: number, minimum: 26}
         workDays: {type: array, items: {type: integer}}
         currency: {type: string}
         monthlyOffDayQuota: {type: integer, minimum: 0, maximum: 31}

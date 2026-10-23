@@ -32,12 +32,18 @@ import type {
   DocumentUploadTarget,
   ExportHrParams,
   GetAnalyticsParams,
+  GetHrSheetsMetadataParams,
   GetScheduleParams,
   HealthStatus,
+  PreviewHrSheetsImportParams,
   RecordInput,
   ScheduleEntry,
   ScheduleInput,
   Settings,
+  SheetsImportInput,
+  SheetsImportResult,
+  SheetsMetadata,
+  SheetsPreview,
   Workspace
 } from './api.schemas';
 
@@ -258,7 +264,7 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
 
 
 
-export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements',) => {
+export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs',) => {
 
 
 
@@ -266,7 +272,7 @@ export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions'
   return `/api/hr/records/${kind}`
 }
 
-export const saveRecord = async (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements',
+export const saveRecord = async (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs',
     recordInput: RecordInput, options?: Parameters<typeof customFetch>[1]): Promise<RecordInput> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -328,7 +334,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecordMutationResult = NonNullable<Awaited<ReturnType<typeof saveRecord>>>
     export type SaveRecordMutationBody = BodyType<RecordInput>
     export type SaveRecordMutationError = ErrorType<unknown>
-    export type SaveRecordMutationVariables = {kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements';data: BodyType<RecordInput>}
+    export type SaveRecordMutationVariables = {kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs';data: BodyType<RecordInput>}
 
     export const useSaveRecord = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecord>>, TError,SaveRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -669,6 +675,292 @@ export function useDownloadHrDocument<TData = Awaited<ReturnType<typeof download
 
 
 
+
+export const getGetHrSheetsMetadataUrl = (params: GetHrSheetsMetadataParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/hr/sheets/metadata?${stringifiedParams}` : `/api/hr/sheets/metadata`
+}
+
+export const getHrSheetsMetadata = async (params: GetHrSheetsMetadataParams, options?: Parameters<typeof customFetch>[1]): Promise<SheetsMetadata> => {
+
+  return customFetch<SheetsMetadata>(getGetHrSheetsMetadataUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHrSheetsMetadataQueryKey = (params?: GetHrSheetsMetadataParams,) => {
+    return [
+    `/api/hr/sheets/metadata`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetHrSheetsMetadataQueryOptions = <TData = Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError = ErrorType<unknown>>(params: GetHrSheetsMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHrSheetsMetadataQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHrSheetsMetadata>>> = ({ signal }) => getHrSheetsMetadata(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHrSheetsMetadataQueryResult = NonNullable<Awaited<ReturnType<typeof getHrSheetsMetadata>>>
+export type GetHrSheetsMetadataQueryError = ErrorType<unknown>
+
+
+export function useGetHrSheetsMetadata<TData = Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError = ErrorType<unknown>>(
+ params: GetHrSheetsMetadataParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHrSheetsMetadata>>,
+          TError,
+          Awaited<ReturnType<typeof getHrSheetsMetadata>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHrSheetsMetadata<TData = Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError = ErrorType<unknown>>(
+ params: GetHrSheetsMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHrSheetsMetadata>>,
+          TError,
+          Awaited<ReturnType<typeof getHrSheetsMetadata>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHrSheetsMetadata<TData = Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError = ErrorType<unknown>>(
+ params: GetHrSheetsMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetHrSheetsMetadata<TData = Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError = ErrorType<unknown>>(
+ params: GetHrSheetsMetadataParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsMetadata>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHrSheetsMetadataQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewHrSheetsImportUrl = (params: PreviewHrSheetsImportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/hr/sheets/preview?${stringifiedParams}` : `/api/hr/sheets/preview`
+}
+
+export const previewHrSheetsImport = async (params: PreviewHrSheetsImportParams, options?: Parameters<typeof customFetch>[1]): Promise<SheetsPreview> => {
+
+  return customFetch<SheetsPreview>(getPreviewHrSheetsImportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewHrSheetsImportQueryKey = (params?: PreviewHrSheetsImportParams,) => {
+    return [
+    `/api/hr/sheets/preview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPreviewHrSheetsImportQueryOptions = <TData = Awaited<ReturnType<typeof previewHrSheetsImport>>, TError = ErrorType<unknown>>(params: PreviewHrSheetsImportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewHrSheetsImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewHrSheetsImportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewHrSheetsImport>>> = ({ signal }) => previewHrSheetsImport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewHrSheetsImport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreviewHrSheetsImportQueryResult = NonNullable<Awaited<ReturnType<typeof previewHrSheetsImport>>>
+export type PreviewHrSheetsImportQueryError = ErrorType<unknown>
+
+
+export function usePreviewHrSheetsImport<TData = Awaited<ReturnType<typeof previewHrSheetsImport>>, TError = ErrorType<unknown>>(
+ params: PreviewHrSheetsImportParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewHrSheetsImport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewHrSheetsImport>>,
+          TError,
+          Awaited<ReturnType<typeof previewHrSheetsImport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewHrSheetsImport<TData = Awaited<ReturnType<typeof previewHrSheetsImport>>, TError = ErrorType<unknown>>(
+ params: PreviewHrSheetsImportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewHrSheetsImport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewHrSheetsImport>>,
+          TError,
+          Awaited<ReturnType<typeof previewHrSheetsImport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewHrSheetsImport<TData = Awaited<ReturnType<typeof previewHrSheetsImport>>, TError = ErrorType<unknown>>(
+ params: PreviewHrSheetsImportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewHrSheetsImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePreviewHrSheetsImport<TData = Awaited<ReturnType<typeof previewHrSheetsImport>>, TError = ErrorType<unknown>>(
+ params: PreviewHrSheetsImportParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewHrSheetsImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreviewHrSheetsImportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getImportHrSheetsScheduleUrl = () => {
+
+
+
+
+  return `/api/hr/sheets/import`
+}
+
+export const importHrSheetsSchedule = async (sheetsImportInput: SheetsImportInput, options?: Parameters<typeof customFetch>[1]): Promise<SheetsImportResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SheetsImportResult>(getImportHrSheetsScheduleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sheetsImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportHrSheetsScheduleMutationKey = () => ['importHrSheetsSchedule'] as const;
+
+export const getImportHrSheetsScheduleMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importHrSheetsSchedule>>, TError,ImportHrSheetsScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importHrSheetsSchedule>>, TError,ImportHrSheetsScheduleMutationVariables, TContext> => {
+
+const mutationKey = getImportHrSheetsScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importHrSheetsSchedule>>, ImportHrSheetsScheduleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importHrSheetsSchedule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportHrSheetsScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof importHrSheetsSchedule>>>
+    export type ImportHrSheetsScheduleMutationBody = BodyType<SheetsImportInput>
+    export type ImportHrSheetsScheduleMutationError = ErrorType<unknown>
+    export type ImportHrSheetsScheduleMutationVariables = {data: BodyType<SheetsImportInput>}
+
+    export const useImportHrSheetsSchedule = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importHrSheetsSchedule>>, TError,ImportHrSheetsScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importHrSheetsSchedule>>,
+        TError,
+        ImportHrSheetsScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportHrSheetsScheduleMutationOptions(options), queryClient);
+    }
 
 export const getGetScheduleUrl = (params: GetScheduleParams,) => {
   const normalizedParams = new URLSearchParams();

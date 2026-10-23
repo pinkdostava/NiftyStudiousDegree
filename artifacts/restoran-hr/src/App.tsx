@@ -21,6 +21,7 @@ import LeavesPage from '@/pages/leaves';
 import PayrollPage from '@/pages/payroll';
 import ReportsPage from '@/pages/reports';
 import SettingsPage from '@/pages/settings';
+import GoogleSheetsPage from '@/pages/google-sheets';
 import SetupPage from '@/pages/setup';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true } } });
@@ -153,6 +154,7 @@ function PrivateApp() {
               <Route path="/leaves" component={LeavesPage} />
               <Route path="/payroll" component={PayrollPage} />
               <Route path="/reports" component={ReportsPage} />
+              <Route path="/google-sheets" component={GoogleSheetsPage} />
               <Route path="/settings" component={SettingsPage} />
               <Route path="/setup" component={SetupPage} />
               <Route component={NotFound} />

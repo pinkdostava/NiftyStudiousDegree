@@ -29,19 +29,33 @@ function nightMinutesInSpan(start: string, span: number, windowStart: string, wi
   }
   return total;
 }
+function nightWindowContains(time: number, windowStart: string, windowEnd: string) {
+  const start = minutes(windowStart), end = minutes(windowEnd);
+  return start < end ? time >= start && time < end : time >= start || time < end;
+}
+function nightWindowOverlapMinutes(start: string, span: number, aStart: string, aEnd: string, bStart: string, bEnd: string) {
+  let total = 0;
+  for (let i = 0; i < span; i++) {
+    const time = (minutes(start) + i) % 1440;
+    if (nightWindowContains(time, aStart, aEnd) && nightWindowContains(time, bStart, bEnd)) total++;
+  }
+  return total;
+}
 export function hours(e: Data, shift: Data, rules: Data) {
-  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, breakMinutes: 0, actualEntered: false };
+  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, breakMinutes: 0, actualEntered: false };
   const extraPlannedMinutes = Number(e.extraPlannedMinutes ?? 0);
   const planned = (duration(e.plannedStart, e.plannedEnd) - e.breakMinutes + extraPlannedMinutes) / 60;
-  if (!e.actualStart || !e.actualEnd) return { planned: round(planned), actual: 0, night: 0, legalNight: 0, breakMinutes: 0, actualEntered: false };
+  if (!e.actualStart || !e.actualEnd) return { planned: round(planned), actual: 0, night: 0, legalNight: 0, nightOverlap: 0, breakMinutes: 0, actualEntered: false };
   const span = duration(e.actualStart, e.actualEnd);
   const breakMinutes = e.actualBreakMinutes ?? e.breakMinutes;
   const nightMinutes = nightMinutesInSpan(e.actualStart, span, rules.nightStart, rules.nightEnd);
   const legalNightMinutes = nightMinutesInSpan(e.actualStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+  const overlapMinutes = nightWindowOverlapMinutes(e.actualStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
   // Break placement is unknown; allocate break pro-rata between night and day.
   return { planned: round(planned), actual: round((span - breakMinutes) / 60),
     night: round(nightMinutes * (span - breakMinutes) / span / 60),
-    legalNight: round(legalNightMinutes * (span - breakMinutes) / span / 60), breakMinutes, actualEntered: true };
+    legalNight: round(legalNightMinutes * (span - breakMinutes) / span / 60),
+    nightOverlap: round(overlapMinutes * (span - breakMinutes) / span / 60), breakMinutes, actualEntered: true };
 }
 const metricKeys = ["plannedHours", "plannedExtraHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
 function sum(rows: Data[]) {
@@ -69,12 +83,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       effectiveQuota = Math.max(0, quota - previousExcess);
     }
     const days: Data[] = [];
+    let internalLegalOverlapHours = 0;
     const actualHoursByDate = new Map<string, number>();
     const actualHoursByDateDepartment = new Map<string, number>();
     for (const s of allEmployeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
       if (shift?.category !== "work") continue;
       const h = hours(s, shift, rules);
+      if (!departmentId || (s.departmentId ?? e.departmentId) === departmentId) internalLegalOverlapHours += h.nightOverlap;
       if (!h.actualEntered) continue;
       actualHoursByDate.set(s.date, (actualHoursByDate.get(s.date) ?? 0) + h.actual);
       const sectorId = s.departmentId ?? e.departmentId;
@@ -84,6 +100,13 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: departmentId ?? e.departmentId,
       plannedHours: 0, plannedExtraHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
       offDayQuota: effectiveQuota, vacationDays: 0, sickDays: 0, otherDays: 0 };
+    const [yearNumber, monthNumber] = month.split("-").map(Number);
+    const monthStart = `${month}-01`;
+    const monthEnd = new Date(Date.UTC(yearNumber, monthNumber, 0)).toISOString().slice(0, 10);
+    const contract = all.filter(r => r.kind === "contracts" && r.employeeId === e.id &&
+      r.status !== "archived" && r.status !== "draft" &&
+      r.startDate <= monthEnd && (!r.endDate || r.endDate >= monthStart))
+      .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
     const actualWorkDates = new Set<string>();
     for (const s of employeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
@@ -126,13 +149,25 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const vacationUsed = schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").length;
     row.leaveRemaining = e.annualLeaveDays == null || e.leaveYear !== Number(month.slice(0, 4)) ? null : e.annualLeaveDays - vacationUsed;
     const pos = all.find(r => r.id === e.positionId && r.kind === "positions");
-    const rate = e.hourlyRate > 0 ? e.hourlyRate : e.salary > 0 && e.monthlyHours > 0 ? e.salary / e.monthlyHours : pos?.hourlyRate || 0;
-    const fixedMonthly = e.payMode ? e.payMode === "fixed_monthly" : e.salary > 0;
-    const base = fixedMonthly ? e.salary : row.actualHours * rate;
-    const nightPremium = rules.applyLegalPremiumFloor
-      ? Math.max(rules.nightPremiumPercent, rules.legalNightPremiumFloorPercent)
-      : rules.nightPremiumPercent;
-    const nightExtra = row.nightHours * rate * nightPremium / 100;
+    const payMode = contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
+    const fixedMonthly = payMode === "fixed_monthly";
+    const salaryAmount = contract ? (contract.payMode === "fixed_monthly" ? contract.agreedAmount : 0) : e.salary;
+    const hourlyAmount = contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
+    const rate = hourlyAmount > 0 ? hourlyAmount :
+      salaryAmount > 0 && e.monthlyHours > 0 ? salaryAmount / e.monthlyHours :
+      salaryAmount > 0 && contract?.weeklyHours > 0 ? salaryAmount / (contract.weeklyHours * 52 / 12) : pos?.hourlyRate || 0;
+    const base = fixedMonthly ? salaryAmount : row.actualHours * rate;
+    const internalPremium = Number(rules.nightPremiumPercent ?? 0);
+    const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
+    const legalOnlyHours = Math.max(0, row.legalNightHours - internalLegalOverlapHours);
+    const internalOnlyHours = Math.max(0, row.nightHours - internalLegalOverlapHours);
+    const overlapPremium = rules.applyLegalPremiumFloor ? Math.max(internalPremium, legalFloor) : internalPremium;
+    const legalOnlyPremium = rules.applyLegalPremiumFloor ? legalFloor : 0;
+    const nightExtra = contract?.nightPremiumIncludedInBase ? 0 : rate / 100 * (
+      internalOnlyHours * internalPremium +
+      internalLegalOverlapHours * overlapPremium +
+      legalOnlyHours * legalOnlyPremium
+    );
     // Fixed salary covers the agreed fund; extra hours receive their base plus premium.
     const overtimeExtra = row.overtimeHours * rate * ((fixedMonthly ? 1 : 0) + rules.overtimePremiumPercent / 100);
     const adjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month).reduce((a, r) => a + r.amount, 0);
@@ -148,7 +183,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
-      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} (${nightPremium}%) + prekovremeni ${round(overtimeExtra)} + dodaci/odbici ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "fiksna mesečna zarada" : "satnica × ostvareni sati"}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
+      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni ${round(overtimeExtra)} + dodaci/odbici ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "fiksna mesečna zarada" : "satnica × ostvareni sati"}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;

@@ -36,26 +36,20 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
           <Field label="Naziv restorana"><Input value={s.restaurantName} onChange={(e) => set('restaurantName', e.target.value)} data-testid="input-restaurant-name" /></Field>
           <Field label="Valuta"><Input value={s.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} maxLength={4} data-testid="input-currency" /></Field>
         </div>
-        <div className="rounded-lg border bg-amber-50/60 px-3 py-2 text-[11px] text-amber-900">Vrednosti ispod su primeri koje sami podešavate prema svom ugovoru i praksi. Nisu zakonski podrazumevane vrednosti.</div>
+        <div className="rounded-lg border bg-amber-50/60 px-3 py-2 text-[11px] text-amber-900">Pragovi od 26% su zaštitni minimumi iz zahteva i ne mogu se sniziti ovde. Proverite sa knjigovođom kome se primenjuju; ugovori u kojima je dodatak već uračunat treba tako označiti.</div>
         <div className="grid gap-3 sm:grid-cols-4">
           <Field label="Interni noćni period od"><Input type="time" value={s.nightStart} onChange={(e) => set('nightStart', e.target.value)} data-testid="input-night-start" /></Field>
           <Field label="Interni noćni period do"><Input type="time" value={s.nightEnd} onChange={(e) => set('nightEnd', e.target.value)} data-testid="input-night-end" /></Field>
           <Field label="Referentni noćni period od"><Input type="time" value={s.legalNightStart} onChange={(e) => set('legalNightStart', e.target.value)} data-testid="input-legal-night-start" /></Field>
           <Field label="Referentni noćni period do"><Input type="time" value={s.legalNightEnd} onChange={(e) => set('legalNightEnd', e.target.value)} data-testid="input-legal-night-end" /></Field>
           <Field label="Interni dodatak za noćni rad %"><Input type="number" min={0} value={s.nightPremiumPercent} onChange={(e) => set('nightPremiumPercent', Number(e.target.value))} data-testid="input-night-premium" /></Field>
-          <Field label="Referentni minimum % (proveriti primenljivost)"><Input type="number" min={0} value={s.legalNightPremiumFloorPercent} onChange={(e) => set('legalNightPremiumFloorPercent', Number(e.target.value))} data-testid="input-legal-night-floor" /></Field>
-          <Field label="Dodatak prekovremenog rada %"><Input type="number" min={0} value={s.overtimePremiumPercent} onChange={(e) => set('overtimePremiumPercent', Number(e.target.value))} data-testid="input-overtime-premium" /></Field>
+          <Field label="Minimalni dodatak za noćni rad %"><Input type="number" min={26} value={s.legalNightPremiumFloorPercent} onChange={(e) => set('legalNightPremiumFloorPercent', Number(e.target.value))} data-testid="input-legal-night-floor" /></Field>
+          <Field label="Dodatak prekovremenog rada % (minimum 26)"><Input type="number" min={26} value={s.overtimePremiumPercent} onChange={(e) => set('overtimePremiumPercent', Number(e.target.value))} data-testid="input-overtime-premium" /></Field>
         </div>
-        <label className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs">
-          <input type="checkbox" checked={s.applyLegalPremiumFloor} onChange={(e) => set('applyLegalPremiumFloor', e.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-apply-legal-night-floor" />
-          <span>U proceni primeni veći iznos od internog dodatka i referentnog minimuma. Referentnu vrednost proverite sa knjigovođom; ona se ne uključuje automatski.</span>
-        </label>
+        <div className="rounded-md border px-3 py-2 text-xs">Referentni noćni minimum se automatski primenjuje na važeći referentni period. Ako je noćni rad već vrednovan osnovnom zaradom, označite to u konkretnom ugovoru.</div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Prekovremeni rad se računa">
-            <Select value={s.overtimeMode} onValueChange={(v) => set('overtimeMode', v as Settings['overtimeMode'])}><SelectTrigger data-testid="select-overtime-mode"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="monthly">Mesečno, iznad fonda sati</SelectItem><SelectItem value="daily">Dnevno, iznad praga</SelectItem></SelectContent></Select>
-          </Field>
-          <Field label="Dnevni prag za prekovremeni rad (h)"><Input type="number" min={0} step="0.5" value={s.dailyOvertimeHours} onChange={(e) => set('dailyOvertimeHours', Number(e.target.value))} disabled={s.overtimeMode !== 'daily'} data-testid="input-daily-overtime" /></Field>
+          <Field label="Osnova za prekovremeni rad"><div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">Dnevni prag, bez mesečnog proseka</div></Field>
+          <Field label="Dnevni prag za prekovremeni rad (h)"><Input type="number" min={0} step="0.5" value={s.dailyOvertimeHours} onChange={(e) => set('dailyOvertimeHours', Number(e.target.value))} data-testid="input-daily-overtime" /></Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Slobodni dani u mesečnoj kvoti">

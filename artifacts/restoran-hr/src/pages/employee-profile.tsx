@@ -77,7 +77,7 @@ export default function EmployeeProfile() {
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <Stat label="Ostvareno" value={`${fmtNum(row?.actualHours ?? 0)} h`} hint={`plan ${fmtNum(row?.plannedHours ?? 0)} h`} />
-                <Stat label="Noćni rad" value={`${fmtNum(row?.nightHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />{ws.settings.nightStart}–{ws.settings.nightEnd}</span>} />
+                <Stat label="Noćni rad · interno" value={`${fmtNum(row?.nightHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />referentno {fmtNum(row?.legalNightHours ?? 0)} h ({ws.settings.legalNightStart}–{ws.settings.legalNightEnd})</span>} />
                 <Stat label="Prekovremeno" value={`${fmtNum(row?.overtimeHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />{ws.settings.overtimeMode === 'daily' ? 'dnevno' : 'mesečno'}</span>} />
                 <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0)} d`} />
               </div>

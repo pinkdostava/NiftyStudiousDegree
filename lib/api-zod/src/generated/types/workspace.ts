@@ -15,6 +15,7 @@ import type { Leave } from './leave';
 import type { Member } from './member';
 import type { Position } from './position';
 import type { Settings } from './settings';
+import type { SheetSyncConfig } from './sheetSyncConfig';
 import type { ShiftType } from './shiftType';
 import type { WorkspaceRole } from './workspaceRole';
 
@@ -31,5 +32,6 @@ export interface Workspace {
   contracts: Contract[];
   documents: EmployeeDocument[];
   alertAcknowledgements: AlertAcknowledgement[];
+  sheetSyncConfigs: SheetSyncConfig[];
   audit: AuditEntry[];
 }

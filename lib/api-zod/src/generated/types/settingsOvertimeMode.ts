@@ -9,6 +9,5 @@ export type SettingsOvertimeMode = typeof SettingsOvertimeMode[keyof typeof Sett
 
 
 export const SettingsOvertimeMode = {
-  monthly: 'monthly',
   daily: 'daily',
 } as const;

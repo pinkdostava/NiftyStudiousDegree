@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Archive, Download, FileText, Plus, Upload } from 'lucide-react';
 import type { Employee } from '@workspace/api-client-react';
 import { downloadHrDocument, requestHrDocumentUpload } from '@workspace/api-client-react';
@@ -19,8 +19,10 @@ const contractTypeLabel: Record<string, string> = {
   student: 'Studentska zadruga', other: 'Drugo',
 };
 const categoryLabel: Record<string, string> = {
-  contract: 'Ugovor', amendment: 'Aneks', identity: 'Identifikacioni dokument',
-  certificate: 'Uverenje / potvrda', medical: 'Medicinski dokument', training: 'Obuka', other: 'Drugo',
+  contract: 'Ugovor', amendment: 'Aneks', identity: 'Lična dokumentacija',
+  registration: 'Prijava / odjava', sanitary: 'Sanitarna knjižica',
+  certificate: 'Uverenje / potvrda', vacation_decision: 'Rešenje o godišnjem odmoru',
+  medical: 'Lekarsko uverenje', training: 'Obuka', other: 'Druga dokumentacija',
 };
 const statusLabel: Record<string, string> = { draft: 'Nacrt', active: 'Aktivan', ended: 'Završen', archived: 'Arhiviran' };
 const acceptedTypes = new Set([
@@ -32,6 +34,13 @@ const mimeByExt: Record<string, string> = {
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 };
+function contractDurationMonths(start: string, end: string) {
+  if (!start || !end) return '';
+  const a = new Date(`${start}T12:00:00`), b = new Date(`${end}T12:00:00`);
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+  if (b.getDate() < a.getDate()) months--;
+  return Math.max(0, months);
+}
 
 function expiryLabel(date: string) {
   if (!date) return { text: 'Bez roka', tone: 'secondary' as const };
@@ -49,6 +58,7 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
   const { saveRecord } = useHrMutations();
   const { toast } = useToast();
   const [type, setType] = useState(contract?.type ?? 'indefinite');
+  const [customTypeName, setCustomTypeName] = useState(contract?.customTypeName ?? '');
   const [status, setStatus] = useState(contract?.status ?? 'active');
   const [startDate, setStart] = useState(contract?.startDate ?? new Date().toISOString().slice(0, 10));
   const [endDate, setEnd] = useState(contract?.endDate ?? '');
@@ -58,18 +68,41 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
   const [agreedAmount, setAmount] = useState(String(contract?.agreedAmount ?? 0));
   const [weeklyHours, setWeeklyHours] = useState(String(contract?.weeklyHours ?? employee.weeklyHours ?? 0));
   const [cooperativeName, setCooperativeName] = useState(contract?.cooperativeName ?? '');
+  const [cooperativeContact, setCooperativeContact] = useState(contract?.cooperativeContact ?? '');
   const [cooperativeNumber, setCooperativeNumber] = useState(contract?.cooperativeNumber ?? '');
+  const [nightPremiumIncludedInBase, setNightPremiumIncludedInBase] = useState(Boolean(contract?.nightPremiumIncludedInBase));
   const [note, setNote] = useState(contract?.note ?? '');
   const [error, setError] = useState('');
   const documents = ws.documents.filter(d => d.employeeId === employee.id && !d.archived);
+  useEffect(() => {
+    if (!open) return;
+    setType(contract?.type ?? 'indefinite');
+    setCustomTypeName(contract?.customTypeName ?? '');
+    setStatus(contract?.status ?? 'active');
+    setStart(contract?.startDate ?? new Date().toISOString().slice(0, 10));
+    setEnd(contract?.endDate ?? '');
+    setNumber(contract?.contractNumber ?? '');
+    setDocument(contract?.documentId ?? '');
+    setPayMode(contract?.payMode ?? 'fixed_monthly');
+    setAmount(String(contract?.agreedAmount ?? 0));
+    setWeeklyHours(String(contract?.weeklyHours ?? employee.weeklyHours ?? 0));
+    setCooperativeName(contract?.cooperativeName ?? '');
+    setCooperativeContact(contract?.cooperativeContact ?? '');
+    setCooperativeNumber(contract?.cooperativeNumber ?? '');
+    setNightPremiumIncludedInBase(Boolean(contract?.nightPremiumIncludedInBase));
+    setNote(contract?.note ?? '');
+    setError('');
+  }, [open, contract, employee.weeklyHours]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setError('');
     const data: Record<string, unknown> = {
-      employeeId: employee.id, type, status, startDate, endDate, contractNumber: contractNumber.trim(),
+      employeeId: employee.id, type, customTypeName: customTypeName.trim(), status, startDate, endDate,
+      contractDurationMonths: contractDurationMonths(startDate, endDate) || 0, contractNumber: contractNumber.trim(),
       documentId, payMode, agreedAmount: Number(agreedAmount), weeklyHours: Number(weeklyHours),
-      cooperativeName: cooperativeName.trim(), cooperativeNumber: cooperativeNumber.trim(), note: note.trim(),
+      cooperativeName: cooperativeName.trim(), cooperativeContact: cooperativeContact.trim(),
+      cooperativeNumber: cooperativeNumber.trim(), nightPremiumIncludedInBase, note: note.trim(),
     };
     if (contract) { data.id = contract.id; data.version = contract.version; }
     saveRecord.mutate({ kind: 'contracts', data }, {
@@ -84,9 +117,11 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Vrsta ugovora"><Select value={type} onValueChange={setType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(contractTypeLabel).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
+          {type === 'other' && <Field label="Naziv druge vrste ugovora"><Input value={customTypeName} onChange={e => setCustomTypeName(e.target.value)} required maxLength={240} /></Field>}
           <Field label="Status"><Select value={status} onValueChange={setStatus}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(statusLabel).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
           <Field label="Početak važenja"><Input type="date" required value={startDate} onChange={e => setStart(e.target.value)} /></Field>
           <Field label="Kraj važenja"><Input type="date" value={endDate} onChange={e => setEnd(e.target.value)} /></Field>
+          <Field label="Trajanje (punih meseci)"><div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">{contractDurationMonths(startDate, endDate) || (endDate ? '0' : 'Nema datuma završetka')}</div></Field>
           <Field label="Broj ugovora / aneksa"><Input value={contractNumber} onChange={e => setNumber(e.target.value)} maxLength={120} /></Field>
           <Field label="Povezani dokument"><Select value={documentId || 'none'} onValueChange={v => setDocument(v === 'none' ? '' : v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nije povezan</SelectItem>{documents.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></Field>
           <Field label="Model isplate"><Select value={payMode} onValueChange={setPayMode}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Fiksna mesečna zarada</SelectItem><SelectItem value="hourly">Po satu</SelectItem></SelectContent></Select></Field>
@@ -94,9 +129,14 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
           <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={weeklyHours} onChange={e => setWeeklyHours(e.target.value)} /></Field>
           {type === 'student' && <>
             <Field label="Naziv studentske zadruge"><Input value={cooperativeName} onChange={e => setCooperativeName(e.target.value)} maxLength={240} /></Field>
+            <Field label="Kontakt zadruge"><Input value={cooperativeContact} onChange={e => setCooperativeContact(e.target.value)} maxLength={240} /></Field>
             <Field label="Broj članske evidencije"><Input value={cooperativeNumber} onChange={e => setCooperativeNumber(e.target.value)} maxLength={120} /></Field>
           </>}
         </div>
+        <label className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs">
+          <input type="checkbox" checked={nightPremiumIncludedInBase} onChange={e => setNightPremiumIncludedInBase(e.target.checked)} className="mt-0.5 accent-primary" />
+          <span>Noćni rad je već vrednovan u osnovnoj zaradi po ovom ugovoru — ne dodavati ga ponovo u procenu.</span>
+        </label>
         <Field label="Interna napomena"><Textarea value={note} onChange={e => setNote(e.target.value)} rows={3} maxLength={20000} /></Field>
         {error && <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
         <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending}>Sačuvaj</Button></DialogFooter>

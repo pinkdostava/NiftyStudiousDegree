@@ -5,7 +5,7 @@ import { atomic, records, entries, settings, putRecord, audit, unseal, HrError, 
 import { validateRecord, ruleSchema } from "../lib/hr-validation";
 import { duration } from "../lib/hr-hours";
 import { applyLeave } from "../lib/hr-schedule";
-import { privateObjectExists } from "../lib/hr-object-storage";
+import { privateObjectMatches } from "../lib/hr-object-storage";
 import { owner } from "../middlewares/hr-auth";
 
 const router: IRouter = Router();
@@ -54,8 +54,8 @@ router.post("/records/:kind", async (req, res) => {
   const input = validateRecord(kind, kind === "documents" && storedDocument
     ? { ...req.body, objectPath: storedDocument.objectPath }
     : req.body);
-  if (kind === "documents" && !await privateObjectExists(input.objectPath)) {
-    throw new HrError(400, "Dokument nije pronađen u privatnom skladištu. Ponovite učitavanje.");
+  if (kind === "documents" && !await privateObjectMatches(input.objectPath, input.sizeBytes, input.mimeType)) {
+    throw new HrError(400, "Privatna datoteka nedostaje ili se veličina/tip ne poklapaju. Ponovite učitavanje.");
   }
   const result = await atomic(async c => {
     const all = await records(c);

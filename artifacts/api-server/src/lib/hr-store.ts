@@ -54,10 +54,10 @@ export const defaultSettings = {
   restaurantName: "Moj restoran", setupComplete: false,
   nightStart: "22:00", nightEnd: "04:00",
   legalNightStart: "22:00", legalNightEnd: "06:00",
-  legalNightPremiumFloorPercent: 26, applyLegalPremiumFloor: false,
+  legalNightPremiumFloorPercent: 26, applyLegalPremiumFloor: true,
   contractAlertDays: [60, 30, 15, 7, 0],
-  overtimeMode: "monthly",
-  dailyOvertimeHours: 8.5, nightPremiumPercent: 0, overtimePremiumPercent: 0,
+  overtimeMode: "daily",
+  dailyOvertimeHours: 8.5, nightPremiumPercent: 0, overtimePremiumPercent: 26,
   monthlyOffDayQuota: 4, extraOffDayPolicy: "review",
   workDays: [1, 2, 3, 4, 5], currency: "RSD",
 };
@@ -91,6 +91,25 @@ export async function initializeHr() {
         "UPDATE hr_settings SET data=data || jsonb_build_object('nightStart','22:00','nightEnd','04:00','legalNightStart',COALESCE(data->>'legalNightStart','22:00'),'legalNightEnd',COALESCE(data->>'legalNightEnd','06:00')) WHERE id='main' AND data->>'nightStart'='22:00' AND data->>'nightEnd'='06:00'",
       );
       await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-internal-night-window-22-04',$1)", [{}]);
+    }
+    const overtimeModeMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-daily-overtime-only'");
+    if (!overtimeModeMigration.rowCount) {
+      await c.query("UPDATE hr_settings SET data=jsonb_set(data,'{overtimeMode}','\"daily\"'::jsonb,true) WHERE id='main' AND data->>'overtimeMode'='monthly'");
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-daily-overtime-only',$1)", [{}]);
+    }
+    const legalPremiumMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-premium-floors-26'");
+    if (!legalPremiumMigration.rowCount) {
+      await c.query(`UPDATE hr_settings SET data =
+        jsonb_set(
+          jsonb_set(
+            jsonb_set(data, '{applyLegalPremiumFloor}', 'true'::jsonb, true),
+            '{legalNightPremiumFloorPercent}',
+            to_jsonb(GREATEST(COALESCE((data->>'legalNightPremiumFloorPercent')::numeric, 26), 26)), true
+          ),
+          '{overtimePremiumPercent}',
+          to_jsonb(GREATEST(COALESCE((data->>'overtimePremiumPercent')::numeric, 26), 26)), true
+        ) WHERE id='main'`);
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-premium-floors-26',$1)", [{}]);
     }
     const ownerEmail = process.env.HR_OWNER_EMAIL?.trim().toLowerCase();
     if (!ownerEmail) throw new Error("HR_OWNER_EMAIL is required");

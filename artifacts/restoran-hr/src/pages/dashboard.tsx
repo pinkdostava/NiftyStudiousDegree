@@ -32,7 +32,7 @@ export default function Dashboard() {
     const horizon = Math.max(...ws.settings.contractAlertDays, 0);
     const acknowledgements = new Map(ws.alertAcknowledgements.map(a => [`${a.entityType}:${a.entityId}`, a.acknowledgedUntil]));
     const candidates = [
-      ...ws.contracts.filter(c => c.status === 'active' && c.endDate).map(c => ({
+      ...ws.contracts.filter(c => ['active', 'ended'].includes(c.status) && c.endDate).map(c => ({
         id: c.id, employeeId: c.employeeId, entityType: 'contract' as const, label: `Ugovor · ${c.contractNumber || 'bez broja'}`, expiresAt: c.endDate,
       })),
       ...ws.documents.filter(d => !d.archived && d.expiresAt).map(d => ({
@@ -69,7 +69,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
           <Stat label="Aktivnih zaposlenih" value={ws.employees.filter((e) => e.status === 'active').length} hint={`${ws.departments.length} sektora`} testId="stat-active" />
           <Stat label="Ostvareni sati" value={fmtNum(num(t.actualHours))} delta={pct(num(t.actualHours), num(p.actualHours))} hint={`plan ${fmtNum(num(t.plannedHours))}`} testId="stat-actual" />
-          <Stat label="Noćni rad" value={`${fmtNum(num(t.nightHours))} h`} delta={pct(num(t.nightHours), num(p.nightHours))} />
+          <Stat label="Noćni rad · interno" value={`${fmtNum(num(t.nightHours))} h`} delta={pct(num(t.nightHours), num(p.nightHours))} hint={`Referentno ${fmtNum(num(t.legalNightHours))} h`} />
           <Stat label="Prekovremeno" value={`${fmtNum(num(t.overtimeHours))} h`} delta={pct(num(t.overtimeHours), num(p.overtimeHours))} />
           {can.money(ws.role) ? <Stat label="Procena zarada" value={fmtMoney(num(t.estimatedPay) || an.data?.rows.reduce((s, r) => s + (r.estimatedPay ?? 0), 0), ws.settings.currency)} hint="nije zvanični obračun" />
             : <Stat label="Odsustva u mesecu" value={`${fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} d`} />}
@@ -82,9 +82,10 @@ export default function Dashboard() {
           return <li key={`${item.entityType}:${item.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
             <Link href={`/employees/${item.employeeId}`} className="min-w-0 flex-1 hover:text-primary">
               <span className="block truncate font-medium">{fullName(person)} · {item.label}</span>
-              <span className="text-muted-foreground">{fmtDate(item.expiresAt)}</span>
+              <span className="text-muted-foreground">{depMap.get(person?.departmentId ?? '')?.name ?? 'Bez sektora'} · {fmtDate(item.expiresAt)}</span>
             </Link>
             <Badge variant={item.days <= 7 ? 'destructive' : 'secondary'}>{item.days < 0 ? `Istekao pre ${Math.abs(item.days)} d` : item.days === 0 ? 'Ističe danas' : `Ističe za ${item.days} d`}</Badge>
+            {item.entityType === 'contract' && <Link href={`/employees/${item.employeeId}`} className="rounded-md border px-2 py-1 text-[11px] hover:bg-muted">Otvori dosije</Link>}
             <Button variant="outline" size="sm" className="h-7" onClick={() => acknowledgeAlert(item)} disabled={saveRecord.isPending}>Potvrdi · 7 dana</Button>
           </li>;
         })}</ul>

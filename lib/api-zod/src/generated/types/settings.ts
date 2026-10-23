@@ -14,9 +14,9 @@ export interface Settings {
   nightEnd: string;
   legalNightStart: string;
   legalNightEnd: string;
-  /** @minimum 0 */
+  /** @minimum 26 */
   legalNightPremiumFloorPercent: number;
-  applyLegalPremiumFloor: boolean;
+  applyLegalPremiumFloor: true;
   overtimeApprovalRequired: boolean;
   /**
      * @items.minimum 0
@@ -26,6 +26,7 @@ export interface Settings {
   overtimeMode: SettingsOvertimeMode;
   dailyOvertimeHours: number;
   nightPremiumPercent: number;
+  /** @minimum 26 */
   overtimePremiumPercent: number;
   workDays: number[];
   currency: string;

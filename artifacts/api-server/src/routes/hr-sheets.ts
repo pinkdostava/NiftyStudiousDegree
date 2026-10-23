@@ -140,7 +140,7 @@ function parseSheet(values: string[][], tabTitle: string, all: Data[], schedule:
           entriesOut.push({
             date, employeeId, employeeName: employeesById.get(employeeId)?.nickname ?? person.name,
             departmentId: department.id, departmentName: department.name, shiftTypeId: shiftType.id,
-            shiftCode: shiftType.code, category, shiftLabel,
+            shiftCode: time ? `${time.start}–${time.end}` : shiftType.code, category, shiftLabel,
             plannedStart: time?.start ?? "00:00", plannedEnd: time?.end ?? "00:00",
             breakMinutes: shiftType.breakMinutes ?? 0, note: status.note,
           });
@@ -189,7 +189,7 @@ async function sheetsRequest(path: string) {
   }
   return response.json() as Promise<Data>;
 }
-async function spreadsheetMetadata(url: string) {
+async function spreadsheetMetadata(url: string): Promise<{ spreadsheetId: string; spreadsheetTitle: string; tabs: Array<{ sheetId: number; title: string }> }> {
   const id = spreadsheetId(url);
   const fields = encodeURIComponent("properties(title),sheets.properties(sheetId,title,index)");
   const data = await sheetsRequest(`/v4/spreadsheets/${id}?fields=${fields}`);
@@ -233,6 +233,10 @@ router.post("/sheets/import", async (req, res) => {
   const parsed = importBody.safeParse(req.body);
   if (!parsed.success) throw new HrError(400, "Podaci za uvoz nisu ispravni.");
   const input = parsed.data;
+  const employeeIds = new Set((await records()).filter(r => r.kind === "employees").map(r => r.id));
+  if (Object.values(input.nicknameMappings).some(employeeId => !employeeIds.has(employeeId))) {
+    throw new HrError(400, "Mapiranje mora da pokazuje na postojeće profile zaposlenih.");
+  }
   const data = await preview(input.spreadsheetUrl, input.tabTitle, input.nicknameMappings);
   if (data.conflicts.length && !input.confirmConflicts) throw new HrError(409, "Pregled sadrži višestruke ili postojeće dodele. Potvrdite uvoz samo ako je to namerno.");
 
@@ -245,7 +249,8 @@ router.post("/sheets/import", async (req, res) => {
     const currentSchedule = await entries(c);
     for (const entry of data.entries) {
       const same = currentSchedule.filter(s => s.employeeId === entry.employeeId && s.date === entry.date);
-      if (same.some(s => s.departmentId === entry.departmentId && s.shiftTypeId === entry.shiftTypeId && s.plannedStart === entry.plannedStart && s.plannedEnd === entry.plannedEnd)) {
+      if (same.some(s => s.departmentId === entry.departmentId && s.plannedStart === entry.plannedStart && s.plannedEnd === entry.plannedEnd &&
+        all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category === entry.category)) {
         skipped++;
         continue;
       }

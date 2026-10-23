@@ -61,7 +61,13 @@ export function privateObjectFile(objectPath: string): File {
   return storage.bucket(bucket).file(object);
 }
 
-export async function privateObjectExists(objectPath: string) {
-  const [exists] = await privateObjectFile(objectPath).exists();
-  return exists;
+export async function privateObjectMatches(objectPath: string, sizeBytes: number, mimeType: string) {
+  try {
+    const [metadata] = await privateObjectFile(objectPath).getMetadata();
+    return Number(metadata.size) === sizeBytes &&
+      Number(metadata.size) <= 25 * 1024 * 1024 &&
+      String(metadata.contentType ?? "") === mimeType;
+  } catch {
+    return false;
+  }
 }
