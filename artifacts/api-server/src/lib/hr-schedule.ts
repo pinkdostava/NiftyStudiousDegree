@@ -4,6 +4,12 @@ import { type Client, type Data, HrError, records, entries, seal, dateValid, aud
 import { time } from "./hr-validation";
 import { duration, interval, overlap } from "./hr-hours";
 
+function belgradeDate() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+}
+
 export async function saveCell(c: Client, input: Data, actor: string, opts: { leaveId?: string; importOnly?: boolean } = {}) {
   const parsed = SaveScheduleBody.safeParse(input);
   if (!parsed.success) throw new HrError(400, "Neispravni podaci smene.");
@@ -13,7 +19,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
   const shift = all.find(r => r.kind === "shiftTypes" && r.id === values.shiftTypeId);
   if (!e || !shift || !dateValid(values.date)) throw new HrError(400, "Zaposleni, smena ili datum nisu validni.");
   if (values.date < e.hiredAt || (e.leftAt && values.date > e.leftAt)) throw new HrError(409, "Datum je van perioda zaposlenja.");
-  if (e.status === "inactive" && !e.leftAt) throw new HrError(409, "Zaposleni je neaktivan; podesite datum odlaska ili aktivirajte profil.");
+  if (e.status === "inactive" && !e.leftAt && values.date >= belgradeDate()) {
+    throw new HrError(409, "Neaktivan zaposleni bez datuma odlaska može se rasporediti samo za raniji datum.");
+  }
 
   const schedule = await entries(c);
   const employeeDay = schedule.filter(s => s.employeeId === e.id && s.date === values.date);

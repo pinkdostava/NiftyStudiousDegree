@@ -11,7 +11,7 @@ import { PageHeader, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Field, D
 import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
 import { orderShiftTypes, SectorSchedule } from '@/components/sector-schedule';
 import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
-import { can, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
+import { can, currentDate, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
 import { cn } from '@/lib/utils';
 
 function CopyDialog({ open, onOpenChange, month }: { open: boolean; onOpenChange: (o: boolean) => void; month: string }) {
@@ -142,14 +142,17 @@ export default function SchedulePage() {
   const emps = useMemo(() => {
     const s = q.trim().toLowerCase();
     const monthStart = `${month}-01`;
+    const todayDate = currentDate();
     return ws.employees
-      .filter((e) => e.status === 'active' || (e.leftAt && e.leftAt >= monthStart) || days.some((d) => cellMap.has(`${e.id}|${d}`)))
+      .filter((e) => e.status === 'active' ||
+        days.some((d) => d < todayDate && e.hiredAt <= d && (!e.leftAt || e.leftAt >= d)) ||
+        days.some((d) => cellMap.has(`${e.id}|${d}`)))
       .filter((e) => dep === 'all' || e.departmentId === dep || days.some((day) =>
         (cellMap.get(`${e.id}|${day}`) ?? []).some((entry) => (entry.departmentId ?? e.departmentId) === dep)))
       .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname}`.toLowerCase().includes(s))
       .sort((a, b) => (a.departmentId + a.lastName).localeCompare(b.departmentId + b.lastName, 'sr'));
   }, [ws.employees, q, dep, month, days, cellMap]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = currentDate();
 
   return (
     <div>

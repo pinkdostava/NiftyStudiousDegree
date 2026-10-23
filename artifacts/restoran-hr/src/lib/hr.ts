@@ -19,6 +19,11 @@ export function currentMonth(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
+export function currentDate(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+}
 export function shiftMonth(m: string, delta: number): string {
   const [y, mo] = m.split('-').map(Number);
   const d = new Date(y, mo - 1 + delta, 1);

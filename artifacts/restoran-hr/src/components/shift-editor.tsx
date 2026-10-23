@@ -11,7 +11,7 @@ import { Field, ConfirmButton, Dot } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { categoryLabel, errorMessage, errorStatus, fmtDate, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fullName, weekday, weekdayShort } from '@/lib/hr';
 
 export type CellTarget = {
   employee?: Employee;
@@ -56,7 +56,9 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
 
   const assignedEmployee = target?.employee ?? ws.employees.find((e) => e.id === employeeId);
   const targetDepartment = ws.departments.find((d) => d.id === (target?.departmentId ?? target?.entry?.departmentId ?? target?.employee?.departmentId));
-  const employeeOptions = ws.employees.filter((e) => e.status === 'active' &&
+  const today = currentDate();
+  const employeeOptions = ws.employees.filter((e) =>
+    (e.status === 'active' || !!target?.date && target.date < today) &&
     e.hiredAt <= (target?.date ?? '') && (!e.leftAt || e.leftAt >= (target?.date ?? '')));
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
   const pickType = (id: string) => {
@@ -149,7 +151,11 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                     {employeeOptions.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}{e.nickname ? ` · ${e.nickname}` : ''} · {ws.departments.find((d) => d.id === e.departmentId)?.name ?? 'bez sektora'}</SelectItem>)}
                   </SelectContent>
                 </Select>
-                <span className="mt-1 block text-xs text-muted-foreground">Zaposlenog možete rasporediti i van njegovog osnovnog sektora. Ako već ima drugu smenu tog dana, tražiće se potvrda.</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {employeeOptions.length === 0
+                    ? 'Nijedan profil nema period zaposlenja koji obuhvata ovaj datum. Proverite datume zaposlenja i odlaska.'
+                    : 'Za raniji datum možete izabrati i bivšeg zaposlenog koji je tada bio u periodu zaposlenja. Ako već ima drugu smenu tog dana, tražiće se potvrda.'}
+                </span>
               </Field>
             )}
             <Field label="Tip smene">
