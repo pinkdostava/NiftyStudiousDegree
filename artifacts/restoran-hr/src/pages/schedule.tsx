@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Field, Dot, ReadOnlyNote } from '@/components/common';
 import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
-import { SectorSchedule } from '@/components/sector-schedule';
+import { orderShiftTypes, SectorSchedule } from '@/components/sector-schedule';
 import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { can, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
 import { cn } from '@/lib/utils';
@@ -128,6 +128,7 @@ export default function SchedulePage() {
 
   const days = useMemo(() => daysInMonth(month), [month]);
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
+  const orderedShiftTypes = useMemo(() => orderShiftTypes(ws.shiftTypes), [ws.shiftTypes]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
   const cellMap = useMemo(() => {
     const m = new Map<string, ScheduleEntry>();
@@ -166,7 +167,7 @@ export default function SchedulePage() {
             <Select value={dep} onValueChange={setDep}><SelectTrigger className="sm:w-48" data-testid="select-schedule-department"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
             {layout === 'employee' && <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground sm:ml-auto">
-              {ws.shiftTypes.map((s) => <span key={s.id} className="inline-flex items-center gap-1"><Dot color={s.color} className="h-2 w-2" /><b className="tnum">{s.code}</b> {s.name}</span>)}
+              {orderedShiftTypes.map((s) => <span key={s.id} className="inline-flex items-center gap-1"><Dot color={s.color} className="h-2 w-2" /><b className="tnum">{s.code}</b> {s.name}</span>)}
             </div>}
           </div>
 
@@ -185,7 +186,7 @@ export default function SchedulePage() {
                     days={days}
                     departments={ws.departments}
                     employees={ws.employees}
-                    shiftTypes={ws.shiftTypes}
+                    shiftTypes={orderedShiftTypes}
                     entries={sched.data ?? []}
                     departmentId={dep}
                     query={q}

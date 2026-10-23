@@ -7,10 +7,20 @@ import { weekday, weekdayShort } from '@/lib/hr';
 const categoryOrder: Record<ShiftType['category'], number> = {
   work: 0,
   off: 1,
-  vacation: 2,
-  sick: 3,
+  sick: 2,
+  vacation: 3,
   other: 4,
 };
+
+export function orderShiftTypes(types: ShiftType[]): ShiftType[] {
+  const collator = new Intl.Collator('sr', { numeric: true, sensitivity: 'base' });
+  return [...types].sort((a, b) => {
+    const categoryDifference = categoryOrder[a.category] - categoryOrder[b.category];
+    if (categoryDifference !== 0) return categoryDifference;
+    if (a.category === 'work') return collator.compare(a.code, b.code) || collator.compare(a.name, b.name);
+    return 0;
+  });
+}
 
 type Props = {
   days: string[];
@@ -31,7 +41,7 @@ export function SectorSchedule({
   days, departments, employees, shiftTypes, entries, departmentId, query, today, workDays, editable, onEdit, onAdd,
 }: Props) {
   const visibleDepartments = departments.filter((d) => departmentId === 'all' || d.id === departmentId);
-  const orderedTypes = [...shiftTypes].sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category] || a.name.localeCompare(b.name, 'sr'));
+  const orderedTypes = orderShiftTypes(shiftTypes);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const grouped = new Map<string, ScheduleEntry[]>();
   const assignedByDay = new Map<string, Set<string>>();
