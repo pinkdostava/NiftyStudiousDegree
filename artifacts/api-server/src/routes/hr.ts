@@ -61,6 +61,7 @@ router.post("/schedule/copy", async (req, res) => {
         continue;
       }
       for (const cell of batch.cells) {
+        if (cell.actualOnly) { issues.push(`${batch.date}: neplanirani stvarni sati se ne kopiraju.`); continue; }
         if (cell.sourceLeaveId) { issues.push(`${batch.date}: odobreno odsustvo se ne kopira.`); continue; }
         const shift = all.find(r => r.kind === "shiftTypes" && r.id === cell.shiftTypeId);
         if (shift?.category === "vacation" || shift?.category === "sick" || shift?.category === "other") {

@@ -4,6 +4,10 @@ import { type Client, type Data, HrError, records, entries, seal, dateValid, aud
 import { time } from "./hr-validation";
 import { duration, interval, overlap } from "./hr-hours";
 
+function todayInBelgrade() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
 export async function saveCell(c: Client, input: Data, actor: string, opts: { leaveId?: string; importOnly?: boolean } = {}) {
   const parsed = SaveScheduleBody.safeParse(input);
   if (!parsed.success) throw new HrError(400, "Neispravni podaci smene.");
@@ -14,6 +18,10 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
   if (!e || !shift || !dateValid(values.date)) throw new HrError(400, "Zaposleni, smena ili datum nisu validni.");
   if (values.date < e.hiredAt || (e.leftAt && values.date > e.leftAt)) throw new HrError(409, "Datum je van perioda zaposlenja.");
   if (e.status === "inactive" && !e.leftAt) throw new HrError(409, "Zaposleni je neaktivan; podesite datum odlaska ili aktivirajte profil.");
+  const actualOnly = values.actualOnly === true;
+  if (actualOnly && shift.category !== "work") throw new HrError(400, "Unos samo stvarnih sati važi za radnu smenu.");
+  if (actualOnly && values.date >= todayInBelgrade()) throw new HrError(409, "Unos samo stvarnih sati dostupan je za protekle dane.");
+  if (actualOnly && (!values.actualStart || !values.actualEnd)) throw new HrError(400, "Za neplaniranu smenu unesite stvarni početak i kraj.");
 
   const schedule = await entries(c);
   const employeeDay = schedule.filter(s => s.employeeId === e.id && s.date === values.date);
@@ -30,7 +38,7 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
 
   const departmentId = values.departmentId ?? old?.departmentId ?? e.departmentId;
   if (!all.some(r => r.kind === "departments" && r.id === departmentId)) throw new HrError(400, "Izabrani sektor ne postoji.");
-  const extraPlannedMinutes = Number(values.extraPlannedMinutes ?? old?.extraPlannedMinutes ?? 0);
+  const extraPlannedMinutes = actualOnly ? 0 : Number(values.extraPlannedMinutes ?? old?.extraPlannedMinutes ?? 0);
   const otherDayEntries = employeeDay.filter(s => s.id !== old?.id);
   const otherDayCategories = otherDayEntries.map(s => all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category);
   if (shift.category === "work") {
@@ -45,8 +53,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
   }
 
   const data: Data = { employeeId: e.id, date: values.date, departmentId, shiftTypeId: shift.id,
-    plannedStart: values.plannedStart ?? shift.start, plannedEnd: values.plannedEnd ?? shift.end,
-    breakMinutes: values.breakMinutes ?? shift.breakMinutes, extraPlannedMinutes,
+    plannedStart: actualOnly ? null : values.plannedStart ?? shift.start,
+    plannedEnd: actualOnly ? null : values.plannedEnd ?? shift.end,
+    breakMinutes: actualOnly ? 0 : values.breakMinutes ?? shift.breakMinutes, extraPlannedMinutes, actualOnly,
     actualStart: values.actualStart || null, actualEnd: values.actualEnd || null,
     actualBreakMinutes: values.actualBreakMinutes ?? null, note: values.note || "",
     ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
@@ -57,9 +66,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
   }
   if (shift.category === "work") {
     if (!Number.isInteger(extraPlannedMinutes) || extraPlannedMinutes < 0 || extraPlannedMinutes > 1440) throw new HrError(400, "Dodatno planirano vreme mora biti od 0 do 1.440 minuta.");
-    const plannedSpan = duration(data.plannedStart, data.plannedEnd) + extraPlannedMinutes;
-    if (data.plannedStart === data.plannedEnd || plannedSpan > 1440 || data.actualStart && data.actualStart === data.actualEnd) throw new HrError(400, "Trajanje radne smene mora biti kraće od 24 sata.");
-    if (data.breakMinutes >= plannedSpan ||
+    const plannedSpan = actualOnly ? 0 : duration(data.plannedStart, data.plannedEnd) + extraPlannedMinutes;
+    if (!actualOnly && (data.plannedStart === data.plannedEnd || plannedSpan > 1440) || data.actualStart && data.actualStart === data.actualEnd) throw new HrError(400, "Trajanje radne smene mora biti kraće od 24 sata.");
+    if (!actualOnly && data.breakMinutes >= plannedSpan ||
       data.actualStart && (data.actualBreakMinutes ?? data.breakMinutes) >= duration(data.actualStart, data.actualEnd)) throw new HrError(400, "Pauza mora biti kraća od smene.");
     for (const other of schedule.filter(s => s.employeeId === e.id && s.id !== old?.id)) {
       const otherShift = all.find(s => s.kind === "shiftTypes" && s.id === other.shiftTypeId);
@@ -67,6 +76,10 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
       for (const actual of [false, true]) {
         const a = interval(data, actual), b = interval(other, actual);
         if (a && b && overlap(a, b)) throw new HrError(409, `Sukob ${actual ? "stvarnog" : "planiranog"} vremena sa smenom ${other.date}.`);
+      }
+      if (actualOnly) {
+        const actual = interval(data, true), planned = interval(other, false);
+        if (actual && planned && overlap(actual, planned)) throw new HrError(409, `Stvarno vreme neplanirane smene preklapa se sa planom za ${other.date}.`);
       }
     }
   } else {

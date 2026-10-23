@@ -149,11 +149,13 @@ export default function SchedulePage() {
       .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname}`.toLowerCase().includes(s))
       .sort((a, b) => (a.departmentId + a.lastName).localeCompare(b.departmentId + b.lastName, 'sr'));
   }, [ws.employees, q, dep, month, days, cellMap]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
 
   return (
     <div>
-      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · dani su u redovima, a sektori i njihove smene u kolonama. Možete izabrati i prikaz po zaposlenima.`}
+      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · prošle dane možete naknadno dopuniti stvarnim vremenom, uključujući neplanirane smene.`}
         actions={<>
           <Tabs value={view} onValueChange={(v) => setView(v as 'month' | 'year')}><TabsList><TabsTrigger value="month" data-testid="tab-view-month">Mesec</TabsTrigger><TabsTrigger value="year" data-testid="tab-view-year">Godina</TabsTrigger></TabsList></Tabs>
           <MonthPicker value={month} onChange={setMonth} />
@@ -245,7 +247,7 @@ export default function SchedulePage() {
                                     <button key={en.id} type="button" onClick={() => setTarget({
                                       employee: e, date: day, entry: en, departmentId: en.departmentId ?? e.departmentId, entriesForDay,
                                     })}
-                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h planirano` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
+                                      title={`${t?.name ?? ''}${en.actualOnly ? ' · neplanirano' : ` ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}`}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h planirano` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
                                       className="relative h-7 w-full rounded-md text-[10px] font-semibold tnum transition-all hover:shadow focus:outline-none focus:ring-2 focus:ring-primary"
                                       style={{ background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` }}
                                       data-testid={index === 0 ? `cell-${e.id}-${day}` : `cell-${e.id}-${day}-${en.id}`}>

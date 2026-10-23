@@ -11,8 +11,10 @@ export interface ScheduleInput {
   date: string;
   shiftTypeId: string;
   departmentId?: string;
-  plannedStart?: string;
-  plannedEnd?: string;
+  /** @nullable */
+  plannedStart?: string | null;
+  /** @nullable */
+  plannedEnd?: string | null;
   breakMinutes?: number;
   /**
      * @minimum 0
@@ -20,6 +22,7 @@ export interface ScheduleInput {
      */
   extraPlannedMinutes?: number;
   confirmMultiAssignment?: boolean;
+  actualOnly?: boolean;
   /** @nullable */
   actualStart?: string | null;
   /** @nullable */
