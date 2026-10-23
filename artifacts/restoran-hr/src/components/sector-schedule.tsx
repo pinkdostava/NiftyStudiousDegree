@@ -34,7 +34,7 @@ type Props = {
   workDays: number[];
   editable: boolean;
   onEdit: (entry: ScheduleEntry, employee: Employee) => void;
-  onAdd: (day: string, departmentId: string, shiftTypeId: string, assignedEmployeeIds: string[]) => void;
+  onAdd: (day: string, departmentId: string, shiftTypeId: string, entriesForDay: ScheduleEntry[]) => void;
 };
 
 export function SectorSchedule({
@@ -44,16 +44,12 @@ export function SectorSchedule({
   const orderedTypes = orderShiftTypes(shiftTypes);
   const employeeById = new Map(employees.map((e) => [e.id, e]));
   const grouped = new Map<string, ScheduleEntry[]>();
-  const assignedByDay = new Map<string, Set<string>>();
   for (const entry of entries) {
     const date = entry.date.slice(0, 10);
     const employee = employeeById.get(entry.employeeId);
     if (!employee) continue;
-    const key = `${date}|${employee.departmentId}|${entry.shiftTypeId}`;
+    const key = `${date}|${entry.departmentId ?? employee.departmentId}|${entry.shiftTypeId}`;
     grouped.set(key, [...(grouped.get(key) ?? []), entry]);
-    const dayIds = assignedByDay.get(date) ?? new Set<string>();
-    dayIds.add(employee.id);
-    assignedByDay.set(date, dayIds);
   }
   const normalizedQuery = query.trim().toLocaleLowerCase('sr');
   const matchesSearch = (employee: Employee) =>
@@ -94,7 +90,6 @@ export function SectorSchedule({
         <tbody>
           {days.map((day) => {
             const dayEntries = entries.filter((entry) => entry.date.slice(0, 10) === day);
-            const assignedIds = [...(assignedByDay.get(day) ?? [])];
             const offDay = !workDays.includes(weekday(day));
             return (
               <tr key={day} className="group">
@@ -108,7 +103,7 @@ export function SectorSchedule({
                     .map((entry) => ({ entry, employee: employeeById.get(entry.employeeId) }))
                     .filter((item): item is { entry: ScheduleEntry; employee: Employee } => !!item.employee && matchesSearch(item.employee))
                     .sort((a, b) => (a.employee.nickname || a.employee.lastName).localeCompare(b.employee.nickname || b.employee.lastName, 'sr'));
-                  const create = () => onAdd(day, department.id, shift.id, assignedIds);
+                   const create = () => onAdd(day, department.id, shift.id, dayEntries);
                   return (
                     <td key={`${day}-${department.id}-${shift.id}`} className={cn('min-w-[112px] border-b border-r p-1 align-top', offDay && 'bg-secondary/30')} data-testid={`sector-cell-${day}-${department.id}-${shift.id}`}>
                       <div className="flex min-h-10 flex-col gap-1">
@@ -117,12 +112,12 @@ export function SectorSchedule({
                             key={entry.id}
                             type="button"
                             onClick={() => onEdit(entry, employee)}
-                            title={`${employee.firstName} ${employee.lastName}${employee.nickname ? ` · ${employee.nickname}` : ''} · ${shift.name}${entry.plannedStart ? ` · ${entry.plannedStart}–${entry.plannedEnd ?? ''}` : ''}${entry.note ? ` · ${entry.note}` : ''}`}
+                            title={`${employee.firstName} ${employee.lastName}${employee.nickname ? ` · ${employee.nickname}` : ''} · ${shift.name}${entry.plannedStart ? ` · ${entry.plannedStart}–${entry.plannedEnd ?? ''}` : ''}${entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h planirano` : ''}${entry.note ? ` · ${entry.note}` : ''}`}
                             className="rounded-md border px-1.5 py-1 text-left text-[11px] font-medium leading-tight hover:ring-2 hover:ring-primary/40 focus:outline-none focus:ring-2 focus:ring-primary"
                             style={{ borderColor: `${shift.color}66`, backgroundColor: `${shift.color}16`, color: shift.color }}
                           >
                             <span className="block truncate">{employee.nickname || employee.firstName}</span>
-                            {entry.plannedStart && <span className="block text-[9px] font-normal opacity-80 tnum">{entry.plannedStart}–{entry.plannedEnd}</span>}
+                            {entry.plannedStart && <span className="block text-[9px] font-normal opacity-80 tnum">{entry.plannedStart}–{entry.plannedEnd}{entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h` : ''}</span>}
                           </button>
                         ))}
                         {editable && (

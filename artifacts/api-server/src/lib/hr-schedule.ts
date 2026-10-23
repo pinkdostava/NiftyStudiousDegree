@@ -7,31 +7,59 @@ import { duration, interval, overlap } from "./hr-hours";
 export async function saveCell(c: Client, input: Data, actor: string, opts: { leaveId?: string; importOnly?: boolean } = {}) {
   const parsed = SaveScheduleBody.safeParse(input);
   if (!parsed.success) throw new HrError(400, "Neispravni podaci smene.");
+  const values = parsed.data as Data;
   const all = await records(c);
-  const e = all.find(r => r.kind === "employees" && r.id === input.employeeId);
-  const shift = all.find(r => r.kind === "shiftTypes" && r.id === input.shiftTypeId);
-  if (!e || !shift || !dateValid(input.date)) throw new HrError(400, "Zaposleni, smena ili datum nisu validni.");
-  if (input.date < e.hiredAt || (e.leftAt && input.date > e.leftAt)) throw new HrError(409, "Datum je van perioda zaposlenja.");
+  const e = all.find(r => r.kind === "employees" && r.id === values.employeeId);
+  const shift = all.find(r => r.kind === "shiftTypes" && r.id === values.shiftTypeId);
+  if (!e || !shift || !dateValid(values.date)) throw new HrError(400, "Zaposleni, smena ili datum nisu validni.");
+  if (values.date < e.hiredAt || (e.leftAt && values.date > e.leftAt)) throw new HrError(409, "Datum je van perioda zaposlenja.");
   if (e.status === "inactive" && !e.leftAt) throw new HrError(409, "Zaposleni je neaktivan; podesite datum odlaska ili aktivirajte profil.");
+
   const schedule = await entries(c);
-  const old = schedule.find(s => s.employeeId === e.id && s.date === input.date);
-  if (old && opts.importOnly) throw new HrError(409, "Ćelija već postoji; preskočena bez prepisivanja.");
+  const employeeDay = schedule.filter(s => s.employeeId === e.id && s.date === values.date);
+  const old = values.id
+    ? schedule.find(s => s.id === values.id && s.employeeId === e.id)
+    : values.version
+      ? employeeDay.find(s => s.version === values.version)
+      : undefined;
+  if ((values.id || values.version) && !old) throw new HrError(409, "Smena je promenjena ili obrisana u drugoj sesiji. Osvežite raspored.");
+  if (old && (old.date !== values.date || old.employeeId !== e.id)) throw new HrError(409, "Zaposleni i datum postojeće smene ne mogu se promeniti.");
+  if (opts.importOnly && employeeDay.length) throw new HrError(409, "Zaposleni već ima unos tog dana; postojeći raspored nije prepisan.");
   if (old?.sourceLeaveId && old.sourceLeaveId !== opts.leaveId) throw new HrError(409, "Ćelija pripada odobrenom odsustvu. Izmenite zahtev za odsustvo.");
-  if (old && input.version !== old.version) throw new HrError(409, "Smena je promenjena u drugoj sesiji. Osvežite raspored.");
-  if (!old && input.version) throw new HrError(409, "Smena je obrisana u drugoj sesiji. Osvežite raspored.");
-  const data: Data = { employeeId: e.id, date: input.date, shiftTypeId: shift.id,
-    plannedStart: input.plannedStart ?? shift.start, plannedEnd: input.plannedEnd ?? shift.end,
-    breakMinutes: input.breakMinutes ?? shift.breakMinutes, actualStart: input.actualStart || null,
-    actualEnd: input.actualEnd || null, actualBreakMinutes: input.actualBreakMinutes ?? null,
-    note: input.note || "", ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
+  if (old && values.version !== old.version) throw new HrError(409, "Smena je promenjena u drugoj sesiji. Osvežite raspored.");
+
+  const departmentId = values.departmentId ?? old?.departmentId ?? e.departmentId;
+  if (!all.some(r => r.kind === "departments" && r.id === departmentId)) throw new HrError(400, "Izabrani sektor ne postoji.");
+  const extraPlannedMinutes = Number(values.extraPlannedMinutes ?? old?.extraPlannedMinutes ?? 0);
+  const otherDayEntries = employeeDay.filter(s => s.id !== old?.id);
+  const otherDayCategories = otherDayEntries.map(s => all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category);
+  if (shift.category === "work") {
+    if (otherDayCategories.some(category => category !== "work")) {
+      throw new HrError(409, "Slobodan dan ili odsustvo ne može da se preklapa sa radnom smenom istog dana.");
+    }
+    if (!old && otherDayEntries.length && values.confirmMultiAssignment !== true) {
+      throw new HrError(409, "Zaposleni već ima planiranu smenu tog dana. Potvrdite dodatnu dodelu.");
+    }
+  } else if (otherDayEntries.length) {
+    throw new HrError(409, "Slobodan dan ili odsustvo ne može da postoji uz drugu dodelu istog dana.");
+  }
+
+  const data: Data = { employeeId: e.id, date: values.date, departmentId, shiftTypeId: shift.id,
+    plannedStart: values.plannedStart ?? shift.start, plannedEnd: values.plannedEnd ?? shift.end,
+    breakMinutes: values.breakMinutes ?? shift.breakMinutes, extraPlannedMinutes,
+    actualStart: values.actualStart || null, actualEnd: values.actualEnd || null,
+    actualBreakMinutes: values.actualBreakMinutes ?? null, note: values.note || "",
+    ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
   for (const k of ["plannedStart", "plannedEnd", "actualStart", "actualEnd"]) if (data[k] && !time.safeParse(data[k]).success) throw new HrError(400, "Vreme mora biti HH:mm.");
   if (Boolean(data.actualStart) !== Boolean(data.actualEnd)) throw new HrError(400, "Unesite i stvarni početak i stvarni kraj smene.");
   for (const key of ["breakMinutes", "actualBreakMinutes"]) {
     if (data[key] != null && (!Number.isInteger(data[key]) || data[key] < 0)) throw new HrError(400, "Pauza mora biti nenegativan broj minuta.");
   }
   if (shift.category === "work") {
-    if (data.plannedStart === data.plannedEnd || data.actualStart && data.actualStart === data.actualEnd) throw new HrError(400, "Početak i kraj radne smene ne mogu biti isti.");
-    if (data.breakMinutes >= duration(data.plannedStart, data.plannedEnd) ||
+    if (!Number.isInteger(extraPlannedMinutes) || extraPlannedMinutes < 0 || extraPlannedMinutes > 1440) throw new HrError(400, "Dodatno planirano vreme mora biti od 0 do 1.440 minuta.");
+    const plannedSpan = duration(data.plannedStart, data.plannedEnd) + extraPlannedMinutes;
+    if (data.plannedStart === data.plannedEnd || plannedSpan > 1440 || data.actualStart && data.actualStart === data.actualEnd) throw new HrError(400, "Trajanje radne smene mora biti kraće od 24 sata.");
+    if (data.breakMinutes >= plannedSpan ||
       data.actualStart && (data.actualBreakMinutes ?? data.breakMinutes) >= duration(data.actualStart, data.actualEnd)) throw new HrError(400, "Pauza mora biti kraća od smene.");
     for (const other of schedule.filter(s => s.employeeId === e.id && s.id !== old?.id)) {
       const otherShift = all.find(s => s.kind === "shiftTypes" && s.id === other.shiftTypeId);
@@ -42,9 +70,10 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
       }
     }
   } else {
+    if (extraPlannedMinutes !== 0) throw new HrError(400, "Dodatno planirano vreme može se uneti samo za radnu smenu.");
     if (data.actualStart || data.actualEnd) throw new HrError(400, "Odsustvo/slobodan dan ne može imati stvarna vremena rada.");
     if (shift.category === "vacation") {
-      if (e.annualLeaveDays == null || e.leaveYear !== Number(input.date.slice(0, 4))) throw new HrError(409, "Prvo podesite broj dana godišnjeg odmora za godinu ovog datuma.");
+      if (e.annualLeaveDays == null || e.leaveYear !== Number(values.date.slice(0, 4))) throw new HrError(409, "Prvo podesite broj dana godišnjeg odmora za godinu ovog datuma.");
       const used = schedule.filter(s => s.id !== old?.id && s.employeeId === e.id && s.date.startsWith(String(e.leaveYear)) &&
         all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category === "vacation").length;
       if (used >= e.annualLeaveDays) throw new HrError(409, "Nema preostalih dana godišnjeg odmora za ovu godinu.");
@@ -52,10 +81,11 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
     data.plannedStart = "00:00"; data.plannedEnd = "00:00"; data.breakMinutes = 0; data.actualBreakMinutes = null;
   }
   const id = old?.id || randomUUID(), version = (old?.version || 0) + 1;
-  await c.query("INSERT INTO hr_schedule(id,employee_id,date,shift_type_id,payload,version) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(employee_id,date) DO UPDATE SET shift_type_id=$4,payload=$5,version=$6",
-    [id, e.id, input.date, shift.id, seal(data), version]);
+  await c.query("INSERT INTO hr_schedule(id,employee_id,date,shift_type_id,payload,version) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET employee_id=$2,date=$3,shift_type_id=$4,payload=$5,version=$6",
+    [id, e.id, values.date, shift.id, seal(data), version]);
   const result = { ...data, id, version };
-  await audit(c, actor, old ? "Izmena" : "Unos", "schedule", id, old, result);
+  const confirmedAdditional = !old && otherDayEntries.length > 0 && shift.category === "work";
+  await audit(c, actor, confirmedAdditional ? "Potvrđena dodatna smena" : old ? "Izmena" : "Unos", "schedule", id, old, result);
   return result;
 }
 

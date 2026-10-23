@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { fmtNum, fmtMoney, fmtDate } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
-  date: 'Datum', code: 'Šifra', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
+  date: 'Datum', department: 'Sektor', code: 'Šifra', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
+  extraPlannedHours: 'Dodatno planirano h',
   actual: 'Ostvareno h', actualHours: 'Ostvareno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Od', actualEnd: 'Do', breakMinutes: 'Pauza min', actualBreakMinutes: 'Stv. pauza',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',
@@ -54,8 +55,8 @@ export function CalcDialog({ row, onClose, currency, showMoney }: { row: HourRow
         </DialogHeader>
         {row && (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-              {[['Plan', row.plannedHours], ['Ostvareno', row.actualHours], ['Noćno', row.nightHours], ['Prekovremeno', row.overtimeHours], ['Radnih dana', row.workDays]].map(([l, v]) => (
+            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+              {[['Plan', row.plannedHours], ['Dodatno planirano', row.plannedExtraHours], ['Ostvareno', row.actualHours], ['Noćno', row.nightHours], ['Prekovremeno', row.overtimeHours], ['Radnih dana', row.workDays]].map(([l, v]) => (
                 <div key={l as string} className="rounded-lg border px-2.5 py-1.5"><div className="text-muted-foreground">{l}</div><div className="tnum text-sm font-semibold">{fmtNum(v as number, 2)}</div></div>
               ))}
             </div>

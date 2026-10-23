@@ -302,12 +302,16 @@ components:
       type: object
       required: [employeeId, date, shiftTypeId]
       properties:
+        id: {type: string}
         employeeId: {type: string}
         date: {type: string}
         shiftTypeId: {type: string}
+        departmentId: {type: string}
         plannedStart: {type: string}
         plannedEnd: {type: string}
         breakMinutes: {type: number}
+        extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440}
+        confirmMultiAssignment: {type: boolean}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
         actualBreakMinutes: {type: ["number", "null"]}
@@ -331,12 +335,13 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, actualHours, nightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, actualHours, nightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
         departmentId: {type: string}
         plannedHours: {type: number}
+        plannedExtraHours: {type: number}
         actualHours: {type: number}
         nightHours: {type: number}
         overtimeHours: {type: number}

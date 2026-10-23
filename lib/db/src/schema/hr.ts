@@ -1,4 +1,4 @@
-import { pgTable, text, integer, jsonb, timestamp, uniqueIndex, index, date } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, jsonb, timestamp, index, date } from "drizzle-orm/pg-core";
 
 // Sensitive record payloads are authenticated ciphertext, never plaintext JSON.
 export const hrRecords = pgTable("hr_records", {
@@ -20,7 +20,7 @@ export const hrSchedule = pgTable("hr_schedule", {
   shiftTypeId: text("shift_type_id").notNull().references(() => hrRecords.id),
   payload: text("payload").notNull(),
   version: integer("version").notNull().default(1),
-}, t => [uniqueIndex("hr_schedule_employee_day_uq").on(t.employeeId, t.date), index("hr_schedule_date_idx").on(t.date)]);
+}, t => [index("hr_schedule_employee_day_idx").on(t.employeeId, t.date), index("hr_schedule_date_idx").on(t.date)]);
 
 export const hrAudit = pgTable("hr_audit", {
   id: text("id").primaryKey(),

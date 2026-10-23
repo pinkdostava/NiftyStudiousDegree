@@ -11,6 +11,7 @@ export interface HourRow {
   name: string;
   departmentId: string;
   plannedHours: number;
+  plannedExtraHours: number;
   actualHours: number;
   nightHours: number;
   overtimeHours: number;

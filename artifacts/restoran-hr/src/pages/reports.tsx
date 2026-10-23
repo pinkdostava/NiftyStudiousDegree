@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
-import { useAnalytics } from '@/hooks/use-hr';
+import { useAnalytics, useSchedule } from '@/hooks/use-hr';
 import { can, currentMonth, exportUrl, fmtMoney, fmtNum, monthLabel, monthNames, num, shiftMonth } from '@/lib/hr';
 
 function delta(c: number, p: number) { return p ? ((c - p) / p) * 100 : null; }
@@ -20,10 +20,15 @@ export default function ReportsPage() {
   const [calc, setCalc] = useState<HourRow | null>(null);
   const money = can.money(ws.role);
   const an = useAnalytics({ month, ...(dep !== 'all' ? { departmentId: dep } : {}), ...(emp !== 'all' ? { employeeId: emp } : {}) });
+  const schedule = useSchedule(month);
+  const scheduledInDepartment = new Set((schedule.data ?? [])
+    .filter((entry) => dep !== 'all' && (entry.departmentId ?? ws.employees.find((e) => e.id === entry.employeeId)?.departmentId) === dep)
+    .map((entry) => entry.employeeId));
   const t = an.data?.totals ?? {}; const p = an.data?.previousTotals ?? {};
-  const yearly = useMemo(() => (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Ostvareno: num(y.actualHours), Plan: num(y.plannedHours), Noćno: num(y.nightHours), Prekovremeno: num(y.overtimeHours) })), [an.data]);
+  const yearly = useMemo(() => (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Ostvareno: num(y.actualHours), Plan: num(y.plannedHours), 'Dodatno planirano': num(y.plannedExtraHours), Noćno: num(y.nightHours), Prekovremeno: num(y.overtimeHours) })), [an.data]);
   const compare = [
     { name: 'Plan', Prethodni: num(p.plannedHours), Tekući: num(t.plannedHours) },
+    { name: 'Dodatno planirano', Prethodni: num(p.plannedExtraHours), Tekući: num(t.plannedExtraHours) },
     { name: 'Ostvareno', Prethodni: num(p.actualHours), Tekući: num(t.actualHours) },
     { name: 'Noćno', Prethodni: num(p.nightHours), Tekući: num(t.nightHours) },
     { name: 'Prekov.', Prethodni: num(p.overtimeHours), Tekući: num(t.overtimeHours) },
@@ -43,16 +48,17 @@ export default function ReportsPage() {
       <div className="mb-4 flex flex-col sm:flex-row gap-2 no-print">
         <Select value={dep} onValueChange={(v) => { setDep(v); setEmp('all'); }}><SelectTrigger className="sm:w-52" data-testid="select-report-department"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
-        <Select value={emp} onValueChange={setEmp}><SelectTrigger className="sm:w-60" data-testid="select-report-employee"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Svi zaposleni</SelectItem>{ws.employees.filter((e) => dep === 'all' || e.departmentId === dep).map((e) => <SelectItem key={e.id} value={e.id}>{e.firstName} {e.lastName}</SelectItem>)}</SelectContent></Select>
+          <Select value={emp} onValueChange={setEmp}><SelectTrigger className="sm:w-60" data-testid="select-report-employee"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">Svi zaposleni</SelectItem>{ws.employees.filter((e) => dep === 'all' || e.departmentId === dep || scheduledInDepartment.has(e.id)).map((e) => <SelectItem key={e.id} value={e.id}>{e.firstName} {e.lastName}</SelectItem>)}</SelectContent></Select>
         <span className="text-[11px] text-muted-foreground self-center sm:ml-auto inline-flex items-center gap-1"><Download className="h-3 w-3" />Izvoz sadrži podatke prema vašoj ulozi.</span>
       </div>
 
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-4">
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
+            <Stat label="Dodatno planirano h" value={fmtNum(num(t.plannedExtraHours))} delta={delta(num(t.plannedExtraHours), num(p.plannedExtraHours))} hint="Planirano, nije stvarno odrađeno" />
             <Stat label="Ostvareno h" value={fmtNum(num(t.actualHours))} delta={delta(num(t.actualHours), num(p.actualHours))} />
             <Stat label="Noćno h" value={fmtNum(num(t.nightHours))} delta={delta(num(t.nightHours), num(p.nightHours))} />
             <Stat label="Prekovremeno h" value={fmtNum(num(t.overtimeHours))} delta={delta(num(t.overtimeHours), num(p.overtimeHours))} />
@@ -72,7 +78,7 @@ export default function ReportsPage() {
                 <div className="h-60"><ResponsiveContainer><LineChart data={yearly} margin={{ left: -16 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} />
                   <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} /><Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line dataKey="Plan" stroke="hsl(var(--chart-2))" strokeDasharray="4 3" dot={false} /><Line dataKey="Ostvareno" stroke="hsl(var(--chart-1))" strokeWidth={2} dot={{ r: 2 }} />
+                  <Line dataKey="Plan" stroke="hsl(var(--chart-2))" strokeDasharray="4 3" dot={false} /><Line dataKey="Dodatno planirano" stroke="hsl(var(--chart-3))" strokeDasharray="3 3" dot={false} /><Line dataKey="Ostvareno" stroke="hsl(var(--chart-1))" strokeWidth={2} dot={{ r: 2 }} />
                   <Line dataKey="Noćno" stroke="hsl(var(--chart-5))" dot={false} /><Line dataKey="Prekovremeno" stroke="hsl(var(--chart-4))" dot={false} />
                 </LineChart></ResponsiveContainer></div>
               )}
@@ -80,10 +86,11 @@ export default function ReportsPage() {
           </div>
 
           <Panel title="Po sektorima" className="mb-4" bodyClass="p-0">
+            <p className="px-4 pt-3 text-[11px] text-muted-foreground">Sati i odsustva se grupišu po sektoru konkretne smene. Procena plate ostaje prikazana uz osnovni sektor zaposlenog.</p>
             <div className="overflow-x-auto"><table className="w-full text-sm">
-              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Ostvareno</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO</th><th className="px-2 py-2 text-right">Bol.</th>{money && <th className="px-4 py-2 text-right">Procena</th>}</tr></thead>
+              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor rasporeda</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Dodatno planirano</th><th className="px-2 py-2 text-right">Ostvareno</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO</th><th className="px-2 py-2 text-right">Bol.</th>{money && <th className="px-4 py-2 text-right">Procena*</th>}</tr></thead>
               <tbody className="divide-y">{an.data.departmentTotals.map((d, i) => (
-                <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.offDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.vacationDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.sickDays), 0)}</td>{money && <td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td>}</tr>
+                <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedExtraHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.offDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.vacationDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.sickDays), 0)}</td>{money && <td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td>}</tr>
               ))}</tbody>
             </table></div>
           </Panel>
@@ -92,12 +99,12 @@ export default function ReportsPage() {
             {an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema redova za izabrane filtere" /></div> : (
               <div className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Ostv.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th><th className="px-2 text-right">GO preost.</th>{money && <th className="px-2 text-right">Procena</th>}<th className="px-4 no-print" />
+                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Dodatno planirano</th><th className="px-2 text-right">Ostv.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th><th className="px-2 text-right">GO preost.</th>{money && <th className="px-2 text-right">Procena</th>}<th className="px-4 no-print" />
                 </tr></thead>
                 <tbody className="divide-y">{an.data.rows.map((r) => (
                   <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-report-${r.employeeId}`}>
                     <td className="px-4 py-1.5 font-medium whitespace-nowrap">{r.name}</td>
-                    {[r.plannedHours, r.actualHours, r.nightHours, r.overtimeHours].map((v, i) => <td key={i} className="px-2 text-right tnum">{fmtNum(v)}</td>)}
+                    {[r.plannedHours, r.plannedExtraHours, r.actualHours, r.nightHours, r.overtimeHours].map((v, i) => <td key={i} className="px-2 text-right tnum">{fmtNum(v)}</td>)}
                     {[r.workDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
                     <td className="px-2 text-right tnum text-muted-foreground" title={r.offDayExcess ? `${r.offDayExcess} slobodnih dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
                     {[r.vacationDays, r.sickDays, r.otherDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}

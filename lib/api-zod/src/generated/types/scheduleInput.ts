@@ -6,12 +6,20 @@
  */
 
 export interface ScheduleInput {
+  id?: string;
   employeeId: string;
   date: string;
   shiftTypeId: string;
+  departmentId?: string;
   plannedStart?: string;
   plannedEnd?: string;
   breakMinutes?: number;
+  /**
+     * @minimum 0
+     * @maximum 1440
+     */
+  extraPlannedMinutes?: number;
+  confirmMultiAssignment?: boolean;
   /** @nullable */
   actualStart?: string | null;
   /** @nullable */

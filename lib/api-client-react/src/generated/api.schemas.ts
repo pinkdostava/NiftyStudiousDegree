@@ -214,12 +214,20 @@ export interface Workspace {
 }
 
 export interface ScheduleInput {
+  id?: string;
   employeeId: string;
   date: string;
   shiftTypeId: string;
+  departmentId?: string;
   plannedStart?: string;
   plannedEnd?: string;
   breakMinutes?: number;
+  /**
+     * @minimum 0
+     * @maximum 1440
+     */
+  extraPlannedMinutes?: number;
+  confirmMultiAssignment?: boolean;
   /** @nullable */
   actualStart?: string | null;
   /** @nullable */
@@ -249,6 +257,7 @@ export interface HourRow {
   name: string;
   departmentId: string;
   plannedHours: number;
+  plannedExtraHours: number;
   actualHours: number;
   nightHours: number;
   overtimeHours: number;

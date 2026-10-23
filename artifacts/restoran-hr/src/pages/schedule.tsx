@@ -104,7 +104,7 @@ function YearView({ month, onPick }: { month: string; onPick: (m: string) => voi
                 <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary/30" style={{ width: `${(p / max) * 100}%` }} /></div>
                 <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${(a / max) * 100}%` }} /></div>
               </div>
-              <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
+              <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)} · dodatno {fmtNum(num(y?.plannedExtraHours))}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
             </button>
           );
         })}
@@ -131,8 +131,11 @@ export default function SchedulePage() {
   const orderedShiftTypes = useMemo(() => orderShiftTypes(ws.shiftTypes), [ws.shiftTypes]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
   const cellMap = useMemo(() => {
-    const m = new Map<string, ScheduleEntry>();
-    (sched.data ?? []).forEach((e) => m.set(`${e.employeeId}|${e.date.slice(0, 10)}`, e));
+    const m = new Map<string, ScheduleEntry[]>();
+    (sched.data ?? []).forEach((entry) => {
+      const key = `${entry.employeeId}|${entry.date.slice(0, 10)}`;
+      m.set(key, [...(m.get(key) ?? []), entry]);
+    });
     return m;
   }, [sched.data]);
   const rowMap = useMemo(() => new Map((an.data?.rows ?? []).map((r) => [r.employeeId, r])), [an.data]);
@@ -141,7 +144,8 @@ export default function SchedulePage() {
     const monthStart = `${month}-01`;
     return ws.employees
       .filter((e) => e.status === 'active' || (e.leftAt && e.leftAt >= monthStart) || days.some((d) => cellMap.has(`${e.id}|${d}`)))
-      .filter((e) => dep === 'all' || e.departmentId === dep)
+      .filter((e) => dep === 'all' || e.departmentId === dep || days.some((day) =>
+        (cellMap.get(`${e.id}|${day}`) ?? []).some((entry) => (entry.departmentId ?? e.departmentId) === dep)))
       .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname}`.toLowerCase().includes(s))
       .sort((a, b) => (a.departmentId + a.lastName).localeCompare(b.departmentId + b.lastName, 'sr'));
   }, [ws.employees, q, dep, month, days, cellMap]);
@@ -177,6 +181,7 @@ export default function SchedulePage() {
               : <div className="space-y-2">
                   {an.data && <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground tnum" data-testid="sector-schedule-summary">
                     <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} ostv. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
+                    <span>Dodatno planirano {fmtNum(num(an.data.totals.plannedExtraHours))} h</span>
                     <span>Noćno {fmtNum(num(an.data.totals.nightHours))} h</span>
                     <span>Prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h</span>
                     <span>Slobodni {fmtNum(num(an.data.totals.offDays), 0)}</span>
@@ -193,8 +198,12 @@ export default function SchedulePage() {
                     today={today}
                     workDays={ws.settings.workDays}
                     editable={editable}
-                    onEdit={(entry, employee) => setTarget({ employee, date: entry.date.slice(0, 10), entry })}
-                    onAdd={(date, departmentId, shiftTypeId, assignedEmployeeIds) => setTarget({ date, departmentId, shiftTypeId, assignedEmployeeIds })}
+                    onEdit={(entry, employee) => setTarget({
+                      employee, date: entry.date.slice(0, 10), entry,
+                      departmentId: entry.departmentId ?? employee.departmentId,
+                      entriesForDay: (sched.data ?? []).filter((item) => item.date.slice(0, 10) === entry.date.slice(0, 10)),
+                    })}
+                    onAdd={(date, departmentId, shiftTypeId, entriesForDay) => setTarget({ date, departmentId, shiftTypeId, entriesForDay })}
                   />
                 </div>
           ) : emps.length === 0 ? (
@@ -223,19 +232,39 @@ export default function SchedulePage() {
                           <div className="text-[10.5px] text-muted-foreground pl-3.5">{e.nickname}</div>
                         </td>
                         {days.map((day) => {
-                          const en = cellMap.get(`${e.id}|${day}`); const t = en ? typeMap.get(en.shiftTypeId) : undefined;
+                          const cellEntries = cellMap.get(`${e.id}|${day}`) ?? [];
+                          const entriesForDay = (sched.data ?? []).filter((entry) => entry.date.slice(0, 10) === day);
                           const off = !ws.settings.workDays.includes(weekday(day));
-                          const hasActual = !!(en?.actualStart && en?.actualEnd);
                           return (
                             <td key={day} className={cn('border-b p-0.5', off && 'bg-secondary/50')}>
-                              <button type="button" onClick={() => setTarget({ employee: e, date: day, entry: en })} title={en ? `${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}` : 'Prazno'}
-                                className={cn('relative h-8 w-full min-w-[34px] rounded-md text-[11px] font-semibold tnum transition-all hover:scale-105 hover:shadow focus:outline-none focus:ring-2 focus:ring-primary', !en && 'text-transparent hover:text-muted-foreground hover:bg-muted')}
-                                style={en ? { background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` } : undefined}
-                                data-testid={`cell-${e.id}-${day}`}>
-                                {en ? (t?.code ?? '?') : '+'}
-                                {hasActual && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />}
-                                {en?.note && <span className="absolute left-0.5 bottom-0.5 h-1 w-1 rounded-full bg-amber-500" />}
-                              </button>
+                              <div className="flex min-w-[34px] flex-col gap-0.5">
+                                {cellEntries.map((en, index) => {
+                                  const t = typeMap.get(en.shiftTypeId);
+                                  const hasActual = !!(en.actualStart && en.actualEnd);
+                                  return (
+                                    <button key={en.id} type="button" onClick={() => setTarget({
+                                      employee: e, date: day, entry: en, departmentId: en.departmentId ?? e.departmentId, entriesForDay,
+                                    })}
+                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h planirano` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
+                                      className="relative h-7 w-full rounded-md text-[10px] font-semibold tnum transition-all hover:shadow focus:outline-none focus:ring-2 focus:ring-primary"
+                                      style={{ background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` }}
+                                      data-testid={index === 0 ? `cell-${e.id}-${day}` : `cell-${e.id}-${day}-${en.id}`}>
+                                      {t?.code ?? '?'}
+                                      {en.extraPlannedMinutes ? <span className="ml-0.5 text-[8px]">+{en.extraPlannedMinutes / 60}</span> : null}
+                                      {hasActual && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                                      {en.note && <span className="absolute left-0.5 bottom-0.5 h-1 w-1 rounded-full bg-amber-500" />}
+                                    </button>
+                                  );
+                                })}
+                                {editable && (
+                                  <button type="button" onClick={() => setTarget({
+                                    employee: e, date: day, departmentId: e.departmentId, entriesForDay,
+                                  })}
+                                    aria-label={`Dodaj smenu: ${fullName(e)}, ${day}`}
+                                    className={cn('h-5 w-full rounded border border-dashed text-[10px] text-muted-foreground/70 hover:border-primary/50 hover:bg-primary/5 hover:text-primary', !cellEntries.length && 'h-8 border-transparent')}
+                                    data-testid={`button-add-cell-${e.id}-${day}`}>+</button>
+                                )}
+                              </div>
                             </td>
                           );
                         })}

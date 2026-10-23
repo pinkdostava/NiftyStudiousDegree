@@ -38,7 +38,8 @@ Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena r
 
 - Privatni zapisi, raspored i istorijski snimci su AES-GCM šifrovani na nivou aplikacije. Ključ je izveden iz `SESSION_SECRET`. Ne menjati/brisati taj secret bez kontrolisane migracije šifrovanih podataka; gubitak ključa znači gubitak pristupa postojećim zapisima.
 - Sve izmene su transakcione i serijalizovane DB advisory zaključavanjem. Izmene zapisa i ćelija koriste verzije za detekciju konkurentnih izmena.
-- Svaki zaposleni ima najviše jednu ćeliju po datumu. Proveravaju se i preklapanja radnih smena kroz ponoć.
+- Isti zaposleni može imati više radnih smena u jednom danu samo uz eksplicitnu potvrdu; planirana i stvarna vremena ne smeju da se preklapaju. Slobodan dan ili odsustvo ne može stajati uz radnu smenu. Sektor se čuva po raspoređenoj smeni, a osnovni sektor ostaje na profilu.
+- Dodatno planirano vreme je odvojeno od stvarnih sati: povećava plan, ali se ne računa kao odrađeno niti kao prekovremeni rad dok se ne unesu stvarna vremena.
 - Odobreno odsustvo kreira povezane ćelije samo na konfigurisanom skupu radnih dana. Menjati zahtev, ne direktno povezanu ćeliju. Zauzet plan se ne briše automatski.
 - Stvarni sati postoje samo ako su upisana oba stvarna vremena. Pauza se odbija od ukupnog vremena; u nedostatku položaja pauze, noćni minuti se umanjuju srazmerno. Računica koristi lokalno zidno vreme i jasno navodi tu metodologiju.
 - Fiksna plata se ne umanjuje automatski za odsustvo. Vlasnik koristi vidljive korekcije. Satna zarada koristi stvarne sate. Dodatak za prekovremeno ne duplira već plaćenu osnovnu satnicu.

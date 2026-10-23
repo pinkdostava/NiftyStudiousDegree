@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { GetScheduleQueryParams, GetScheduleResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
-import { atomic, records, entries, settings, monthValid, HrError, audit } from "../lib/hr-store";
+import { atomic, records, entries, settings, monthValid, HrError, audit, type Data } from "../lib/hr-store";
 import { analytics } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
 import recordRoutes from "./hr-records";
@@ -43,22 +43,42 @@ router.post("/schedule/copy", async (req, res) => {
   const result = await atomic(async c => {
     const all = await records(c), schedule = await entries(c), issues: string[] = [];
     let count = 0;
-    for (const cell of schedule.filter(s => s.date.startsWith(input.sourceMonth) && (!input.sourceEmployeeId || s.employeeId === input.sourceEmployeeId) && (!input.employeeId || input.sourceEmployeeId || s.employeeId === input.employeeId))) {
-      if (cell.sourceLeaveId) { issues.push(`${cell.date}: odobreno odsustvo se ne kopira.`); continue; }
-      const shift = all.find(r => r.kind === "shiftTypes" && r.id === cell.shiftTypeId);
-      if (shift?.category === "vacation" || shift?.category === "sick" || shift?.category === "other") { issues.push(`${cell.date}: odsustva se ne kopiraju.`); continue; }
+    const batches = new Map<string, { employeeId: string; date: string; cells: Data[] }>();
+    const sourceCells = schedule.filter(s => s.date.startsWith(input.sourceMonth) &&
+      (!input.sourceEmployeeId || s.employeeId === input.sourceEmployeeId) &&
+      (!input.employeeId || input.sourceEmployeeId || s.employeeId === input.employeeId));
+    for (const cell of sourceCells) {
       const date = input.targetMonth + cell.date.slice(7);
       const employeeId = input.sourceEmployeeId && input.employeeId ? input.employeeId : cell.employeeId;
-      await c.query("SAVEPOINT copy_cell");
-      try {
-        await saveCell(c, { employeeId, date, shiftTypeId: cell.shiftTypeId,
-          plannedStart: cell.plannedStart, plannedEnd: cell.plannedEnd, breakMinutes: cell.breakMinutes, note: "" }, req.hr.userId, { importOnly: true });
-        count++;
-        await c.query("RELEASE SAVEPOINT copy_cell");
-      } catch (e) {
-        await c.query("ROLLBACK TO SAVEPOINT copy_cell");
-        if (!(e instanceof HrError)) throw e;
-        issues.push(`${date}: ${e.message}`);
+      const key = `${employeeId}|${date}`;
+      const batch = batches.get(key) ?? { employeeId, date, cells: [] as Data[] };
+      batch.cells.push(cell);
+      batches.set(key, batch);
+    }
+    for (const batch of batches.values()) {
+      if (schedule.some(s => s.employeeId === batch.employeeId && s.date === batch.date)) {
+        issues.push(`${batch.date}: postojeći raspored nije prepisan.`);
+        continue;
+      }
+      for (const cell of batch.cells) {
+        if (cell.sourceLeaveId) { issues.push(`${batch.date}: odobreno odsustvo se ne kopira.`); continue; }
+        const shift = all.find(r => r.kind === "shiftTypes" && r.id === cell.shiftTypeId);
+        if (shift?.category === "vacation" || shift?.category === "sick" || shift?.category === "other") {
+          issues.push(`${batch.date}: odsustva se ne kopiraju.`); continue;
+        }
+        await c.query("SAVEPOINT copy_cell");
+        try {
+          await saveCell(c, { employeeId: batch.employeeId, date: batch.date, shiftTypeId: cell.shiftTypeId,
+            departmentId: cell.departmentId, plannedStart: cell.plannedStart, plannedEnd: cell.plannedEnd,
+            breakMinutes: cell.breakMinutes, extraPlannedMinutes: cell.extraPlannedMinutes, note: "",
+            confirmMultiAssignment: true }, req.hr.userId);
+          count++;
+          await c.query("RELEASE SAVEPOINT copy_cell");
+        } catch (e) {
+          await c.query("ROLLBACK TO SAVEPOINT copy_cell");
+          if (!(e instanceof HrError)) throw e;
+          issues.push(`${batch.date}: ${e.message}`);
+        }
       }
     }
     return { message: `Kopirano ${count} smena. Postojeće ćelije i odsustva nisu prepisani.`, count, issues };
