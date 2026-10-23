@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { Lock, CalendarRange, Users, Calculator, FileSpreadsheet, ShieldCheck, ArrowRight, KeyRound } from 'lucide-react';
+import { Lock, CalendarRange, Users, Calculator, CalendarDays, ShieldCheck, ArrowRight, KeyRound } from 'lucide-react';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -7,7 +7,7 @@ const MODULES = [
   { icon: Users, t: 'Evidencija osoblja', d: 'Kartoni zaposlenih, sektori i pozicije, istorija promena na jednom mestu.' },
   { icon: CalendarRange, t: 'Mesečni raspored', d: 'Matrica zaposleni × dan, planirano i ostvareno vreme, noćne smene preko ponoći.' },
   { icon: Calculator, t: 'Proverljiv obračun', d: 'Sati, noćni rad i prekovremeni sa obrazloženjem dan po dan. Procena, ne zvanični obračun.' },
-  { icon: FileSpreadsheet, t: 'Google Sheets uvoz', d: 'Čitanje postojeće tabele smena, samo u prazna polja. Izvor se nikad ne menja.' },
+  { icon: CalendarDays, t: 'Odsustva i slobodni dani', d: 'Evidencija godišnjih odmora, bolovanja i mesečne kvote slobodnih dana.' },
 ];
 
 export default function Landing() {

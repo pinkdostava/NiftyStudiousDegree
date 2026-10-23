@@ -21,10 +21,8 @@ export function redact(all: Data[], role: string): Data[] {
 router.get("/workspace", async (req, res) => {
   const all = redact(await records(), req.hr.role);
   const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at DESC LIMIT 500");
-  const sheet = await pool.query("SELECT data FROM hr_settings WHERE id='sheets'");
   const payload: Data = {
     role: req.hr.role, settings: await settings(),
-    sheets: req.hr.role === "owner" && sheet.rows[0]?.data?.sealed ? unseal(sheet.rows[0].data.sealed) : {},
     audit: a.rows.map(r => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};

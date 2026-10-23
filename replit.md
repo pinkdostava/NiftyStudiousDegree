@@ -5,12 +5,12 @@ Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena r
 ## Product and scope
 
 - Vlasnik sam upravlja podacima; početni obim je približno 30 zaposlenih i 5 sektora, bez tih ograničenja u aplikaciji.
-- Prioritet: stvaran unos zaposlenih i sektora, mesečni raspored i proverljiva analitika. Sheets i procene plata nadograđuju tu osnovu.
+- Prioritet: stvaran unos zaposlenih i sektora, mesečni raspored i proverljiva analitika. Raspored se pravi direktno u aplikaciji.
 - Nikada ne predstavljati demonstracione zaposlene kao stvarne. DEMO unos je izričita opcija, sa oznakama i odvojenim brisanjem.
 - Lični podaci ne smeju biti na javnim stranicama. Plate vidi samo vlasnik; menadžer upravlja evidencijom bez iznosa plata, pregled je samo za čitanje.
 - Broj dana odmora se podešava po zaposlenom i godini; ne pretpostavljati prava na odmor.
 - Ne hardkodovati zakonske norme. Obračun zarade je interna procena, ne poreski ili zvanični obračun.
-- Google Sheets podrazumevano samo čitanje. Nema pisanja izvornog dokumenta. Nepoznati zaposleni/šifre i zauzete ćelije se prijavljuju, ne prepisuju.
+- U mesečnoj kvoti podrazumevano su četiri evidentirana slobodna dana po zaposlenom; vlasnik bira da li se višak ručno proverava, vodi kao neplaćen ili smanjuje kvotu narednog meseca. Novčani odbitak za neplaćeni višak ne računa se automatski — vlasnik unosi proverenu korekciju.
 
 ## Run & Operate
 
@@ -32,7 +32,7 @@ Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena r
 
 ## Important decisions
 
-- Privatni zapisi, raspored, istorijski snimci i konfiguracija Sheets su AES-GCM šifrovani na nivou aplikacije. Ključ je izveden iz `SESSION_SECRET`. Ne menjati/brisati taj secret bez kontrolisane migracije šifrovanih podataka; gubitak ključa znači gubitak pristupa postojećim zapisima.
+- Privatni zapisi, raspored i istorijski snimci su AES-GCM šifrovani na nivou aplikacije. Ključ je izveden iz `SESSION_SECRET`. Ne menjati/brisati taj secret bez kontrolisane migracije šifrovanih podataka; gubitak ključa znači gubitak pristupa postojećim zapisima.
 - Sve izmene su transakcione i serijalizovane DB advisory zaključavanjem. Izmene zapisa i ćelija koriste verzije za detekciju konkurentnih izmena.
 - Svaki zaposleni ima najviše jednu ćeliju po datumu. Proveravaju se i preklapanja radnih smena kroz ponoć.
 - Odobreno odsustvo kreira povezane ćelije samo na konfigurisanom skupu radnih dana. Menjati zahtev, ne direktno povezanu ćeliju. Zauzet plan se ne briše automatski.

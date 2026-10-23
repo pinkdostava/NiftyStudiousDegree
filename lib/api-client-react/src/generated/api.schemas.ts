@@ -153,6 +153,15 @@ export const SettingsOvertimeMode = {
   daily: 'daily',
 } as const;
 
+export type SettingsExtraOffDayPolicy = typeof SettingsExtraOffDayPolicy[keyof typeof SettingsExtraOffDayPolicy];
+
+
+export const SettingsExtraOffDayPolicy = {
+  review: 'review',
+  unpaid: 'unpaid',
+  reduce_next_month: 'reduce_next_month',
+} as const;
+
 export interface Settings {
   restaurantName: string;
   setupComplete: boolean;
@@ -164,6 +173,12 @@ export interface Settings {
   overtimePremiumPercent: number;
   workDays: number[];
   currency: string;
+  /**
+     * @minimum 0
+     * @maximum 31
+     */
+  monthlyOffDayQuota: number;
+  extraOffDayPolicy: SettingsExtraOffDayPolicy;
 }
 
 export interface AuditEntry {
@@ -185,8 +200,6 @@ export const WorkspaceRole = {
   viewer: 'viewer',
 } as const;
 
-export type WorkspaceSheets = { [key: string]: unknown };
-
 export interface Workspace {
   role: WorkspaceRole;
   settings: Settings;
@@ -198,7 +211,6 @@ export interface Workspace {
   adjustments: Adjustment[];
   members: Member[];
   audit: AuditEntry[];
-  sheets: WorkspaceSheets;
 }
 
 export interface ScheduleInput {
@@ -242,6 +254,8 @@ export interface HourRow {
   overtimeHours: number;
   workDays: number;
   offDays: number;
+  offDayExcess: number;
+  offDayQuota: number;
   vacationDays: number;
   sickDays: number;
   otherDays: number;
@@ -281,31 +295,6 @@ export const DemoInputAction = {
 
 export interface DemoInput {
   action: DemoInputAction;
-}
-
-export type SheetInputMappings = {[key: string]: string};
-
-export type SheetInputCodeMappings = {[key: string]: string};
-
-export interface SheetInput {
-  spreadsheetId: string;
-  tab?: string;
-  month?: string;
-  /** @minimum 1 */
-  headerRow?: number;
-  /** @minimum 1 */
-  nicknameColumn?: number;
-  /** @minimum 1 */
-  firstDayColumn?: number;
-  mappings?: SheetInputMappings;
-  codeMappings?: SheetInputCodeMappings;
-}
-
-export interface SheetPreview {
-  title: string;
-  tabs: string[];
-  values: string[][];
-  unknownNicknames: string[];
 }
 
 export type GetScheduleParams = {

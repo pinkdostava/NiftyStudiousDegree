@@ -78,19 +78,21 @@ export default function PayrollPage() {
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
             <Stat label="Procena ukupno" value={fmtMoney(totalPay, cur)} testId="stat-total-pay" />
             <Stat label="Od toga korekcije" value={fmtMoney(totalAdj, cur)} hint={`${adjs.length} stavki`} />
             <Stat label="Ostvareni sati" value={fmtNum(num(an.data?.totals.actualHours))} />
             <Stat label="Noćni + prekov." value={`${fmtNum(num(an.data?.totals.nightHours))} + ${fmtNum(num(an.data?.totals.overtimeHours))} h`} hint={`+${ws.settings.nightPremiumPercent}% / +${ws.settings.overtimePremiumPercent}%`} />
+            <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
+          {ws.settings.extraOffDayPolicy === 'unpaid' && num(an.data?.totals.offDayExcess) > 0 && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
           <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
             <Panel title="Po zaposlenom" bodyClass="p-0">
               {an.data && an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema podataka za ovaj mesec" /></div> : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Procena</th><th className="px-4 py-2" />
+                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Procena</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {an.data?.rows.map((r) => (
@@ -99,6 +101,7 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.actualHours)}</td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.nightHours)}</td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
+                          <td className="px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
                           <td className="px-2 py-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, cur)}</td>
                           <td className="px-4 py-2 text-right"><Button size="sm" variant="ghost" className="h-7 text-primary" onClick={() => setCalc(r)} data-testid={`button-calc-${r.employeeId}`}><Calculator className="h-3.5 w-3.5 mr-1" />Računica</Button></td>
                         </tr>

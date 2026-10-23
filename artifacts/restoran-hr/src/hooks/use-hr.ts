@@ -14,8 +14,6 @@ import {
   useDeleteSchedule,
   useCopySchedule,
   useManageDemo,
-  useInspectSheet,
-  useSyncSheet,
 } from '@workspace/api-client-react';
 import type { GetAnalyticsParams } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -71,13 +69,5 @@ export function useHrMutations() {
     deleteSchedule: useDeleteSchedule(opts),
     copySchedule: useCopySchedule(opts),
     manageDemo: useManageDemo(opts),
-  };
-}
-
-export function useSheetMutations() {
-  const invalidate = useInvalidateAll();
-  return {
-    inspect: useInspectSheet(),
-    sync: useSyncSheet({ mutation: { onSuccess: () => invalidate() } }),
   };
 }

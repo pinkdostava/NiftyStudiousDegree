@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { SettingsExtraOffDayPolicy } from './settingsExtraOffDayPolicy';
 import type { SettingsOvertimeMode } from './settingsOvertimeMode';
 
 export interface Settings {
@@ -17,4 +18,10 @@ export interface Settings {
   overtimePremiumPercent: number;
   workDays: number[];
   currency: string;
+  /**
+     * @minimum 0
+     * @maximum 31
+     */
+  monthlyOffDayQuota: number;
+  extraOffDayPolicy: SettingsExtraOffDayPolicy;
 }

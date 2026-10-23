@@ -141,34 +141,6 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ActionResult"}
-  /hr/sheets/inspect:
-    post:
-      operationId: inspectSheet
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/SheetInput"}
-      responses:
-        "200":
-          description: Read-only metadata and preview, if tab set reads bounded range
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/SheetPreview"}
-  /hr/sheets/sync:
-    post:
-      operationId: syncSheet
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/SheetInput"}
-      responses:
-        "200":
-          description: Imports known codes only into empty cells; reports all skipped and conflicted cells
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/ActionResult"}
   /hr/export:
     get:
       operationId: exportHr
@@ -287,7 +259,7 @@ components:
         version: {type: integer}
     Settings:
       type: object
-      required: [restaurantName, setupComplete, nightStart, nightEnd, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency]
+      required: [restaurantName, setupComplete, nightStart, nightEnd, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency, monthlyOffDayQuota, extraOffDayPolicy]
       properties:
         restaurantName: {type: string}
         setupComplete: {type: boolean}
@@ -299,6 +271,8 @@ components:
         overtimePremiumPercent: {type: number}
         workDays: {type: array, items: {type: integer}}
         currency: {type: string}
+        monthlyOffDayQuota: {type: integer, minimum: 0, maximum: 31}
+        extraOffDayPolicy: {type: string, enum: [review, unpaid, reduce_next_month]}
     AuditEntry:
       type: object
       required: [id, action, entity, entityId, actor, createdAt, detail]
@@ -312,7 +286,7 @@ components:
         detail: {type: string}
     Workspace:
       type: object
-      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, audit, sheets]
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, audit]
       properties:
         role: {type: string, enum: [owner, manager, viewer]}
         settings: {$ref: "#/components/schemas/Settings"}
@@ -324,7 +298,6 @@ components:
         adjustments: {type: array, items: {$ref: "#/components/schemas/Adjustment"}}
         members: {type: array, items: {$ref: "#/components/schemas/Member"}}
         audit: {type: array, items: {$ref: "#/components/schemas/AuditEntry"}}
-        sheets: {type: object, additionalProperties: true}
     ScheduleInput:
       type: object
       required: [employeeId, date, shiftTypeId]
@@ -358,7 +331,7 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, actualHours, nightHours, overtimeHours, workDays, offDays, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, actualHours, nightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
@@ -369,6 +342,8 @@ components:
         overtimeHours: {type: number}
         workDays: {type: integer}
         offDays: {type: integer}
+        offDayExcess: {type: integer}
+        offDayQuota: {type: integer}
         vacationDays: {type: integer}
         sickDays: {type: integer}
         otherDays: {type: integer}
@@ -392,23 +367,3 @@ components:
       required: [action]
       properties:
         action: {type: string, enum: [create, delete]}
-    SheetInput:
-      type: object
-      required: [spreadsheetId]
-      properties:
-        spreadsheetId: {type: string}
-        tab: {type: string}
-        month: {type: string}
-        headerRow: {type: integer, minimum: 1}
-        nicknameColumn: {type: integer, minimum: 1}
-        firstDayColumn: {type: integer, minimum: 1}
-        mappings: {type: object, additionalProperties: {type: string}}
-        codeMappings: {type: object, additionalProperties: {type: string}}
-    SheetPreview:
-      type: object
-      required: [title, tabs, values, unknownNicknames]
-      properties:
-        title: {type: string}
-        tabs: {type: array, items: {type: string}}
-        values: {type: array, items: {type: array, items: {type: string}}}
-        unknownNicknames: {type: array, items: {type: string}}

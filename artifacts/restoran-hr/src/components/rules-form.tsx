@@ -49,6 +49,29 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
           </Field>
           <Field label="Dnevni prag (h)"><Input type="number" min={0} step="0.5" value={s.dailyOvertimeHours} onChange={(e) => set('dailyOvertimeHours', Number(e.target.value))} disabled={s.overtimeMode !== 'daily'} data-testid="input-daily-overtime" /></Field>
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Slobodni dani u mesečnoj kvoti">
+            <Input type="number" min={0} max={31} step={1} value={s.monthlyOffDayQuota ?? 4}
+              onChange={(e) => set('monthlyOffDayQuota', Number(e.target.value))} data-testid="input-monthly-off-day-quota" />
+          </Field>
+          <Field label="Postupanje sa danima preko kvote">
+            <Select value={s.extraOffDayPolicy ?? 'review'} onValueChange={(v) => set('extraOffDayPolicy', v as Settings['extraOffDayPolicy'])}>
+              <SelectTrigger data-testid="select-extra-off-day-policy"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="review">Ručna odluka vlasnika</SelectItem>
+                <SelectItem value="unpaid">Označi kao neplaćene</SelectItem>
+                <SelectItem value="reduce_next_month">Umanji kvotu sledećeg meseca</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {s.extraOffDayPolicy === 'unpaid'
+            ? 'Višak se vidi u rasporedu i proceni. Novčani odbitak se ne izmišlja — vlasnik ga unosi kao proverenu korekciju zarade.'
+            : s.extraOffDayPolicy === 'reduce_next_month'
+              ? 'Za svaki evidentirani dan preko kvote, sledeći mesec se kvota tog zaposlenog smanjuje za jedan dan (najmanje do nule).'
+              : 'Prekoračenje se prikazuje i označava za proveru; plata i naredni mesec se ne menjaju automatski.'}
+        </p>
         <Field label="Radni dani">
           <div className="flex flex-wrap gap-1.5">
             {[1, 2, 3, 4, 5, 6, 0].map((d) => (

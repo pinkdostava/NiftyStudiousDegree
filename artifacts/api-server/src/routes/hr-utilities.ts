@@ -71,18 +71,17 @@ router.get("/export", async (req, res) => {
   await atomic(c => audit(c, req.hr.userId, "Izvoz", "export", randomUUID(), null, { format, month }));
   if (format === "json") {
     const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at");
-    const sheets = await pool.query("SELECT data FROM hr_settings WHERE id='sheets'");
     res.type("application/json").send(JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(),
       notice: "POVERLJIVO: sadrži lične i platne podatke. Čuvajte na zaštićenom mestu.",
-      settings: rules, records: all, schedule, sheets: sheets.rows[0]?.data?.sealed ? unseal(sheets.rows[0].data.sealed) : {},
+      settings: rules, records: all, schedule,
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Sektor", "Planirano sati", "Stvarno sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
+  const headers = ["Zaposleni", "Sektor", "Planirano sati", "Stvarno sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
   if (req.hr.role === "owner") headers.push(`PROCENA plate (${rules.currency}) — nije zvanični obračun`);
   const values = report.rows.map(r => {
     const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.actualHours, r.nightHours, r.overtimeHours,
-      r.workDays, r.offDays, r.vacationDays, r.sickDays, r.otherDays, r.leaveRemaining ?? "Nije podešeno"];
+      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays, r.leaveRemaining ?? "Nije podešeno"];
     if (req.hr.role === "owner") row.push(r.estimatedPay);
     return row;
   });

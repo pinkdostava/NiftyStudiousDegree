@@ -35,7 +35,7 @@ export function hours(e: Data, shift: Data, rules: Data) {
   return { planned: round(planned), actual: round((span - breakMinutes) / 60),
     night: round(nightMinutes * (span - breakMinutes) / span / 60), breakMinutes, actualEntered: true };
 }
-const metricKeys = ["plannedHours", "actualHours", "nightHours", "overtimeHours", "workDays", "offDays", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
+const metricKeys = ["plannedHours", "actualHours", "nightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
 function sum(rows: Data[]) {
   const out: Data = { employees: rows.length };
   for (const key of metricKeys) out[key] = round(rows.reduce((a, r) => a + (r[key] ?? 0), 0));
@@ -45,10 +45,23 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
   const employees = all.filter(r => r.kind === "employees" && (!departmentId || r.departmentId === departmentId) && (!employeeId || r.id === employeeId));
   const shifts = new Map(all.filter(r => r.kind === "shiftTypes").map(r => [r.id, r]));
   return employees.map(e => {
+    const employeeSchedule = schedule.filter(s => s.employeeId === e.id);
+    const dayCount = (period: string) => employeeSchedule.filter(s => s.date.startsWith(period) && shifts.get(s.shiftTypeId)?.category === "off").length;
+    const quota = Number(rules.monthlyOffDayQuota ?? 4);
+    let effectiveQuota = quota;
+    if (rules.extraOffDayPolicy === "reduce_next_month") {
+      const [year, monthNumber] = month.split("-").map(Number);
+      const previousMonth = new Date(Date.UTC(year, monthNumber - 2, 1)).toISOString().slice(0, 7);
+      const twoMonthsAgo = new Date(Date.UTC(year, monthNumber - 3, 1)).toISOString().slice(0, 7);
+      const previousQuota = Math.max(0, quota - Math.max(0, dayCount(twoMonthsAgo) - quota));
+      const previousExcess = Math.max(0, dayCount(previousMonth) - previousQuota);
+      effectiveQuota = Math.max(0, quota - previousExcess);
+    }
     const days: Data[] = [];
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: e.departmentId,
-      plannedHours: 0, actualHours: 0, nightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, vacationDays: 0, sickDays: 0, otherDays: 0 };
-    for (const s of schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month))) {
+      plannedHours: 0, actualHours: 0, nightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
+      offDayQuota: effectiveQuota, vacationDays: 0, sickDays: 0, otherDays: 0 };
+    for (const s of employeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
       if (!shift) continue;
       const h = hours(s, shift, rules);
@@ -64,6 +77,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
         breakMinutes: h.breakMinutes, actualEntered: h.actualEntered });
     }
+    row.offDayExcess = Math.max(0, row.offDays - effectiveQuota);
     if (rules.overtimeMode === "monthly") row.overtimeHours = Math.max(0, row.actualHours - e.monthlyHours);
     for (const k of metricKeys) if (row[k] != null) row[k] = round(row[k]);
     const vacationUsed = schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").length;
@@ -82,6 +96,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Noć: ${rules.nightStart}–${rules.nightEnd}; pauza srazmerno raspodeljena na dnevne i noćne minute = ${row.nightHours} h.`,
       rules.overtimeMode === "monthly" ? `Prekovremeno: max(0, ${row.actualHours} − ${e.monthlyHours}) = ${row.overtimeHours} h.` :
         `Prekovremeno: zbir max(0, sati dana − ${rules.dailyOvertimeHours}) = ${row.overtimeHours} h.`,
+      `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
+      row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
+      row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} + prekovremeni ${round(overtimeExtra)} + dodaci/odbici ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Satnica ${round(rate)}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
@@ -106,5 +123,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-    rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Pauze se odbijaju od ukupnih sati i srazmerno od noćnih. Stvarni sati se nikada ne pretpostavljaju iz plana. Odsustva se broje po evidentiranim datumima, bez dvostrukog brojanja. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
+    rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Pauze se odbijaju od ukupnih sati i srazmerno od noćnih. Stvarni sati se nikada ne pretpostavljaju iz plana. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
 }

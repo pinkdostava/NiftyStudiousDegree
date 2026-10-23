@@ -36,5 +36,7 @@ export const ruleSchema = z.object({
   restaurantName: name, setupComplete: z.boolean(), nightStart: time, nightEnd: time,
   overtimeMode: z.enum(["monthly", "daily"]), dailyOvertimeHours: z.number().min(0).max(24),
   nightPremiumPercent: z.number().min(0).max(1000), overtimePremiumPercent: z.number().min(0).max(1000),
+  monthlyOffDayQuota: z.number().int().min(0).max(31),
+  extraOffDayPolicy: z.enum(["review", "unpaid", "reduce_next_month"]),
   workDays: z.array(z.number().int().min(0).max(6)).min(1).max(7), currency: z.string().regex(/^[A-Z]{3}$/),
 }).refine(s => s.nightStart !== s.nightEnd, "Početak i kraj noćnog perioda ne smeju biti isti.");

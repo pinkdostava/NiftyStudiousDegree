@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { useClerk, useUser } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  LayoutDashboard, Users, Layers, CalendarRange, Plane, Wallet, BarChart3, Sheet as SheetIcon, Settings, LogOut, Menu, ShieldX, Lock, ArrowRight,
+  LayoutDashboard, Users, Layers, CalendarRange, Plane, Wallet, BarChart3, Settings, LogOut, Menu, ShieldX, Lock, ArrowRight,
 } from 'lucide-react';
 import type { Workspace } from '@workspace/api-client-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -31,7 +31,6 @@ const NAV = [
   { href: '/leaves', label: 'Odsustva', icon: Plane },
   { href: '/payroll', label: 'Plate', icon: Wallet },
   { href: '/reports', label: 'Izveštaji', icon: BarChart3 },
-  { href: '/sheets', label: 'Google Sheets', icon: SheetIcon },
   { href: '/settings', label: 'Podešavanja', icon: Settings },
 ];
 

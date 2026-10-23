@@ -16,6 +16,8 @@ export interface HourRow {
   overtimeHours: number;
   workDays: number;
   offDays: number;
+  offDayExcess: number;
+  offDayQuota: number;
   vacationDays: number;
   sickDays: number;
   otherDays: number;

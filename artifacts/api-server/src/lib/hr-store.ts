@@ -48,12 +48,13 @@ export async function entries(c: Pick<Client, "query"> = pool): Promise<Data[]> 
 }
 export async function settings(c: Pick<Client, "query"> = pool): Promise<Data> {
   const r = await c.query("SELECT data FROM hr_settings WHERE id='main'");
-  return r.rows[0]?.data ?? defaultSettings;
+  return { ...defaultSettings, ...(r.rows[0]?.data ?? {}) };
 }
 export const defaultSettings = {
   restaurantName: "Moj restoran", setupComplete: false,
   nightStart: "22:00", nightEnd: "06:00", overtimeMode: "monthly",
   dailyOvertimeHours: 8, nightPremiumPercent: 0, overtimePremiumPercent: 0,
+  monthlyOffDayQuota: 4, extraOffDayPolicy: "review",
   workDays: [1, 2, 3, 4, 5], currency: "RSD",
 };
 export const defaultShifts = [

@@ -146,7 +146,7 @@ export default function SchedulePage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · plan i ostvareno po danu. Kliknite polje za unos ili izmenu.`}
+      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · raspored se pravi ovde po zaposlenom i danu. Kliknite polje da dodelite smenu, slobodan dan, godišnji odmor, bolovanje ili drugo odsustvo.`}
         actions={<>
           <Tabs value={view} onValueChange={(v) => setView(v as 'month' | 'year')}><TabsList><TabsTrigger value="month" data-testid="tab-view-month">Mesec</TabsTrigger><TabsTrigger value="year" data-testid="tab-view-year">Godina</TabsTrigger></TabsList></Tabs>
           <MonthPicker value={month} onChange={setMonth} />
@@ -178,7 +178,7 @@ export default function SchedulePage() {
                       return <th key={d} className={cn('border-b px-0 py-1 font-medium min-w-[38px] text-center', off ? 'bg-secondary' : 'bg-muted', d === today && 'text-primary')}>
                         <div className="tnum text-[12px]">{Number(d.slice(8))}</div><div className="text-[9.5px] text-muted-foreground">{weekdayShort[wd]}</div></th>;
                     })}
-                    <th className="sticky right-0 z-30 bg-muted border-b border-l px-2 py-2 text-right font-semibold min-w-[92px]">Ostv. / plan</th>
+                    <th className="sticky right-0 z-30 bg-muted border-b border-l px-2 py-2 text-right font-semibold min-w-[112px]">Ostv. / plan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -207,8 +207,9 @@ export default function SchedulePage() {
                             </td>
                           );
                         })}
-                        <td className="sticky right-0 z-10 bg-card group-hover:bg-accent border-b border-l px-2 py-1.5 text-right tnum">
-                          {an.isLoading ? <span className="text-muted-foreground">…</span> : <><div className="font-semibold">{fmtNum(r?.actualHours ?? 0)}</div><div className="text-[10.5px] text-muted-foreground">/ {fmtNum(r?.plannedHours ?? 0)}</div></>}
+                          <td className="sticky right-0 z-10 bg-card group-hover:bg-accent border-b border-l px-2 py-1.5 text-right tnum">
+                          {an.isLoading ? <span className="text-muted-foreground">…</span> : <><div className="font-semibold">{fmtNum(r?.actualHours ?? 0)}</div><div className="text-[10.5px] text-muted-foreground">/ {fmtNum(r?.plannedHours ?? 0)} h</div>
+                            <div className={cn('text-[9.5px]', num(r?.offDayExcess) > 0 && 'font-semibold text-amber-700')}>S {fmtNum(num(r?.offDays), 0)}/{fmtNum(r?.offDayQuota ?? ws.settings.monthlyOffDayQuota, 0)}{num(r?.offDayExcess) > 0 && ` · +${fmtNum(num(r?.offDayExcess), 0)}`}</div></>}
                         </td>
                       </tr>
                     );

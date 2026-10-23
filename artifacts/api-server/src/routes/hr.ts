@@ -6,13 +6,11 @@ import { atomic, records, entries, settings, monthValid, HrError, audit } from "
 import { analytics } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
 import recordRoutes from "./hr-records";
-import sheetRoutes from "./hr-sheets";
 import utilityRoutes from "./hr-utilities";
 
 const router: IRouter = Router();
 router.use(hrAuth);
 router.use(recordRoutes);
-router.use(sheetRoutes);
 router.use(utilityRoutes);
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);

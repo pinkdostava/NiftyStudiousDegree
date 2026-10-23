@@ -12,6 +12,11 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMin = 0;
+export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMax = 31;
+
+
+
 export const GetWorkspaceResponse = zod.object({
   "role": zod.enum(['owner', 'manager', 'viewer']),
   "settings": zod.object({
@@ -24,7 +29,9 @@ export const GetWorkspaceResponse = zod.object({
   "nightPremiumPercent": zod.number(),
   "overtimePremiumPercent": zod.number(),
   "workDays": zod.array(zod.number().int()),
-  "currency": zod.string()
+  "currency": zod.string(),
+  "monthlyOffDayQuota": zod.number().int().min(getWorkspaceResponseSettingsMonthlyOffDayQuotaMin).max(getWorkspaceResponseSettingsMonthlyOffDayQuotaMax),
+  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
 }),
   "employees": zod.array(zod.object({
   "id": zod.string(),
@@ -105,8 +112,7 @@ export const GetWorkspaceResponse = zod.object({
   "actor": zod.string(),
   "createdAt": zod.string(),
   "detail": zod.string()
-})),
-  "sheets": zod.record(zod.string(), zod.unknown())
+}))
 })
 
 
@@ -137,6 +143,11 @@ export const DeleteRecordResponse = zod.object({
 })
 
 
+export const saveSettingsBodyMonthlyOffDayQuotaMin = 0;
+export const saveSettingsBodyMonthlyOffDayQuotaMax = 31;
+
+
+
 export const SaveSettingsBody = zod.object({
   "restaurantName": zod.string(),
   "setupComplete": zod.boolean(),
@@ -147,8 +158,15 @@ export const SaveSettingsBody = zod.object({
   "nightPremiumPercent": zod.number(),
   "overtimePremiumPercent": zod.number(),
   "workDays": zod.array(zod.number().int()),
-  "currency": zod.string()
+  "currency": zod.string(),
+  "monthlyOffDayQuota": zod.number().int().min(saveSettingsBodyMonthlyOffDayQuotaMin).max(saveSettingsBodyMonthlyOffDayQuotaMax),
+  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
 })
+
+export const saveSettingsResponseMonthlyOffDayQuotaMin = 0;
+export const saveSettingsResponseMonthlyOffDayQuotaMax = 31;
+
+
 
 export const SaveSettingsResponse = zod.object({
   "restaurantName": zod.string(),
@@ -160,7 +178,9 @@ export const SaveSettingsResponse = zod.object({
   "nightPremiumPercent": zod.number(),
   "overtimePremiumPercent": zod.number(),
   "workDays": zod.array(zod.number().int()),
-  "currency": zod.string()
+  "currency": zod.string(),
+  "monthlyOffDayQuota": zod.number().int().min(saveSettingsResponseMonthlyOffDayQuotaMin).max(saveSettingsResponseMonthlyOffDayQuotaMax),
+  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
 })
 
 
@@ -265,6 +285,8 @@ export const GetAnalyticsResponse = zod.object({
   "overtimeHours": zod.number(),
   "workDays": zod.number().int(),
   "offDays": zod.number().int(),
+  "offDayExcess": zod.number().int(),
+  "offDayQuota": zod.number().int(),
   "vacationDays": zod.number().int(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
@@ -286,53 +308,6 @@ export const ManageDemoBody = zod.object({
 })
 
 export const ManageDemoResponse = zod.object({
-  "message": zod.string(),
-  "count": zod.number().int().optional(),
-  "issues": zod.array(zod.string()).optional()
-})
-
-
-
-
-
-
-
-export const InspectSheetBody = zod.object({
-  "spreadsheetId": zod.string(),
-  "tab": zod.string().optional(),
-  "month": zod.string().optional(),
-  "headerRow": zod.number().int().min(1).optional(),
-  "nicknameColumn": zod.number().int().min(1).optional(),
-  "firstDayColumn": zod.number().int().min(1).optional(),
-  "mappings": zod.record(zod.string(), zod.string()).optional(),
-  "codeMappings": zod.record(zod.string(), zod.string()).optional()
-})
-
-export const InspectSheetResponse = zod.object({
-  "title": zod.string(),
-  "tabs": zod.array(zod.string()),
-  "values": zod.array(zod.array(zod.string())),
-  "unknownNicknames": zod.array(zod.string())
-})
-
-
-
-
-
-
-
-export const SyncSheetBody = zod.object({
-  "spreadsheetId": zod.string(),
-  "tab": zod.string().optional(),
-  "month": zod.string().optional(),
-  "headerRow": zod.number().int().min(1).optional(),
-  "nicknameColumn": zod.number().int().min(1).optional(),
-  "firstDayColumn": zod.number().int().min(1).optional(),
-  "mappings": zod.record(zod.string(), zod.string()).optional(),
-  "codeMappings": zod.record(zod.string(), zod.string()).optional()
-})
-
-export const SyncSheetResponse = zod.object({
   "message": zod.string(),
   "count": zod.number().int().optional(),
   "issues": zod.array(zod.string()).optional()

@@ -14,7 +14,6 @@ import type { Position } from './position';
 import type { Settings } from './settings';
 import type { ShiftType } from './shiftType';
 import type { WorkspaceRole } from './workspaceRole';
-import type { WorkspaceSheets } from './workspaceSheets';
 
 export interface Workspace {
   role: WorkspaceRole;
@@ -27,5 +26,4 @@ export interface Workspace {
   adjustments: Adjustment[];
   members: Member[];
   audit: AuditEntry[];
-  sheets: WorkspaceSheets;
 }

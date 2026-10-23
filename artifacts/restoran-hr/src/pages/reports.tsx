@@ -50,13 +50,14 @@ export default function ReportsPage() {
 
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-4">
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
             <Stat label="Ostvareno h" value={fmtNum(num(t.actualHours))} delta={delta(num(t.actualHours), num(p.actualHours))} />
             <Stat label="Noćno h" value={fmtNum(num(t.nightHours))} delta={delta(num(t.nightHours), num(p.nightHours))} />
             <Stat label="Prekovremeno h" value={fmtNum(num(t.overtimeHours))} delta={delta(num(t.overtimeHours), num(p.overtimeHours))} />
             <Stat label="Odsustva d" value={fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} hint={`GO ${fmtNum(num(t.vacationDays), 0)} · bol. ${fmtNum(num(t.sickDays), 0)}`} />
+            <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(t.offDays), 0)} / ${fmtNum(num(t.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} po zaposlenom`} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2 mb-4">
             <Panel title="Mesec prema prethodnom">
@@ -80,9 +81,9 @@ export default function ReportsPage() {
 
           <Panel title="Po sektorima" className="mb-4" bodyClass="p-0">
             <div className="overflow-x-auto"><table className="w-full text-sm">
-              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Ostvareno</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th>{money && <th className="px-4 text-right">Procena</th>}</tr></thead>
+              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Ostvareno</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO</th><th className="px-2 py-2 text-right">Bol.</th>{money && <th className="px-4 py-2 text-right">Procena</th>}</tr></thead>
               <tbody className="divide-y">{an.data.departmentTotals.map((d, i) => (
-                <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td>{money && <td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td>}</tr>
+                <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.offDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.vacationDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.sickDays), 0)}</td>{money && <td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td>}</tr>
               ))}</tbody>
             </table></div>
           </Panel>
@@ -91,13 +92,15 @@ export default function ReportsPage() {
             {an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema redova za izabrane filtere" /></div> : (
               <div className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Ostv.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob.</th><th className="px-2 text-right">GO</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th><th className="px-2 text-right">GO preost.</th>{money && <th className="px-2 text-right">Procena</th>}<th className="px-4 no-print" />
+                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Ostv.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th><th className="px-2 text-right">GO preost.</th>{money && <th className="px-2 text-right">Procena</th>}<th className="px-4 no-print" />
                 </tr></thead>
                 <tbody className="divide-y">{an.data.rows.map((r) => (
                   <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-report-${r.employeeId}`}>
                     <td className="px-4 py-1.5 font-medium whitespace-nowrap">{r.name}</td>
                     {[r.plannedHours, r.actualHours, r.nightHours, r.overtimeHours].map((v, i) => <td key={i} className="px-2 text-right tnum">{fmtNum(v)}</td>)}
-                    {[r.workDays, r.offDays, r.vacationDays, r.sickDays, r.otherDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
+                    {[r.workDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
+                    <td className="px-2 text-right tnum text-muted-foreground" title={r.offDayExcess ? `${r.offDayExcess} slobodnih dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
+                    {[r.vacationDays, r.sickDays, r.otherDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
                     <td className="px-2 text-right tnum">{r.leaveRemaining == null ? '—' : fmtNum(r.leaveRemaining)}</td>
                     {money && <td className="px-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, ws.settings.currency)}</td>}
                     <td className="px-4 text-right no-print"><Button size="sm" variant="ghost" className="h-7 text-primary" onClick={() => setCalc(r)} data-testid={`button-report-calc-${r.employeeId}`}><Calculator className="h-3.5 w-3.5" /></Button></td>

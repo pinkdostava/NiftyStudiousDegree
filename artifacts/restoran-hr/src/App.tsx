@@ -20,7 +20,6 @@ import SchedulePage from '@/pages/schedule';
 import LeavesPage from '@/pages/leaves';
 import PayrollPage from '@/pages/payroll';
 import ReportsPage from '@/pages/reports';
-import SheetsPage from '@/pages/sheets';
 import SettingsPage from '@/pages/settings';
 import SetupPage from '@/pages/setup';
 
@@ -154,7 +153,6 @@ function PrivateApp() {
               <Route path="/leaves" component={LeavesPage} />
               <Route path="/payroll" component={PayrollPage} />
               <Route path="/reports" component={ReportsPage} />
-              <Route path="/sheets" component={SheetsPage} />
               <Route path="/settings" component={SettingsPage} />
               <Route path="/setup" component={SetupPage} />
               <Route component={NotFound} />
