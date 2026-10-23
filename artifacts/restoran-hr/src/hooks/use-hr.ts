@@ -1,0 +1,83 @@
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useGetWorkspace,
+  getGetWorkspaceQueryKey,
+  useGetSchedule,
+  getGetScheduleQueryKey,
+  useGetAnalytics,
+  getGetAnalyticsQueryKey,
+  useSaveRecord,
+  useDeleteRecord,
+  useSaveSettings,
+  useSaveSchedule,
+  useDeleteSchedule,
+  useCopySchedule,
+  useManageDemo,
+  useInspectSheet,
+  useSyncSheet,
+} from '@workspace/api-client-react';
+import type { GetAnalyticsParams } from '@workspace/api-client-react';
+import { useToast } from '@/hooks/use-toast';
+import { errorMessage } from '@/lib/hr';
+
+export function useWorkspace() {
+  return useGetWorkspace({
+    query: { queryKey: getGetWorkspaceQueryKey(), refetchOnWindowFocus: true, staleTime: 15_000, retry: (n, e) => (e as { status?: number })?.status === 403 || (e as { status?: number })?.status === 401 ? false : n < 2 },
+  });
+}
+
+export function useSchedule(month: string) {
+  return useGetSchedule({ month }, { query: { queryKey: getGetScheduleQueryKey({ month }), refetchOnWindowFocus: true, enabled: /^\d{4}-\d{2}$/.test(month) } });
+}
+
+export function useAnalytics(params: GetAnalyticsParams) {
+  const clean: GetAnalyticsParams = { month: params.month };
+  if (params.departmentId) clean.departmentId = params.departmentId;
+  if (params.employeeId) clean.employeeId = params.employeeId;
+  return useGetAnalytics(clean, { query: { queryKey: getGetAnalyticsQueryKey(clean), refetchOnWindowFocus: true, enabled: /^\d{4}-\d{2}$/.test(clean.month) } });
+}
+
+export function useInvalidateAll() {
+  const qc = useQueryClient();
+  return useCallback(() => {
+    qc.invalidateQueries({ queryKey: getGetWorkspaceQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetScheduleQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetAnalyticsQueryKey() });
+  }, [qc]);
+}
+
+function useMutOpts() {
+  const invalidate = useInvalidateAll();
+  const { toast } = useToast();
+  return {
+    mutation: {
+      onSuccess: () => invalidate(),
+      onError: (e: unknown) => {
+        toast({ title: 'Radnja nije uspela', description: errorMessage(e), variant: 'destructive' });
+        if ((e as { status?: number })?.status === 409) invalidate();
+      },
+    },
+  };
+}
+
+export function useHrMutations() {
+  const opts = useMutOpts();
+  return {
+    saveRecord: useSaveRecord(opts),
+    deleteRecord: useDeleteRecord(opts),
+    saveSettings: useSaveSettings(opts),
+    saveSchedule: useSaveSchedule(opts),
+    deleteSchedule: useDeleteSchedule(opts),
+    copySchedule: useCopySchedule(opts),
+    manageDemo: useManageDemo(opts),
+  };
+}
+
+export function useSheetMutations() {
+  const invalidate = useInvalidateAll();
+  return {
+    inspect: useInspectSheet(),
+    sync: useSyncSheet({ mutation: { onSuccess: () => invalidate() } }),
+  };
+}

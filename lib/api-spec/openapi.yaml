@@ -1,36 +1,414 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 1.0.0
 servers:
   - url: /api
-    description: Base API path
-tags:
-  - name: health
-    description: Health operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
-      tags: [health]
-      summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
+              schema: {$ref: "#/components/schemas/HealthStatus"}
+  /hr/workspace:
+    get:
+      operationId: getWorkspace
+      responses:
+        "200":
+          description: Authorized HR workspace, salary fields redacted by role
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Workspace"}
+  /hr/records/{kind}:
+    post:
+      operationId: saveRecord
+      parameters:
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/RecordInput"}
+      responses:
+        "200":
+          description: Record saved; id omitted for create, supplied for update
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/RecordInput"}
+  /hr/records/{kind}/{id}:
+    delete:
+      operationId: deleteRecord
+      parameters:
+        - {name: kind, in: path, required: true, schema: {type: string}}
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionResult"}
+  /hr/settings:
+    put:
+      operationId: saveSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Settings"}
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Settings"}
+  /hr/schedule:
+    get:
+      operationId: getSchedule
+      parameters:
+        - {name: month, in: query, required: true, schema: {type: string, pattern: '^\d{4}-\d{2}$'}}
+      responses:
+        "200":
+          description: Month entries
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/ScheduleEntry"}}
+    post:
+      operationId: saveSchedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ScheduleInput"}
+      responses:
+        "200":
+          description: Atomic cell upsert with optimistic version checking
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ScheduleEntry"}
+  /hr/schedule/{id}:
+    delete:
+      operationId: deleteSchedule
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionResult"}
+  /hr/schedule/copy:
+    post:
+      operationId: copySchedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/CopyInput"}
+      responses:
+        "200":
+          description: Copy only to empty cells, actual hours not copied
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionResult"}
+  /hr/analytics:
+    get:
+      operationId: getAnalytics
+      parameters:
+        - {name: month, in: query, required: true, schema: {type: string}}
+        - {name: departmentId, in: query, schema: {type: string}}
+        - {name: employeeId, in: query, schema: {type: string}}
+      responses:
+        "200":
+          description: Auditable hours and payroll estimates, yearly totals and previous month
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Analytics"}
+  /hr/demo:
+    post:
+      operationId: manageDemo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DemoInput"}
+      responses:
+        "200":
+          description: Demo records added or deleted explicitly
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionResult"}
+  /hr/sheets/inspect:
+    post:
+      operationId: inspectSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SheetInput"}
+      responses:
+        "200":
+          description: Read-only metadata and preview, if tab set reads bounded range
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetPreview"}
+  /hr/sheets/sync:
+    post:
+      operationId: syncSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SheetInput"}
+      responses:
+        "200":
+          description: Imports known codes only into empty cells; reports all skipped and conflicted cells
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionResult"}
+  /hr/export:
+    get:
+      operationId: exportHr
+      parameters:
+        - {name: format, in: query, schema: {type: string, enum: [json, csv, xlsx]}}
+        - {name: month, in: query, schema: {type: string}}
+      responses:
+        "200":
+          description: Download file; use browser URL rather than this hook
+          content:
+            application/octet-stream:
+              schema: {type: string}
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
+      properties: {status: {type: string}}
+    RecordInput:
+      type: object
+      additionalProperties: true
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        id: {type: string}
+        version: {type: integer}
+    ActionResult:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+        count: {type: integer}
+        issues: {type: array, items: {type: string}}
+    Employee:
+      type: object
+      required: [id, firstName, lastName, nickname, departmentId, positionId, status, hiredAt, monthlyHours, annualLeaveDays, demo, version]
+      properties:
+        id: {type: string}
+        firstName: {type: string}
+        lastName: {type: string}
+        nickname: {type: string}
+        phone: {type: string}
+        email: {type: string}
+        departmentId: {type: string}
+        positionId: {type: string}
+        status: {type: string, enum: [active, inactive]}
+        hiredAt: {type: string}
+        leftAt: {type: string}
+        monthlyHours: {type: number}
+        salary: {type: number}
+        hourlyRate: {type: number}
+        annualLeaveDays: {type: ["number", "null"]}
+        leaveYear: {type: integer}
+        note: {type: string}
+        demo: {type: boolean}
+        version: {type: integer}
+    Department:
+      type: object
+      required: [id, name, color, version]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        color: {type: string}
+        demo: {type: boolean}
+        version: {type: integer}
+    Position:
+      type: object
+      required: [id, name, departmentId, hourlyRate, version]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        departmentId: {type: string}
+        hourlyRate: {type: number}
+        demo: {type: boolean}
+        version: {type: integer}
+    ShiftType:
+      type: object
+      required: [id, name, code, color, category, start, end, breakMinutes, version]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        code: {type: string}
+        color: {type: string}
+        category: {type: string, enum: [work, off, vacation, sick, other]}
+        start: {type: string}
+        end: {type: string}
+        breakMinutes: {type: number}
+        version: {type: integer}
+    Leave:
+      type: object
+      required: [id, employeeId, type, startDate, endDate, status, note, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        type: {type: string, enum: [vacation, sick, other]}
+        startDate: {type: string}
+        endDate: {type: string}
+        status: {type: string, enum: [pending, approved, rejected]}
+        note: {type: string}
+        version: {type: integer}
+    Adjustment:
+      type: object
+      required: [id, employeeId, month, label, amount, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        month: {type: string}
+        label: {type: string}
+        amount: {type: number}
+        version: {type: integer}
+    Member:
+      type: object
+      required: [id, email, role, version]
+      properties:
+        id: {type: string}
+        email: {type: string}
+        role: {type: string, enum: [owner, manager, viewer]}
+        version: {type: integer}
+    Settings:
+      type: object
+      required: [restaurantName, setupComplete, nightStart, nightEnd, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency]
+      properties:
+        restaurantName: {type: string}
+        setupComplete: {type: boolean}
+        nightStart: {type: string}
+        nightEnd: {type: string}
+        overtimeMode: {type: string, enum: [monthly, daily]}
+        dailyOvertimeHours: {type: number}
+        nightPremiumPercent: {type: number}
+        overtimePremiumPercent: {type: number}
+        workDays: {type: array, items: {type: integer}}
+        currency: {type: string}
+    AuditEntry:
+      type: object
+      required: [id, action, entity, entityId, actor, createdAt, detail]
+      properties:
+        id: {type: string}
+        action: {type: string}
+        entity: {type: string}
+        entityId: {type: string}
+        actor: {type: string}
+        createdAt: {type: string}
+        detail: {type: string}
+    Workspace:
+      type: object
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, audit, sheets]
+      properties:
+        role: {type: string, enum: [owner, manager, viewer]}
+        settings: {$ref: "#/components/schemas/Settings"}
+        employees: {type: array, items: {$ref: "#/components/schemas/Employee"}}
+        departments: {type: array, items: {$ref: "#/components/schemas/Department"}}
+        positions: {type: array, items: {$ref: "#/components/schemas/Position"}}
+        shiftTypes: {type: array, items: {$ref: "#/components/schemas/ShiftType"}}
+        leaves: {type: array, items: {$ref: "#/components/schemas/Leave"}}
+        adjustments: {type: array, items: {$ref: "#/components/schemas/Adjustment"}}
+        members: {type: array, items: {$ref: "#/components/schemas/Member"}}
+        audit: {type: array, items: {$ref: "#/components/schemas/AuditEntry"}}
+        sheets: {type: object, additionalProperties: true}
+    ScheduleInput:
+      type: object
+      required: [employeeId, date, shiftTypeId]
+      properties:
+        employeeId: {type: string}
+        date: {type: string}
+        shiftTypeId: {type: string}
+        plannedStart: {type: string}
+        plannedEnd: {type: string}
+        breakMinutes: {type: number}
+        actualStart: {type: ["string", "null"]}
+        actualEnd: {type: ["string", "null"]}
+        actualBreakMinutes: {type: ["number", "null"]}
+        note: {type: string}
+        version: {type: integer}
+    ScheduleEntry:
+      allOf:
+        - {$ref: "#/components/schemas/ScheduleInput"}
+        - type: object
+          required: [id, version]
+          properties:
+            id: {type: string}
+            version: {type: integer}
+    CopyInput:
+      type: object
+      required: [sourceMonth, targetMonth]
+      properties:
+        sourceMonth: {type: string}
+        targetMonth: {type: string}
+        employeeId: {type: string}
+        sourceEmployeeId: {type: string}
+    HourRow:
+      type: object
+      required: [employeeId, name, departmentId, plannedHours, actualHours, nightHours, overtimeHours, workDays, offDays, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
+      properties:
+        employeeId: {type: string}
+        name: {type: string}
+        departmentId: {type: string}
+        plannedHours: {type: number}
+        actualHours: {type: number}
+        nightHours: {type: number}
+        overtimeHours: {type: number}
+        workDays: {type: integer}
+        offDays: {type: integer}
+        vacationDays: {type: integer}
+        sickDays: {type: integer}
+        otherDays: {type: integer}
+        leaveRemaining: {type: ["number", "null"]}
+        estimatedPay: {type: ["number", "null"]}
+        calculation: {type: string}
+        days: {type: array, items: {type: object, additionalProperties: true}}
+    Analytics:
+      type: object
+      required: [month, rows, totals, previousTotals, yearly, departmentTotals, rules]
+      properties:
+        month: {type: string}
+        rows: {type: array, items: {$ref: "#/components/schemas/HourRow"}}
+        totals: {type: object, additionalProperties: {type: number}}
+        previousTotals: {type: object, additionalProperties: {type: number}}
+        yearly: {type: array, items: {type: object, additionalProperties: true}}
+        departmentTotals: {type: array, items: {type: object, additionalProperties: true}}
+        rules: {type: string}
+    DemoInput:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [create, delete]}
+    SheetInput:
+      type: object
+      required: [spreadsheetId]
+      properties:
+        spreadsheetId: {type: string}
+        tab: {type: string}
+        month: {type: string}
+        headerRow: {type: integer, minimum: 1}
+        nicknameColumn: {type: integer, minimum: 1}
+        firstDayColumn: {type: integer, minimum: 1}
+        mappings: {type: object, additionalProperties: {type: string}}
+        codeMappings: {type: object, additionalProperties: {type: string}}
+    SheetPreview:
+      type: object
+      required: [title, tabs, values, unknownNicknames]
+      properties:
+        title: {type: string}
+        tabs: {type: array, items: {type: string}}
+        values: {type: array, items: {type: array, items: {type: string}}}
+        unknownNicknames: {type: array, items: {type: string}}

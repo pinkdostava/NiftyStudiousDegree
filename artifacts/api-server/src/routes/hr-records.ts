@@ -1,0 +1,125 @@
+import { Router, type IRouter } from "express";
+import { GetWorkspaceResponse, SaveRecordBody, SaveRecordParams, SaveSettingsBody } from "@workspace/api-zod";
+import { pool } from "@workspace/db";
+import { atomic, records, entries, settings, putRecord, audit, unseal, HrError, type Data } from "../lib/hr-store";
+import { validateRecord, ruleSchema } from "../lib/hr-validation";
+import { duration } from "../lib/hr-hours";
+import { applyLeave } from "../lib/hr-schedule";
+import { owner } from "../middlewares/hr-auth";
+
+const router: IRouter = Router();
+export function redact(all: Data[], role: string): Data[] {
+  return all.map(r => {
+    const out = { ...r };
+    if (role !== "owner") {
+      delete out.salary; delete out.hourlyRate;
+      if (r.kind === "positions") out.hourlyRate = 0;
+    }
+    return out;
+  }).filter(r => role === "owner" || !["members", "adjustments"].includes(r.kind));
+}
+router.get("/workspace", async (req, res) => {
+  const all = redact(await records(), req.hr.role);
+  const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at DESC LIMIT 500");
+  const sheet = await pool.query("SELECT data FROM hr_settings WHERE id='sheets'");
+  const payload: Data = {
+    role: req.hr.role, settings: await settings(),
+    sheets: req.hr.role === "owner" && sheet.rows[0]?.data?.sealed ? unseal(sheet.rows[0].data.sealed) : {},
+    audit: a.rows.map(r => {
+      const snapshot = unseal(r.payload);
+      const before = snapshot.before ?? {}, after = snapshot.after ?? {};
+      const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
+        !["kind", "version", "id", "salary", "hourlyRate", "amount"].includes(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+      return { id: r.id, actor: r.actor, entity: r.entity, entityId: r.entity_id, action: r.action,
+        createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
+    }),
+  };
+  for (const kind of ["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "members"]) payload[kind] = all.filter(r => r.kind === kind);
+  res.json(GetWorkspaceResponse.parse(payload));
+});
+
+router.post("/records/:kind", async (req, res) => {
+  const { kind } = SaveRecordParams.parse(req.params);
+  SaveRecordBody.parse(req.body);
+  if (["members", "adjustments", "shiftTypes"].includes(kind)) owner(req);
+  const input = validateRecord(kind, req.body);
+  const result = await atomic(async c => {
+    const all = await records(c);
+    const old = input.id ? all.find(r => r.kind === kind && r.id === input.id) : undefined;
+    if (input.id && !old) throw new HrError(404, "Podatak nije pronađen.");
+    if (old) input.demo = old.demo ?? false;
+    if (kind === "employees") {
+      if (!all.some(r => r.kind === "departments" && r.id === input.departmentId)) throw new HrError(400, "Izaberite postojeći sektor.");
+      if (input.positionId && !all.some(r => r.kind === "positions" && r.id === input.positionId && r.departmentId === input.departmentId)) throw new HrError(400, "Pozicija ne pripada izabranom sektoru.");
+      if (all.some(r => r.kind === kind && r.id !== input.id && r.nickname.toLocaleLowerCase("sr-Latn") === input.nickname.toLocaleLowerCase("sr-Latn"))) throw new HrError(409, "Nadimak je već u upotrebi.");
+      if (input.leftAt && input.leftAt < input.hiredAt) throw new HrError(400, "Datum odlaska ne može biti pre datuma zaposlenja.");
+      if (req.hr.role !== "owner") {
+        if (Object.hasOwn(req.body, "salary") || Object.hasOwn(req.body, "hourlyRate")) throw new HrError(403, "Podatke o plati menja samo vlasnik.");
+        input.salary = old?.salary ?? 0; input.hourlyRate = old?.hourlyRate ?? 0;
+      } else { input.salary ??= old?.salary ?? 0; input.hourlyRate ??= old?.hourlyRate ?? 0; }
+      input.demo ??= false;
+      if (old && (input.hiredAt !== old.hiredAt || input.leftAt !== old.leftAt)) {
+        const schedule = await entries(c);
+        if (schedule.some(s => s.employeeId === input.id && (s.date < input.hiredAt || input.leftAt && s.date > input.leftAt))) throw new HrError(409, "Postoje smene van novog perioda zaposlenja; prvo ispravite raspored.");
+      }
+    }
+    if (kind === "departments" && all.some(r => r.kind === kind && r.id !== input.id && r.name.toLowerCase() === input.name.toLowerCase())) throw new HrError(409, "Sektor sa ovim nazivom već postoji.");
+    if (kind === "positions") {
+      if (!all.some(r => r.kind === "departments" && r.id === input.departmentId)) throw new HrError(400, "Sektor ne postoji.");
+      if (req.hr.role !== "owner") input.hourlyRate = old?.hourlyRate ?? 0;
+      if (old && old.departmentId !== input.departmentId && all.some(r => r.kind === "employees" && r.positionId === old.id)) throw new HrError(409, "Pozicija je dodeljena zaposlenima; ne može se prebaciti u drugi sektor.");
+    }
+    if (kind === "shiftTypes") {
+      if (all.some(r => r.kind === kind && r.id !== input.id && r.code.toUpperCase() === input.code.toUpperCase())) throw new HrError(409, "Šifra smene već postoji.");
+      if (input.category === "work" && (input.start === input.end || input.breakMinutes >= duration(input.start, input.end))) throw new HrError(400, "Neispravno trajanje ili pauza smene.");
+      if (old && old.category !== input.category && (await entries(c)).some(s => s.shiftTypeId === old.id)) throw new HrError(409, "Kategorija korišćene smene se ne menja; napravite novu šifru.");
+    }
+    if (kind === "leaves" || kind === "adjustments") {
+      if (!all.some(r => r.kind === "employees" && r.id === input.employeeId)) throw new HrError(400, "Zaposleni ne postoji.");
+    }
+    if (kind === "leaves") {
+      if (input.endDate < input.startDate || Date.parse(input.endDate) - Date.parse(input.startDate) > 366 * 86400000) throw new HrError(400, "Neispravan period odsustva (najviše godinu dana po zahtevu).");
+    }
+    if (kind === "members") {
+      if (old?.id === "bootstrap-owner") throw new HrError(409, "Glavni vlasnički nalog se ne menja kroz aplikaciju.");
+      if (all.some(r => r.kind === "members" && r.id !== input.id && r.email === input.email)) throw new HrError(409, "Ova email adresa već ima pristup.");
+    }
+    const saved = await putRecord(c, kind, input);
+    if (kind === "leaves") await applyLeave(c, saved, req.hr.userId, all, await settings(c));
+    await audit(c, req.hr.userId, old ? "Izmena" : "Unos", kind, saved.id, old, saved);
+    return saved;
+  });
+  res.json(redact([{ ...result, kind }], req.hr.role)[0]);
+});
+
+router.delete("/records/:kind/:id", async (req, res) => {
+  const kind = String(req.params.kind), id = String(req.params.id);
+  if (!["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "members"].includes(kind)) throw new HrError(400, "Nepoznata vrsta podatka.");
+  if (["members", "adjustments", "shiftTypes"].includes(kind)) owner(req);
+  await atomic(async c => {
+    const all = await records(c), schedule = await entries(c);
+    const old = all.find(r => r.kind === kind && r.id === id);
+    if (!old) throw new HrError(404, "Podatak nije pronađen.");
+    if (id === "bootstrap-owner") throw new HrError(409, "Glavni vlasnik se ne može obrisati.");
+    const referenced = all.some(r => r.id !== id && (r.departmentId === id || r.positionId === id || r.employeeId === id)) ||
+      schedule.some(s => s.employeeId === id || s.shiftTypeId === id);
+    if (kind !== "leaves" && referenced) throw new HrError(409, "Podatak se koristi u evidenciji. Za zaposlenog koristite status Neaktivan.");
+    if (kind === "leaves") await applyLeave(c, { ...old, status: "rejected" }, req.hr.userId, all, await settings(c));
+    await c.query("DELETE FROM hr_records WHERE id=$1 AND kind=$2", [id, kind]);
+    await audit(c, req.hr.userId, "Brisanje", kind, id, old, null);
+  });
+  res.json({ message: "Podatak je obrisan." });
+});
+
+router.put("/settings", async (req, res) => {
+  owner(req);
+  SaveSettingsBody.parse(req.body);
+  const rules = ruleSchema.parse(req.body);
+  await atomic(async c => {
+    const before = await settings(c);
+    await c.query("UPDATE hr_settings SET data=$1 WHERE id='main'", [rules]);
+    await audit(c, req.hr.userId, "Podešavanja", "settings", "main", before, rules);
+  });
+  res.json(rules);
+});
+export default router;

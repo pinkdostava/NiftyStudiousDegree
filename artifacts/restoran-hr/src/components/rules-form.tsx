@@ -1,0 +1,64 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Settings } from '@workspace/api-client-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Field } from '@/components/common';
+import { useHrMutations } from '@/hooks/use-hr';
+import { useToast } from '@/hooks/use-toast';
+import { errorMessage, weekdayShort } from '@/lib/hr';
+import { cn } from '@/lib/utils';
+
+export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila', overrides, onSaved }: { settings: Settings; disabled?: boolean; submitLabel?: string; overrides?: Partial<Settings>; onSaved?: () => void }) {
+  const { saveSettings } = useHrMutations();
+  const { toast } = useToast();
+  const [s, setS] = useState<Settings>(settings);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { setS(settings); }, [settings]);
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
+  const toggleDay = (d: number) => set('workDays', s.workDays.includes(d) ? s.workDays.filter((x) => x !== d) : [...s.workDays, d].sort());
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!s.restaurantName.trim()) return setErr('Naziv restorana je obavezan.');
+    setErr(null);
+    saveSettings.mutate({ data: { ...s, restaurantName: s.restaurantName.trim(), ...overrides } }, {
+      onSuccess: () => { toast({ title: 'Podešavanja sačuvana' }); onSaved?.(); },
+      onError: (x) => setErr(errorMessage(x)),
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-4" data-testid="form-settings">
+      <fieldset disabled={disabled} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
+          <Field label="Naziv restorana"><Input value={s.restaurantName} onChange={(e) => set('restaurantName', e.target.value)} data-testid="input-restaurant-name" /></Field>
+          <Field label="Valuta"><Input value={s.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} maxLength={4} data-testid="input-currency" /></Field>
+        </div>
+        <div className="rounded-lg border bg-amber-50/60 px-3 py-2 text-[11px] text-amber-900">Vrednosti ispod su primeri koje sami podešavate prema svom ugovoru i praksi. Nisu zakonski podrazumevane vrednosti.</div>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Noćni rad od"><Input type="time" value={s.nightStart} onChange={(e) => set('nightStart', e.target.value)} data-testid="input-night-start" /></Field>
+          <Field label="Noćni rad do"><Input type="time" value={s.nightEnd} onChange={(e) => set('nightEnd', e.target.value)} data-testid="input-night-end" /></Field>
+          <Field label="Dodatak noćni %"><Input type="number" min={0} value={s.nightPremiumPercent} onChange={(e) => set('nightPremiumPercent', Number(e.target.value))} data-testid="input-night-premium" /></Field>
+          <Field label="Dodatak prekov. %"><Input type="number" min={0} value={s.overtimePremiumPercent} onChange={(e) => set('overtimePremiumPercent', Number(e.target.value))} data-testid="input-overtime-premium" /></Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Prekovremeni rad se računa">
+            <Select value={s.overtimeMode} onValueChange={(v) => set('overtimeMode', v as Settings['overtimeMode'])}><SelectTrigger data-testid="select-overtime-mode"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="monthly">Mesečno, iznad fonda sati</SelectItem><SelectItem value="daily">Dnevno, iznad praga</SelectItem></SelectContent></Select>
+          </Field>
+          <Field label="Dnevni prag (h)"><Input type="number" min={0} step="0.5" value={s.dailyOvertimeHours} onChange={(e) => set('dailyOvertimeHours', Number(e.target.value))} disabled={s.overtimeMode !== 'daily'} data-testid="input-daily-overtime" /></Field>
+        </div>
+        <Field label="Radni dani">
+          <div className="flex flex-wrap gap-1.5">
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <button type="button" key={d} onClick={() => toggleDay(d)} className={cn('h-8 w-12 rounded-md border text-xs font-medium transition-colors', s.workDays.includes(d) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card hover:bg-muted')} data-testid={`button-workday-${d}`}>{weekdayShort[d]}</button>
+            ))}
+          </div>
+        </Field>
+      </fieldset>
+      {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}
+      {!disabled && <Button type="submit" disabled={saveSettings.isPending} data-testid="button-save-settings">{saveSettings.isPending ? 'Čuvanje…' : submitLabel}</Button>}
+    </form>
+  );
+}

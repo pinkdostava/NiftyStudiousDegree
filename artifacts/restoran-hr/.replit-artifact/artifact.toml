@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Restoran HR"
+description = "Privatna HR administracija restorana na srpskom jeziku: zaposleni, sektori, rasporedi, odsustva, analitika i procene plata."
+version = "1.0.0"
+id = "artifacts/restoran-hr"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24532
+
+[services.development]
+run = "pnpm --filter @workspace/restoran-hr run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/restoran-hr", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/restoran-hr/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24532"
+BASE_PATH = "/"

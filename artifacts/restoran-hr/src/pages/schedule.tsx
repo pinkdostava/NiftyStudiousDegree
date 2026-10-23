@@ -1,0 +1,234 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import { Search, Copy, CalendarRange } from 'lucide-react';
+import type { ScheduleEntry, ActionResult } from '@workspace/api-client-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useWs } from '@/components/app-shell';
+import { PageHeader, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Field, Dot, ReadOnlyNote } from '@/components/common';
+import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
+import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
+import { can, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
+import { cn } from '@/lib/utils';
+
+function CopyDialog({ open, onOpenChange, month }: { open: boolean; onOpenChange: (o: boolean) => void; month: string }) {
+  const ws = useWs();
+  const { copySchedule } = useHrMutations();
+  const [mode, setMode] = useState<'month' | 'employee'>('month');
+  const [src, setSrc] = useState(shiftMonth(month, -1));
+  const [dst, setDst] = useState(month);
+  const [srcEmp, setSrcEmp] = useState('');
+  const [dstEmp, setDstEmp] = useState('');
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const active = ws.employees.filter((e) => e.status === 'active');
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null); setResult(null);
+    if (mode === 'employee' && (!srcEmp || !dstEmp)) return setErr('Izaberite oba zaposlena.');
+    copySchedule.mutate({ data: { sourceMonth: src, targetMonth: dst, ...(mode === 'employee' ? { sourceEmployeeId: srcEmp, employeeId: dstEmp } : {}) } },
+      { onSuccess: (r) => setResult(r), onError: (x) => setErr(errorMessage(x)) });
+  };
+  return (
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setResult(null); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display">Kopiranje rasporeda</DialogTitle>
+          <DialogDescription>Kopira se samo planirano vreme, i to isključivo u prazna polja. Postojeći unosi se nikad ne prepisuju.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4" data-testid="form-copy">
+          <Tabs value={mode} onValueChange={(v) => setMode(v as 'month' | 'employee')}>
+            <TabsList className="grid grid-cols-2"><TabsTrigger value="month" data-testid="tab-copy-month">Ceo mesec</TabsTrigger><TabsTrigger value="employee" data-testid="tab-copy-employee">Jedan zaposleni</TabsTrigger></TabsList>
+          </Tabs>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Iz meseca"><Input type="month" value={src} onChange={(e) => setSrc(e.target.value)} data-testid="input-copy-source" /></Field>
+            <Field label="U mesec"><Input type="month" value={dst} onChange={(e) => setDst(e.target.value)} data-testid="input-copy-target" /></Field>
+          </div>
+          {mode === 'employee' && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Raspored zaposlenog">
+                <Select value={srcEmp} onValueChange={(v) => { setSrcEmp(v); if (!dstEmp) setDstEmp(v); }}><SelectTrigger data-testid="select-copy-source-employee"><SelectValue placeholder="Izvor" /></SelectTrigger>
+                  <SelectContent>{active.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}</SelectItem>)}</SelectContent></Select>
+              </Field>
+              <Field label="Primeni na">
+                <Select value={dstEmp} onValueChange={setDstEmp}><SelectTrigger data-testid="select-copy-target-employee"><SelectValue placeholder="Cilj" /></SelectTrigger>
+                  <SelectContent>{active.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}</SelectItem>)}</SelectContent></Select>
+              </Field>
+            </div>
+          )}
+          {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}
+          {result && (
+            <div className="rounded-md border bg-accent/50 px-3 py-2 text-xs" data-testid="text-copy-result">
+              <div className="font-semibold">{result.message}</div>
+              {result.count !== undefined && <div className="tnum">Kopirano: {result.count}</div>}
+              {result.issues && result.issues.length > 0 && <ul className="mt-1 max-h-32 overflow-y-auto list-disc pl-4 text-muted-foreground">{result.issues.map((i, k) => <li key={k}>{i}</li>)}</ul>}
+            </div>
+          )}
+          <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Zatvori</Button><Button type="submit" disabled={copySchedule.isPending} data-testid="button-run-copy">{copySchedule.isPending ? 'Kopiranje…' : 'Kopiraj u prazna polja'}</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function YearView({ month, onPick }: { month: string; onPick: (m: string) => void }) {
+  const ws = useWs();
+  const an = useAnalytics({ month });
+  const year = Number(month.slice(0, 4));
+  if (an.isLoading) return <LoadingBlock rows={8} />;
+  if (an.isError) return <ErrorBlock error={an.error} onRetry={() => an.refetch()} />;
+  const yearly = an.data?.yearly ?? [];
+  const max = Math.max(1, ...yearly.map((y) => num(y.actualHours)), ...yearly.map((y) => num(y.plannedHours)));
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Select value={String(year)} onValueChange={(v) => onPick(`${v}-${month.slice(5)}`)}>
+          <SelectTrigger className="w-32" data-testid="select-year"><SelectValue /></SelectTrigger>
+          <SelectContent>{Array.from({ length: 7 }, (_, i) => new Date().getFullYear() - 4 + i).map((y) => <SelectItem key={y} value={String(y)}>{y}.</SelectItem>)}</SelectContent>
+        </Select>
+        <span className="text-xs text-muted-foreground">Kliknite mesec da otvorite matricu.</span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {monthNames.map((name, i) => {
+          const m = `${year}-${String(i + 1).padStart(2, '0')}`;
+          const y = yearly.find((r) => String(r.month).slice(0, 7) === m);
+          const p = num(y?.plannedHours); const a = num(y?.actualHours);
+          return (
+            <button key={m} onClick={() => onPick(m)} className={cn('rounded-xl border bg-card p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40', m === month && 'ring-2 ring-primary/40')} data-testid={`button-year-month-${m}`}>
+              <div className="flex justify-between text-sm font-semibold"><span>{name}</span><span className="tnum text-xs text-muted-foreground">{ws.settings.currency && ''}{fmtNum(a)} h</span></div>
+              <div className="mt-2 space-y-1">
+                <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary/30" style={{ width: `${(p / max) * 100}%` }} /></div>
+                <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${(a / max) * 100}%` }} /></div>
+              </div>
+              <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function SchedulePage() {
+  const ws = useWs();
+  const [month, setMonth] = useState(currentMonth());
+  const [view, setView] = useState<'month' | 'year'>('month');
+  const [q, setQ] = useState('');
+  const [dep, setDep] = useState('all');
+  const [target, setTarget] = useState<CellTarget | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const sched = useSchedule(month);
+  const an = useAnalytics({ month, ...(dep !== 'all' ? { departmentId: dep } : {}) });
+  const editable = can.edit(ws.role);
+
+  const days = useMemo(() => daysInMonth(month), [month]);
+  const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
+  const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
+  const cellMap = useMemo(() => {
+    const m = new Map<string, ScheduleEntry>();
+    (sched.data ?? []).forEach((e) => m.set(`${e.employeeId}|${e.date.slice(0, 10)}`, e));
+    return m;
+  }, [sched.data]);
+  const rowMap = useMemo(() => new Map((an.data?.rows ?? []).map((r) => [r.employeeId, r])), [an.data]);
+  const emps = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const monthStart = `${month}-01`;
+    return ws.employees
+      .filter((e) => e.status === 'active' || (e.leftAt && e.leftAt >= monthStart) || days.some((d) => cellMap.has(`${e.id}|${d}`)))
+      .filter((e) => dep === 'all' || e.departmentId === dep)
+      .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname}`.toLowerCase().includes(s))
+      .sort((a, b) => (a.departmentId + a.lastName).localeCompare(b.departmentId + b.lastName, 'sr'));
+  }, [ws.employees, q, dep, month, days, cellMap]);
+  const today = new Date().toISOString().slice(0, 10);
+
+  return (
+    <div>
+      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · plan i ostvareno po danu. Kliknite polje za unos ili izmenu.`}
+        actions={<>
+          <Tabs value={view} onValueChange={(v) => setView(v as 'month' | 'year')}><TabsList><TabsTrigger value="month" data-testid="tab-view-month">Mesec</TabsTrigger><TabsTrigger value="year" data-testid="tab-view-year">Godina</TabsTrigger></TabsList></Tabs>
+          <MonthPicker value={month} onChange={setMonth} />
+          {editable && <Button variant="outline" onClick={() => setCopyOpen(true)} data-testid="button-open-copy"><Copy className="h-4 w-4 mr-1.5" />Kopiraj</Button>}
+        </>} />
+      {!editable && <ReadOnlyNote />}
+
+      {view === 'year' ? <YearView month={month} onPick={(m) => { setMonth(m); setView('month'); }} /> : (
+        <>
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pretraga zaposlenih" className="pl-8" data-testid="input-search-schedule" /></div>
+            <Select value={dep} onValueChange={setDep}><SelectTrigger className="sm:w-48" data-testid="select-schedule-department"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground sm:ml-auto">
+              {ws.shiftTypes.map((s) => <span key={s.id} className="inline-flex items-center gap-1"><Dot color={s.color} className="h-2 w-2" /><b className="tnum">{s.code}</b> {s.name}</span>)}
+            </div>
+          </div>
+
+          {sched.isLoading ? <LoadingBlock rows={10} /> : sched.isError ? <ErrorBlock error={sched.error} onRetry={() => sched.refetch()} /> : emps.length === 0 ? (
+            <EmptyBlock icon={<CalendarRange className="h-5 w-5" />} title="Nema zaposlenih za prikaz" text="Dodajte zaposlene ili promenite filter." />
+          ) : (
+            <div className="rounded-xl border bg-card shadow-sm overflow-auto max-h-[calc(100dvh-240px)]" data-testid="grid-schedule">
+              <table className="border-separate border-spacing-0 text-xs">
+                <thead className="sticky top-0 z-20">
+                  <tr>
+                    <th className="sticky left-0 z-30 bg-muted border-b border-r px-3 py-2 text-left font-semibold min-w-[170px]">Zaposleni</th>
+                    {days.map((d) => {
+                      const wd = weekday(d); const off = !ws.settings.workDays.includes(wd);
+                      return <th key={d} className={cn('border-b px-0 py-1 font-medium min-w-[38px] text-center', off ? 'bg-secondary' : 'bg-muted', d === today && 'text-primary')}>
+                        <div className="tnum text-[12px]">{Number(d.slice(8))}</div><div className="text-[9.5px] text-muted-foreground">{weekdayShort[wd]}</div></th>;
+                    })}
+                    <th className="sticky right-0 z-30 bg-muted border-b border-l px-2 py-2 text-right font-semibold min-w-[92px]">Ostv. / plan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {emps.map((e) => {
+                    const r = rowMap.get(e.id); const d = depMap.get(e.departmentId);
+                    return (
+                      <tr key={e.id} className="group">
+                        <td className="sticky left-0 z-10 bg-card group-hover:bg-accent border-b border-r px-3 py-1.5">
+                          <div className="flex items-center gap-1.5"><Dot color={d?.color} className="h-2 w-2" /><span className="font-medium truncate max-w-[140px]">{e.firstName} {e.lastName}</span></div>
+                          <div className="text-[10.5px] text-muted-foreground pl-3.5">{e.nickname}</div>
+                        </td>
+                        {days.map((day) => {
+                          const en = cellMap.get(`${e.id}|${day}`); const t = en ? typeMap.get(en.shiftTypeId) : undefined;
+                          const off = !ws.settings.workDays.includes(weekday(day));
+                          const hasActual = !!(en?.actualStart && en?.actualEnd);
+                          return (
+                            <td key={day} className={cn('border-b p-0.5', off && 'bg-secondary/50')}>
+                              <button type="button" onClick={() => setTarget({ employee: e, date: day, entry: en })} title={en ? `${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}` : 'Prazno'}
+                                className={cn('relative h-8 w-full min-w-[34px] rounded-md text-[11px] font-semibold tnum transition-all hover:scale-105 hover:shadow focus:outline-none focus:ring-2 focus:ring-primary', !en && 'text-transparent hover:text-muted-foreground hover:bg-muted')}
+                                style={en ? { background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` } : undefined}
+                                data-testid={`cell-${e.id}-${day}`}>
+                                {en ? (t?.code ?? '?') : '+'}
+                                {hasActual && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                                {en?.note && <span className="absolute left-0.5 bottom-0.5 h-1 w-1 rounded-full bg-amber-500" />}
+                              </button>
+                            </td>
+                          );
+                        })}
+                        <td className="sticky right-0 z-10 bg-card group-hover:bg-accent border-b border-l px-2 py-1.5 text-right tnum">
+                          {an.isLoading ? <span className="text-muted-foreground">…</span> : <><div className="font-semibold">{fmtNum(r?.actualHours ?? 0)}</div><div className="text-[10.5px] text-muted-foreground">/ {fmtNum(r?.plannedHours ?? 0)}</div></>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="sticky bottom-0 z-20">
+                  <tr><td className="sticky left-0 z-30 bg-muted border-t border-r px-3 py-2 font-semibold">Ukupno</td>
+                    <td colSpan={days.length} className="bg-muted border-t px-3 py-2 text-[11px] text-muted-foreground tnum">
+                      {an.data && <>noćno {fmtNum(num(an.data.totals.nightHours))} h · prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h · godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} d · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)} d · zelena tačka = uneto ostvareno vreme</>}
+                    </td>
+                    <td className="sticky right-0 z-30 bg-muted border-t border-l px-2 py-2 text-right tnum font-semibold">{an.data ? `${fmtNum(num(an.data.totals.actualHours))} / ${fmtNum(num(an.data.totals.plannedHours))}` : '…'}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+      <ShiftEditor target={target} onClose={() => setTarget(null)} readOnly={!editable} />
+      <CopyDialog open={copyOpen} onOpenChange={setCopyOpen} month={month} />
+    </div>
+  );
+}

@@ -1,0 +1,122 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Employee } from '@workspace/api-client-react';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Field } from '@/components/common';
+import { useWs } from '@/components/app-shell';
+import { useHrMutations } from '@/hooks/use-hr';
+import { useToast } from '@/hooks/use-toast';
+import { can, errorMessage } from '@/lib/hr';
+
+type FormState = {
+  firstName: string; lastName: string; nickname: string; phone: string; email: string;
+  departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
+  monthlyHours: string; salary: string; hourlyRate: string; annualLeaveDays: string; leaveYear: string; note: string;
+};
+
+function toForm(e?: Employee | null): FormState {
+  return {
+    firstName: e?.firstName ?? '', lastName: e?.lastName ?? '', nickname: e?.nickname ?? '', phone: e?.phone ?? '', email: e?.email ?? '',
+    departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
+    hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
+    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '', salary: e?.salary != null ? String(e.salary) : '', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
+    annualLeaveDays: e?.annualLeaveDays != null ? String(e.annualLeaveDays) : '', leaveYear: String(e?.leaveYear ?? new Date().getFullYear()), note: e?.note ?? '',
+  };
+}
+
+export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; onOpenChange: (o: boolean) => void; employee?: Employee | null }) {
+  const ws = useWs();
+  const { saveRecord } = useHrMutations();
+  const { toast } = useToast();
+  const [f, setF] = useState<FormState>(toForm(employee));
+  const [err, setErr] = useState<string | null>(null);
+  const money = can.money(ws.role);
+
+  useEffect(() => { if (open) { setF(toForm(employee)); setErr(null); } }, [open, employee]);
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((p) => ({ ...p, [k]: v }));
+  const positions = ws.positions.filter((p) => !f.departmentId || p.departmentId === f.departmentId);
+
+  const submit = (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!f.firstName.trim() || !f.lastName.trim()) return setErr('Ime i prezime su obavezni.');
+    if (!f.departmentId) return setErr('Izaberite sektor.');
+    if (!f.nickname.trim()) return setErr('Nadimak je obavezan (koristi se za uparivanje sa tabelama).');
+    if (f.monthlyHours.trim() === '') return setErr('Unesite ugovoreni mesečni fond sati.');
+    const data: Record<string, unknown> = {
+      firstName: f.firstName.trim(), lastName: f.lastName.trim(), nickname: f.nickname.trim(), phone: f.phone.trim(), email: f.email.trim(),
+      departmentId: f.departmentId, positionId: f.positionId, status: f.status, hiredAt: f.hiredAt, leftAt: f.leftAt,
+      monthlyHours: Number(f.monthlyHours) || 0,
+      annualLeaveDays: f.annualLeaveDays.trim() === '' ? null : Number(f.annualLeaveDays),
+      leaveYear: Number(f.leaveYear) || new Date().getFullYear(), note: f.note,
+    };
+    if (money) {
+      data.salary = f.salary.trim() === '' ? 0 : Number(f.salary);
+      data.hourlyRate = f.hourlyRate.trim() === '' ? 0 : Number(f.hourlyRate);
+    }
+    if (employee) { data.id = employee.id; data.version = employee.version; }
+    saveRecord.mutate({ kind: 'employees', data }, {
+      onSuccess: () => { toast({ title: employee ? 'Zaposleni ažuriran' : 'Zaposleni dodat' }); onOpenChange(false); },
+      onError: (e) => setErr(errorMessage(e)),
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[92dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-display">{employee ? 'Izmena zaposlenog' : 'Novi zaposleni'}</DialogTitle>
+          <DialogDescription>Podaci su privatni i vidljivi samo ovlašćenim korisnicima.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4" data-testid="form-employee">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Ime *"><Input value={f.firstName} onChange={(e) => set('firstName', e.target.value)} data-testid="input-first-name" /></Field>
+            <Field label="Prezime *"><Input value={f.lastName} onChange={(e) => set('lastName', e.target.value)} data-testid="input-last-name" /></Field>
+            <Field label="Nadimak *" hint="Za uvoz iz tabela"><Input value={f.nickname} onChange={(e) => set('nickname', e.target.value)} data-testid="input-nickname" /></Field>
+            <Field label="Telefon"><Input value={f.phone} onChange={(e) => set('phone', e.target.value)} data-testid="input-phone" /></Field>
+            <Field label="E-pošta" className="sm:col-span-2"><Input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} data-testid="input-email" /></Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Sektor *">
+              <Select value={f.departmentId} onValueChange={(v) => { set('departmentId', v); set('positionId', ''); }}>
+                <SelectTrigger data-testid="select-department"><SelectValue placeholder="Izaberite" /></SelectTrigger>
+                <SelectContent>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field label="Pozicija">
+              <Select value={f.positionId || 'none'} onValueChange={(v) => set('positionId', v === 'none' ? '' : v)}>
+                <SelectTrigger data-testid="select-position"><SelectValue placeholder="Izaberite" /></SelectTrigger>
+                <SelectContent><SelectItem value="none">Bez pozicije</SelectItem>{positions.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field label="Status">
+              <Select value={f.status} onValueChange={(v) => set('status', v as 'active' | 'inactive')}>
+                <SelectTrigger data-testid="select-status"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="active">Aktivan</SelectItem><SelectItem value="inactive">Neaktivan (arhiviran)</SelectItem></SelectContent>
+              </Select>
+            </Field>
+            <Field label="Datum zaposlenja"><Input type="date" value={f.hiredAt} onChange={(e) => set('hiredAt', e.target.value)} data-testid="input-hired-at" /></Field>
+            <Field label="Datum odlaska"><Input type="date" value={f.leftAt} onChange={(e) => set('leftAt', e.target.value)} data-testid="input-left-at" /></Field>
+            <Field label="Mesečni fond sati"><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>
+            <Field label="Za godinu" className="sm:col-span-2"><Input type="number" value={f.leaveYear} onChange={(e) => set('leaveYear', e.target.value)} data-testid="input-leave-year" /></Field>
+            {money && <>
+              <Field label={`Mesečna zarada (${ws.settings.currency})`} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
+              <Field label={`Satnica (${ws.settings.currency})`} hint="Ako je prazno, koristi se satnica pozicije" className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} data-testid="input-hourly-rate" /></Field>
+            </>}
+          </div>
+          <Field label="Napomena"><Textarea rows={2} value={f.note} onChange={(e) => set('note', e.target.value)} data-testid="input-note" /></Field>
+          {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive" data-testid="text-form-error">{err}</div>}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button>
+            <Button type="submit" disabled={saveRecord.isPending} data-testid="button-save-employee">{saveRecord.isPending ? 'Čuvanje…' : 'Sačuvaj'}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

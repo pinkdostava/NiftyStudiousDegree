@@ -1,0 +1,112 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'wouter';
+import { Plus, Search, Pencil, Archive, ArchiveRestore, Trash2, Users } from 'lucide-react';
+import type { Employee } from '@workspace/api-client-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useWs } from '@/components/app-shell';
+import { PageHeader, EmptyBlock, ConfirmButton, Dot, ReadOnlyNote } from '@/components/common';
+import { EmployeeForm } from '@/components/employee-form';
+import { useHrMutations } from '@/hooks/use-hr';
+import { useToast } from '@/hooks/use-toast';
+import { can, fullName, initials, fmtDate, fmtMoney } from '@/lib/hr';
+
+export default function EmployeesPage() {
+  const ws = useWs();
+  const { saveRecord, deleteRecord } = useHrMutations();
+  const { toast } = useToast();
+  const [q, setQ] = useState('');
+  const [dep, setDep] = useState('all');
+  const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
+  const [editing, setEditing] = useState<Employee | null>(null);
+  const [open, setOpen] = useState(false);
+  const editable = can.edit(ws.role);
+  const money = can.money(ws.role);
+
+  const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
+  const posMap = useMemo(() => new Map(ws.positions.map((p) => [p.id, p])), [ws.positions]);
+  const list = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return ws.employees
+      .filter((e) => status === 'all' || e.status === status)
+      .filter((e) => dep === 'all' || e.departmentId === dep)
+      .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname} ${e.phone ?? ''} ${e.email ?? ''}`.toLowerCase().includes(s))
+      .sort((a, b) => a.lastName.localeCompare(b.lastName, 'sr'));
+  }, [ws.employees, q, dep, status]);
+
+  const toggleArchive = (e: Employee) => {
+    const next = e.status === 'active' ? 'inactive' : 'active';
+    const { salary, hourlyRate, ...rest } = e;
+    const base: Record<string, unknown> = money ? { ...rest, ...(salary != null ? { salary } : {}), ...(hourlyRate != null ? { hourlyRate } : {}) } : rest;
+    saveRecord.mutate({ kind: 'employees', data: { ...base, status: next, leftAt: next === 'inactive' && !e.leftAt ? new Date().toISOString().slice(0, 10) : e.leftAt ?? '' } },
+      { onSuccess: () => toast({ title: next === 'inactive' ? 'Zaposleni arhiviran' : 'Zaposleni vraćen u aktivne' }) });
+  };
+
+  const activeCount = ws.employees.filter((e) => e.status === 'active').length;
+
+  return (
+    <div>
+      <PageHeader eyebrow="Osoblje" title="Zaposleni" subtitle={`${activeCount} aktivnih, ${ws.employees.length - activeCount} arhiviranih. Umesto brisanja preporučujemo arhiviranje, da istorija ostane sačuvana.`}
+        actions={editable && <Button onClick={() => { setEditing(null); setOpen(true); }} disabled={ws.departments.length === 0} data-testid="button-add-employee"><Plus className="h-4 w-4 mr-1.5" />Novi zaposleni</Button>} />
+      {!editable && <ReadOnlyNote />}
+      {editable && ws.departments.length === 0 && <div className="mb-4 rounded-lg border bg-accent/60 px-3 py-2 text-xs">Prvo dodajte bar jedan sektor u <Link href="/departments" className="font-semibold underline">Sektorima</Link>.</div>}
+
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pretraga po imenu, nadimku, telefonu…" className="pl-8" data-testid="input-search-employees" />
+        </div>
+        <Select value={dep} onValueChange={setDep}>
+          <SelectTrigger className="sm:w-48" data-testid="select-filter-department"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+          <SelectTrigger className="sm:w-40" data-testid="select-filter-status"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="active">Aktivni</SelectItem><SelectItem value="inactive">Arhivirani</SelectItem><SelectItem value="all">Svi</SelectItem></SelectContent>
+        </Select>
+      </div>
+
+      {list.length === 0 ? (
+        <EmptyBlock icon={<Users className="h-5 w-5" />} title={ws.employees.length ? 'Nema rezultata za zadate filtere' : 'Još nema zaposlenih'} text={ws.employees.length ? 'Promenite pretragu ili filter.' : 'Dodajte prvog zaposlenog ili učitajte demo podatke u Podešavanjima.'} />
+      ) : (
+        <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+          <div className="hidden md:grid grid-cols-[2fr_1.2fr_1.2fr_1fr_0.9fr_auto] gap-3 border-b bg-muted/50 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span>Zaposleni</span><span>Sektor / pozicija</span><span>Kontakt</span><span>Zaposlen od</span><span>{money ? 'Zarada' : 'Fond sati'}</span><span className="w-[104px]" />
+          </div>
+          <ul className="divide-y">
+            {list.map((e) => {
+              const d = depMap.get(e.departmentId);
+              return (
+                <li key={e.id} className="group grid grid-cols-[1fr_auto] md:grid-cols-[2fr_1.2fr_1.2fr_1fr_0.9fr_auto] items-center gap-3 px-4 py-2.5 hover:bg-accent/30 transition-colors" data-testid={`row-employee-${e.id}`}>
+                  <Link href={`/employees/${e.id}`} className="flex items-center gap-3 min-w-0" data-testid={`link-employee-${e.id}`}>
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-xs font-semibold text-white" style={{ background: d?.color || 'hsl(var(--primary))' }}>{initials(e)}</div>
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium group-hover:text-primary">{fullName(e)} {e.demo && <Badge variant="outline" className="ml-1 text-[10px] py-0">demo</Badge>}</div>
+                      <div className="truncate text-xs text-muted-foreground">„{e.nickname}“ {e.status === 'inactive' && <span className="text-amber-700">· arhiviran</span>}</div>
+                    </div>
+                  </Link>
+                  <div className="hidden md:block min-w-0 text-sm"><div className="flex items-center gap-1.5 truncate"><Dot color={d?.color} />{d?.name ?? '—'}</div><div className="text-xs text-muted-foreground truncate">{posMap.get(e.positionId)?.name ?? 'Bez pozicije'}</div></div>
+                  <div className="hidden md:block min-w-0 text-xs text-muted-foreground"><div className="truncate">{e.phone || '—'}</div><div className="truncate">{e.email || ''}</div></div>
+                  <div className="hidden md:block tnum text-xs">{fmtDate(e.hiredAt)}</div>
+                  <div className="hidden md:block tnum text-xs">{money ? fmtMoney(e.salary, ws.settings.currency) : `${e.monthlyHours} h`}</div>
+                  <div className="flex justify-end gap-0.5 w-[104px]">
+                    {editable && <>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" title="Izmeni" onClick={() => { setEditing(e); setOpen(true); }} data-testid={`button-edit-employee-${e.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" title={e.status === 'active' ? 'Arhiviraj' : 'Vrati'} onClick={() => toggleArchive(e)} data-testid={`button-archive-employee-${e.id}`}>{e.status === 'active' ? <Archive className="h-3.5 w-3.5" /> : <ArchiveRestore className="h-3.5 w-3.5" />}</Button>
+                      <ConfirmButton title="Trajno obrisati zaposlenog?" description={<>Brisanje {fullName(e)} nije moguće ako postoje smene, odsustva ili korekcije. U tom slučaju koristite arhiviranje.</>}
+                        onConfirm={() => deleteRecord.mutate({ kind: 'employees', id: e.id }, { onSuccess: () => toast({ title: 'Zaposleni obrisan' }) })}
+                        trigger={(o) => <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" title="Obriši" onClick={o} data-testid={`button-delete-employee-${e.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>} />
+                    </>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <EmployeeForm open={open} onOpenChange={setOpen} employee={editing} />
+    </div>
+  );
+}

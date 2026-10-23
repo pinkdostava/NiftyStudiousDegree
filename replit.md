@@ -1,45 +1,42 @@
-# [Project name]
+# Restoran HR
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena računaru i telefonu.
+
+## Product and scope
+
+- Vlasnik sam upravlja podacima; početni obim je približno 30 zaposlenih i 5 sektora, bez tih ograničenja u aplikaciji.
+- Prioritet: stvaran unos zaposlenih i sektora, mesečni raspored i proverljiva analitika. Sheets i procene plata nadograđuju tu osnovu.
+- Nikada ne predstavljati demonstracione zaposlene kao stvarne. DEMO unos je izričita opcija, sa oznakama i odvojenim brisanjem.
+- Lični podaci ne smeju biti na javnim stranicama. Plate vidi samo vlasnik; menadžer upravlja evidencijom bez iznosa plata, pregled je samo za čitanje.
+- Broj dana odmora se podešava po zaposlenom i godini; ne pretpostavljati prava na odmor.
+- Ne hardkodovati zakonske norme. Obračun zarade je interna procena, ne poreski ili zvanični obračun.
+- Google Sheets podrazumevano samo čitanje. Nema pisanja izvornog dokumenta. Nepoznati zaposleni/šifre i zauzete ćelije se prijavljuju, ne prepisuju.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Managed workflows: `artifacts/api-server: API Server`, `artifacts/restoran-hr: web`.
+- `pnpm run typecheck` — provera svih paketa.
+- `pnpm --filter @workspace/api-spec run codegen` — OpenAPI klijent i validacioni modeli.
+- `pnpm --filter @workspace/db run push` — razvojna šema; bez DDL pri pokretanju servera.
+- Required runtime configuration: `DATABASE_URL`, `SESSION_SECRET`, `HR_OWNER_EMAIL`, managed Clerk configuration.
+- `HR_OWNER_EMAIL` inicijalizuje vlasničko članstvo idempotentno u svakom okruženju. Identitet mora imati potvrđenu odgovarajuću email adresu; registracija sama ne odobrava pristup.
 
-## Stack
+## Stack and locations
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- pnpm, Node.js, TypeScript, React + Vite, Express, PostgreSQL, Drizzle, Clerk.
+- `artifacts/restoran-hr/src/pages` — ekrani; `components` — obrasci i zajednički delovi.
+- `artifacts/api-server/src/routes/hr*` — zaštićeni HR API.
+- `artifacts/api-server/src/lib/hr*` — čuvanje, validacija, smene i računica.
+- `lib/api-spec/openapi.yaml` — ugovor API-ja; nakon izmene obavezno codegen.
+- `lib/db/src/schema/hr.ts` — šema baze.
 
-## Where things live
+## Important decisions
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
-
-## Architecture decisions
-
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
-
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Privatni zapisi, raspored, istorijski snimci i konfiguracija Sheets su AES-GCM šifrovani na nivou aplikacije. Ključ je izveden iz `SESSION_SECRET`. Ne menjati/brisati taj secret bez kontrolisane migracije šifrovanih podataka; gubitak ključa znači gubitak pristupa postojećim zapisima.
+- Sve izmene su transakcione i serijalizovane DB advisory zaključavanjem. Izmene zapisa i ćelija koriste verzije za detekciju konkurentnih izmena.
+- Svaki zaposleni ima najviše jednu ćeliju po datumu. Proveravaju se i preklapanja radnih smena kroz ponoć.
+- Odobreno odsustvo kreira povezane ćelije samo na konfigurisanom skupu radnih dana. Menjati zahtev, ne direktno povezanu ćeliju. Zauzet plan se ne briše automatski.
+- Stvarni sati postoje samo ako su upisana oba stvarna vremena. Pauza se odbija od ukupnog vremena; u nedostatku položaja pauze, noćni minuti se umanjuju srazmerno. Računica koristi lokalno zidno vreme i jasno navodi tu metodologiju.
+- Fiksna plata se ne umanjuje automatski za odsustvo. Vlasnik koristi vidljive korekcije. Satna zarada koristi stvarne sate. Dodatak za prekovremeno ne duplira već plaćenu osnovnu satnicu.
+- CSV/Excel su izveštaji, JSON je poverljiv prenosivi izvoz za vlasnika, bez automatskog vraćanja podataka.
+- Web auth koristi Clerk cookies, nikada ručne bearer tokene. Razvojni i produkcioni Clerk identiteti su odvojeni.

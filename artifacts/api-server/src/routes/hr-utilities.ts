@@ -1,0 +1,113 @@
+import { Router, type IRouter } from "express";
+import ExcelJS from "exceljs";
+import { randomUUID } from "node:crypto";
+import { pool } from "@workspace/db";
+import { ManageDemoBody, ExportHrQueryParams } from "@workspace/api-zod";
+import { owner } from "../middlewares/hr-auth";
+import { atomic, audit, entries, records, settings, putRecord, monthValid, HrError, unseal, type Data } from "../lib/hr-store";
+import { analytics } from "../lib/hr-hours";
+import { saveCell } from "../lib/hr-schedule";
+
+const router: IRouter = Router();
+router.post("/demo", async (req, res) => {
+  owner(req);
+  const { action } = ManageDemoBody.parse(req.body);
+  await atomic(async c => {
+    const all = await records(c);
+    if (action === "delete") {
+      const ids = new Set(all.filter(r => r.demo).map(r => r.id));
+      if (all.some(r => !r.demo && (ids.has(r.departmentId) || ids.has(r.positionId) || ids.has(r.employeeId)))) throw new HrError(409, "Stvarni podaci koriste DEMO sektore/pozicije. Najpre ih premestite.");
+      const schedule = await entries(c);
+      for (const row of schedule.filter(s => ids.has(s.employeeId))) {
+        await c.query("DELETE FROM hr_schedule WHERE id=$1", [row.id]);
+        await audit(c, req.hr.userId, "Brisanje DEMO", "schedule", row.id, row, null);
+      }
+      for (const r of all.filter(r => ids.has(r.id))) {
+        await c.query("DELETE FROM hr_records WHERE id=$1", [r.id]);
+        await audit(c, req.hr.userId, "Brisanje DEMO", r.kind, r.id, r, null);
+      }
+    } else {
+      if (all.some(r => r.demo)) throw new HrError(409, "DEMO podaci već postoje.");
+      const depts = [];
+      for (const [name, color] of [["DEMO Kuhinja", "#f59e0b"], ["DEMO Sala", "#3b82f6"], ["DEMO Bar", "#8b5cf6"]]) {
+        const dept = await putRecord(c, "departments", { name, color, demo: true }); depts.push(dept);
+      }
+      const positions = [];
+      for (let i = 0; i < 3; i++) positions.push(await putRecord(c, "positions", { name: ["DEMO Kuvar", "DEMO Konobar", "DEMO Barmen"][i], departmentId: depts[i].id, hourlyRate: 400, demo: true }));
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const month = today.slice(0, 7), year = Number(today.slice(0, 4));
+      const demoNames = [["Ana", "Primer"], ["Marko", "Primer"], ["Jelena", "Primer"], ["Ivan", "Primer"], ["Mila", "Primer"], ["Luka", "Primer"]];
+      for (let i = 0; i < demoNames.length; i++) {
+        const employee = await putRecord(c, "employees", { firstName: demoNames[i][0], lastName: `${demoNames[i][1]} (DEMO)`, nickname: `DEMO-${i + 1}`,
+          departmentId: depts[i % 3].id, positionId: positions[i % 3].id, hiredAt: `${year}-01-01`, leftAt: "", phone: "", email: "",
+          status: "active", monthlyHours: 176, salary: 0, hourlyRate: 400, annualLeaveDays: 20, leaveYear: year,
+          note: "Isključivo demonstracioni profil — nije stvarni zaposleni.", demo: true });
+        for (let d = 1; d <= Math.min(14, new Date(year, Number(month.slice(5)), 0).getDate()); d++) {
+          const off = d % 7 === 0;
+          const shift = all.find(r => r.kind === "shiftTypes" && r.category === (off ? "off" : "work"));
+          if (shift) await saveCell(c, { employeeId: employee.id, date: `${month}-${String(d).padStart(2, "0")}`, shiftTypeId: shift.id,
+            ...(off ? {} : { actualStart: shift.start, actualEnd: shift.end, actualBreakMinutes: shift.breakMinutes }) }, req.hr.userId);
+        }
+        await audit(c, req.hr.userId, "DEMO unos", "employees", employee.id, null, employee);
+      }
+    }
+  });
+  res.json({ message: action === "create" ? "Dodati su jasno označeni DEMO podaci." : "DEMO podaci su obrisani. Stvarni podaci nisu menjani." });
+});
+
+const cleanText = (value: unknown) => {
+  const text = String(value ?? "");
+  return /^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text) ? `'${text}` : text;
+};
+router.get("/export", async (req, res) => {
+  const { format = "csv", month = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit" }).format(new Date()) } = ExportHrQueryParams.parse(req.query);
+  if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
+  if (format === "json") owner(req);
+  const all = await records(), schedule = await entries(), rules = await settings();
+  const report = analytics(month, all, schedule, rules, req.hr.role);
+  const filename = `restoran-hr-${month}.${format}`;
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.setHeader("Cache-Control", "no-store, private");
+  await atomic(c => audit(c, req.hr.userId, "Izvoz", "export", randomUUID(), null, { format, month }));
+  if (format === "json") {
+    const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at");
+    const sheets = await pool.query("SELECT data FROM hr_settings WHERE id='sheets'");
+    res.type("application/json").send(JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(),
+      notice: "POVERLJIVO: sadrži lične i platne podatke. Čuvajte na zaštićenom mestu.",
+      settings: rules, records: all, schedule, sheets: sheets.rows[0]?.data?.sealed ? unseal(sheets.rows[0].data.sealed) : {},
+      audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
+    return;
+  }
+  const headers = ["Zaposleni", "Sektor", "Planirano sati", "Stvarno sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
+  if (req.hr.role === "owner") headers.push(`PROCENA plate (${rules.currency}) — nije zvanični obračun`);
+  const values = report.rows.map(r => {
+    const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.actualHours, r.nightHours, r.overtimeHours,
+      r.workDays, r.offDays, r.vacationDays, r.sickDays, r.otherDays, r.leaveRemaining ?? "Nije podešeno"];
+    if (req.hr.role === "owner") row.push(r.estimatedPay);
+    return row;
+  });
+  if (format === "csv") {
+    const escape = (v: unknown) => `"${(typeof v === "number" ? String(v) : cleanText(v)).replace(/"/g, '""')}"`;
+    res.type("text/csv; charset=utf-8").send("\uFEFF" + [headers, ...values].map(r => r.map(escape).join(";")).join("\r\n"));
+    return;
+  }
+  const workbook = new ExcelJS.Workbook();
+  const summary = workbook.addWorksheet("Mesečni pregled");
+  summary.addRow(headers); values.forEach(r => summary.addRow(r.map(v => typeof v === "number" ? v : cleanText(v))));
+  summary.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
+  summary.columns.forEach(c => { c.width = 23; });
+  const detail = workbook.addWorksheet("Raspored i stvarna vremena");
+  detail.addRow(["Zaposleni", "Datum", "Šifra", "Plan početak", "Plan kraj", "Pauza min", "Stvarni početak", "Stvarni kraj", "Stvarna pauza min"]);
+  schedule.filter(s => s.date.startsWith(month)).forEach(s => {
+    const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
+    detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, shift?.code ?? "", s.plannedStart, s.plannedEnd,
+      s.breakMinutes, s.actualStart ?? "", s.actualEnd ?? "", s.actualBreakMinutes ?? ""].map(v => typeof v === "number" ? v : cleanText(v)));
+  });
+  detail.columns.forEach(c => { c.width = 22; });
+  const methodology = workbook.addWorksheet("Pravila računice");
+  methodology.addRow([report.rules]);
+  report.rows.forEach(r => methodology.addRow([cleanText(r.name), cleanText(r.calculation)]));
+  res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").send(Buffer.from(await workbook.xlsx.writeBuffer()));
+});
+export default router;
