@@ -6,6 +6,7 @@ Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena r
 
 - Vlasnik sam upravlja podacima; početni obim je približno 30 zaposlenih i 5 sektora, bez tih ograničenja u aplikaciji.
 - Prioritet: stvaran unos zaposlenih i sektora, mesečni raspored i proverljiva analitika. Raspored se pravi direktno u aplikaciji.
+- Google Sheets povezivanje i uvoz nisu deo aplikacije. Dostavljena tabela služi samo kao vizuelni primer; raspored se unosi i uređuje u aplikaciji, a izvorna tabela se ne menja.
 - Nikada ne predstavljati demonstracione zaposlene kao stvarne. DEMO unos je izričita opcija, sa oznakama i odvojenim brisanjem.
 - Lični podaci ne smeju biti na javnim stranicama. Plate vidi samo vlasnik; menadžer upravlja evidencijom bez iznosa plata, pregled je samo za čitanje.
 - Broj dana odmora se podešava po zaposlenom i godini; ne pretpostavljati prava na odmor.

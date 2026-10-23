@@ -5,7 +5,7 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const MODULES = [
   { icon: Users, t: 'Evidencija osoblja', d: 'Kartoni zaposlenih, sektori i pozicije, istorija promena na jednom mestu.' },
-  { icon: CalendarRange, t: 'Mesečni raspored', d: 'Matrica zaposleni × dan, planirano i ostvareno vreme, noćne smene preko ponoći.' },
+  { icon: CalendarRange, t: 'Mesečni raspored', d: 'Dani po redovima, sektori i smene po kolonama, uz alternativni prikaz po zaposlenima.' },
   { icon: Calculator, t: 'Proverljiv obračun', d: 'Sati, noćni rad i prekovremeni sa obrazloženjem dan po dan. Procena, ne zvanični obračun.' },
   { icon: CalendarDays, t: 'Odsustva i slobodni dani', d: 'Evidencija godišnjih odmora, bolovanja i mesečne kvote slobodnih dana.' },
 ];

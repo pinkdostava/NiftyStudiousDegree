@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Field, Dot, ReadOnlyNote } from '@/components/common';
 import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
+import { SectorSchedule } from '@/components/sector-schedule';
 import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { can, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
 import { cn } from '@/lib/utils';
@@ -116,6 +117,7 @@ export default function SchedulePage() {
   const ws = useWs();
   const [month, setMonth] = useState(currentMonth());
   const [view, setView] = useState<'month' | 'year'>('month');
+  const [layout, setLayout] = useState<'sector' | 'employee'>('sector');
   const [q, setQ] = useState('');
   const [dep, setDep] = useState('all');
   const [target, setTarget] = useState<CellTarget | null>(null);
@@ -146,7 +148,7 @@ export default function SchedulePage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · raspored se pravi ovde po zaposlenom i danu. Kliknite polje da dodelite smenu, slobodan dan, godišnji odmor, bolovanje ili drugo odsustvo.`}
+      <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · dani su u redovima, a sektori i njihove smene u kolonama. Možete izabrati i prikaz po zaposlenima.`}
         actions={<>
           <Tabs value={view} onValueChange={(v) => setView(v as 'month' | 'year')}><TabsList><TabsTrigger value="month" data-testid="tab-view-month">Mesec</TabsTrigger><TabsTrigger value="year" data-testid="tab-view-year">Godina</TabsTrigger></TabsList></Tabs>
           <MonthPicker value={month} onChange={setMonth} />
@@ -157,15 +159,44 @@ export default function SchedulePage() {
       {view === 'year' ? <YearView month={month} onPick={(m) => { setMonth(m); setView('month'); }} /> : (
         <>
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Tabs value={layout} onValueChange={(v) => setLayout(v as 'sector' | 'employee')}>
+              <TabsList><TabsTrigger value="sector" data-testid="tab-layout-sector">Sektori i smene</TabsTrigger><TabsTrigger value="employee" data-testid="tab-layout-employee">Zaposleni × dan</TabsTrigger></TabsList>
+            </Tabs>
             <div className="relative sm:w-64"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pretraga zaposlenih" className="pl-8" data-testid="input-search-schedule" /></div>
             <Select value={dep} onValueChange={setDep}><SelectTrigger className="sm:w-48" data-testid="select-schedule-department"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground sm:ml-auto">
+            {layout === 'employee' && <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground sm:ml-auto">
               {ws.shiftTypes.map((s) => <span key={s.id} className="inline-flex items-center gap-1"><Dot color={s.color} className="h-2 w-2" /><b className="tnum">{s.code}</b> {s.name}</span>)}
-            </div>
+            </div>}
           </div>
 
-          {sched.isLoading ? <LoadingBlock rows={10} /> : sched.isError ? <ErrorBlock error={sched.error} onRetry={() => sched.refetch()} /> : emps.length === 0 ? (
+          {sched.isLoading ? <LoadingBlock rows={10} /> : sched.isError ? <ErrorBlock error={sched.error} onRetry={() => sched.refetch()} /> : layout === 'sector' ? (
+            ws.employees.length === 0
+              ? <EmptyBlock icon={<CalendarRange className="h-5 w-5" />} title="Nema zaposlenih za raspored" text="Dodajte zaposlene pre dodele smena." />
+              : <div className="space-y-2">
+                  {an.data && <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground tnum" data-testid="sector-schedule-summary">
+                    <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} ostv. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
+                    <span>Noćno {fmtNum(num(an.data.totals.nightHours))} h</span>
+                    <span>Prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h</span>
+                    <span>Slobodni {fmtNum(num(an.data.totals.offDays), 0)}</span>
+                    <span>Godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)}</span>
+                  </div>}
+                  <SectorSchedule
+                    days={days}
+                    departments={ws.departments}
+                    employees={ws.employees}
+                    shiftTypes={ws.shiftTypes}
+                    entries={sched.data ?? []}
+                    departmentId={dep}
+                    query={q}
+                    today={today}
+                    workDays={ws.settings.workDays}
+                    editable={editable}
+                    onEdit={(entry, employee) => setTarget({ employee, date: entry.date.slice(0, 10), entry })}
+                    onAdd={(date, departmentId, shiftTypeId, assignedEmployeeIds) => setTarget({ date, departmentId, shiftTypeId, assignedEmployeeIds })}
+                  />
+                </div>
+          ) : emps.length === 0 ? (
             <EmptyBlock icon={<CalendarRange className="h-5 w-5" />} title="Nema zaposlenih za prikaz" text="Dodajte zaposlene ili promenite filter." />
           ) : (
             <div className="rounded-xl border bg-card shadow-sm overflow-auto max-h-[calc(100dvh-240px)]" data-testid="grid-schedule">

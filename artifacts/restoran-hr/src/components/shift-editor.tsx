@@ -13,12 +13,20 @@ import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { categoryLabel, errorMessage, errorStatus, fmtDate, fullName, weekday, weekdayShort } from '@/lib/hr';
 
-export type CellTarget = { employee: Employee; date: string; entry?: ScheduleEntry };
+export type CellTarget = {
+  employee?: Employee;
+  date: string;
+  entry?: ScheduleEntry;
+  departmentId?: string;
+  shiftTypeId?: string;
+  assignedEmployeeIds?: string[];
+};
 
 export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget | null; onClose: () => void; readOnly: boolean }) {
   const ws = useWs();
   const { saveSchedule, deleteSchedule } = useHrMutations();
   const { toast } = useToast();
+  const [employeeId, setEmployeeId] = useState('');
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
@@ -33,13 +41,22 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   useEffect(() => {
     if (!target) return;
     const en = target.entry;
-    setShiftTypeId(en?.shiftTypeId ?? '');
-    setPs(en?.plannedStart ?? ''); setPe(en?.plannedEnd ?? ''); setBrk(String(en?.breakMinutes ?? 0));
+    const initialTypeId = en?.shiftTypeId ?? target.shiftTypeId ?? '';
+    const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
+    setEmployeeId(target.employee?.id ?? '');
+    setShiftTypeId(initialTypeId);
+    setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? ''); setBrk(String(en?.breakMinutes ?? initialType?.breakMinutes ?? 0));
     setHasActual(!!(en?.actualStart || en?.actualEnd));
     setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? ''); setAbrk(en?.actualBreakMinutes != null ? String(en.actualBreakMinutes) : '');
     setNote(en?.note ?? ''); setErr(null);
-  }, [target]);
+  }, [target, ws.shiftTypes]);
 
+  const assignedEmployee = target?.employee ?? ws.employees.find((e) => e.id === employeeId);
+  const employeeOptions = target?.departmentId
+    ? ws.employees.filter((e) => e.status === 'active' && e.departmentId === target.departmentId &&
+      !target.assignedEmployeeIds?.includes(e.id) &&
+      e.hiredAt <= target.date && (!e.leftAt || e.leftAt >= target.date))
+    : [];
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
   const pickType = (id: string) => {
     setShiftTypeId(id);
@@ -52,11 +69,12 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     if (!target) return;
+    if (!target.employee && !employeeId) return setErr({ msg: 'Izaberite zaposlenog.', conflict: false });
     if (!shiftTypeId) return setErr({ msg: 'Izaberite tip smene.', conflict: false });
     if (hasActual && (!as || !ae)) return setErr({ msg: 'Za ostvareno vreme unesite i početak i kraj, ili isključite evidenciju.', conflict: false });
     saveSchedule.mutate({
       data: {
-        employeeId: target.employee.id, date: target.date, shiftTypeId,
+        employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         plannedStart: ps || undefined, plannedEnd: pe || undefined, breakMinutes: Number(brk) || 0,
         actualStart: hasActual ? as : null, actualEnd: hasActual ? ae : null,
         actualBreakMinutes: hasActual && abrk !== '' ? Number(abrk) : null,
@@ -77,11 +95,22 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     <Dialog open={!!target} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-display">{target ? fullName(target.employee) : ''}</DialogTitle>
+          <DialogTitle className="font-display">{target ? assignedEmployee ? fullName(assignedEmployee) : 'Nova dodela smene' : ''}</DialogTitle>
           <DialogDescription>{target ? `${weekdayShort[weekday(target.date)]}, ${fmtDate(target.date)}` : ''} {target?.entry ? '· postojeći unos' : '· prazno polje'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" data-testid="form-shift">
           <fieldset disabled={readOnly} className="space-y-4">
+            {target && !target.employee && !target.entry && (
+              <Field label="Zaposleni">
+                <Select value={employeeId} onValueChange={setEmployeeId}>
+                  <SelectTrigger disabled={employeeOptions.length === 0} data-testid="select-schedule-employee"><SelectValue placeholder="Izaberite zaposlenog" /></SelectTrigger>
+                  <SelectContent>
+                    {employeeOptions.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}{e.nickname ? ` · ${e.nickname}` : ''}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                {employeeOptions.length === 0 && <span className="mt-1 block text-xs text-muted-foreground">Nema slobodnih zaposlenih u ovom sektoru za izabrani dan. Zaposleni sa već unetom smenom nisu ponuđeni.</span>}
+              </Field>
+            )}
             <Field label="Tip smene">
               <Select value={shiftTypeId} onValueChange={pickType}>
                 <SelectTrigger data-testid="select-shift-type"><SelectValue placeholder="Izaberite tip" /></SelectTrigger>
@@ -127,7 +156,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
             ) : <span />}
             <div className="flex gap-2">
               <Button type="button" variant="ghost" onClick={onClose}>{readOnly ? 'Zatvori' : 'Otkaži'}</Button>
-              {!readOnly && <Button type="submit" disabled={saveSchedule.isPending} data-testid="button-save-shift">{saveSchedule.isPending ? 'Čuvanje…' : 'Sačuvaj'}</Button>}
+              {!readOnly && <Button type="submit" disabled={saveSchedule.isPending || (!target?.employee && !employeeId)} data-testid="button-save-shift">{saveSchedule.isPending ? 'Čuvanje…' : 'Sačuvaj'}</Button>}
             </div>
           </DialogFooter>
         </form>
