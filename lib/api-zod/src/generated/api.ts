@@ -493,6 +493,15 @@ export const GetAnalyticsResponse = zod.object({
   "otherDays": zod.number().int(),
   "leaveRemaining": zod.number().nullable(),
   "estimatedPay": zod.number().nullable(),
+  "payBreakdown": zod.object({
+  "payMode": zod.string(),
+  "basePay": zod.number(),
+  "hourlyRate": zod.number(),
+  "nightPremium": zod.number(),
+  "overtimePay": zod.number(),
+  "adjustments": zod.number(),
+  "total": zod.number()
+}).nullable(),
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
 })),

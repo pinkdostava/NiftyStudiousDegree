@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Search, Copy, CalendarRange } from 'lucide-react';
+import { Search, Copy, CalendarRange, Download, Printer } from 'lucide-react';
 import type { ScheduleEntry, ActionResult } from '@workspace/api-client-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -130,6 +130,61 @@ export default function SchedulePage() {
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
   const orderedShiftTypes = useMemo(() => orderShiftTypes(ws.shiftTypes), [ws.shiftTypes]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
+  const employeeMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
+  const scheduleLines = useMemo(() => (sched.data ?? [])
+    .filter((entry) => entry.date.startsWith(month))
+    .filter((entry) => dep === 'all' || (entry.departmentId ?? employeeMap.get(entry.employeeId)?.departmentId) === dep)
+    .map((entry) => {
+      const employee = employeeMap.get(entry.employeeId);
+      const departmentId = entry.departmentId ?? employee?.departmentId;
+      return { entry, employee, department: depMap.get(departmentId ?? ''), shift: typeMap.get(entry.shiftTypeId) };
+    })
+    .sort((a, b) => a.entry.date.localeCompare(b.entry.date) ||
+      (a.department?.name ?? '').localeCompare(b.department?.name ?? '', 'sr') ||
+      (a.shift?.code ?? '').localeCompare(b.shift?.code ?? '', 'sr') ||
+      fullName(a.employee).localeCompare(fullName(b.employee), 'sr')),
+  [sched.data, month, dep, employeeMap, depMap, typeMap]);
+  const exportScheduleCsv = () => {
+    const quote = (value: unknown) => {
+      let text = String(value ?? '');
+      if (/^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const rows = [
+      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Dodatni minuti', 'Pauza min', 'Stvarno od', 'Stvarno do', 'Napomena'],
+      ...scheduleLines.map(({ entry, employee, department, shift }) => [
+        entry.date.slice(0, 10),
+        weekdayShort[weekday(entry.date.slice(0, 10))],
+        department?.name ?? '',
+        fullName(employee),
+        employee?.nickname ?? '',
+        shift?.name ?? shift?.code ?? '',
+        shift?.category ?? '',
+        entry.plannedStart ?? '',
+        entry.plannedEnd ?? '',
+        entry.extraPlannedMinutes ?? 0,
+        entry.breakMinutes ?? 0,
+        entry.actualStart ?? '',
+        entry.actualEnd ?? '',
+        entry.note ?? '',
+      ]),
+    ];
+    const blob = new Blob([`\uFEFF${rows.map((row) => row.map(quote).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const sectorSlug = dep === 'all' ? 'svi-sektori' : (ws.departments.find((d) => d.id === dep)?.name ?? 'sektor').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    link.href = url;
+    link.download = `raspored-${month}-${sectorSlug}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const printSchedule = () => {
+    document.body.classList.add('print-schedule');
+    const clean = () => document.body.classList.remove('print-schedule');
+    window.addEventListener('afterprint', clean, { once: true });
+    window.setTimeout(() => window.print(), 120);
+    window.setTimeout(clean, 2500);
+  };
   const cellMap = useMemo(() => {
     const m = new Map<string, ScheduleEntry[]>();
     (sched.data ?? []).forEach((entry) => {
@@ -156,10 +211,13 @@ export default function SchedulePage() {
 
   return (
     <div>
+      <div className="schedule-screen no-print">
       <PageHeader eyebrow="Smene" title="Raspored" subtitle={`${monthLabel(month)} · dani su u redovima, a sektori i njihove smene u kolonama. Možete izabrati i prikaz po zaposlenima.`}
         actions={<>
           <Tabs value={view} onValueChange={(v) => setView(v as 'month' | 'year')}><TabsList><TabsTrigger value="month" data-testid="tab-view-month">Mesec</TabsTrigger><TabsTrigger value="year" data-testid="tab-view-year">Godina</TabsTrigger></TabsList></Tabs>
           <MonthPicker value={month} onChange={setMonth} />
+          <Button variant="outline" size="sm" onClick={exportScheduleCsv} data-testid="button-export-schedule"><Download className="mr-1 h-4 w-4" />CSV</Button>
+          <Button variant="outline" size="sm" onClick={printSchedule} data-testid="button-print-schedule"><Printer className="mr-1 h-4 w-4" />Štampa</Button>
           {editable && <Button variant="outline" onClick={() => setCopyOpen(true)} data-testid="button-open-copy"><Copy className="h-4 w-4 mr-1.5" />Kopiraj</Button>}
         </>} />
       {!editable && <ReadOnlyNote />}
@@ -183,7 +241,7 @@ export default function SchedulePage() {
               ? <EmptyBlock icon={<CalendarRange className="h-5 w-5" />} title="Nema zaposlenih za raspored" text="Dodajte zaposlene pre dodele smena." />
               : <div className="space-y-2">
                   {an.data && <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground tnum" data-testid="sector-schedule-summary">
-                    <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} ostv. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
+                    <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} obrač. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
                     <span>Dodatno planirano {fmtNum(num(an.data.totals.plannedExtraHours))} h</span>
                     <span>Noćno {fmtNum(num(an.data.totals.nightHours))} h</span>
                     <span>Prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h</span>
@@ -222,7 +280,7 @@ export default function SchedulePage() {
                       return <th key={d} className={cn('border-b px-0 py-1 font-medium min-w-[38px] text-center', off ? 'bg-secondary' : 'bg-muted', d === today && 'text-primary')}>
                         <div className="tnum text-[12px]">{Number(d.slice(8))}</div><div className="text-[9.5px] text-muted-foreground">{weekdayShort[wd]}</div></th>;
                     })}
-                    <th className="sticky right-0 z-30 bg-muted border-b border-l px-2 py-2 text-right font-semibold min-w-[112px]">Ostv. / plan</th>
+                    <th className="sticky right-0 z-30 bg-muted border-b border-l px-2 py-2 text-right font-semibold min-w-[112px]">Obrač. / plan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -282,7 +340,7 @@ export default function SchedulePage() {
                 <tfoot className="sticky bottom-0 z-20">
                   <tr><td className="sticky left-0 z-30 bg-muted border-t border-r px-3 py-2 font-semibold">Ukupno</td>
                     <td colSpan={days.length} className="bg-muted border-t px-3 py-2 text-[11px] text-muted-foreground tnum">
-                      {an.data && <>noćno {fmtNum(num(an.data.totals.nightHours))} h · prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h · godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} d · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)} d · zelena tačka = uneto ostvareno vreme</>}
+                    {an.data && <>noćno {fmtNum(num(an.data.totals.nightHours))} h · prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h · godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} d · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)} d · zelena tačka = uneto stvarno vreme (u suprotnom se obračunava plan)</>}
                     </td>
                     <td className="sticky right-0 z-30 bg-muted border-t border-l px-2 py-2 text-right tnum font-semibold">{an.data ? `${fmtNum(num(an.data.totals.actualHours))} / ${fmtNum(num(an.data.totals.plannedHours))}` : '…'}</td>
                   </tr>
@@ -294,6 +352,30 @@ export default function SchedulePage() {
       )}
       <ShiftEditor target={target} onClose={() => setTarget(null)} readOnly={!editable} />
       <CopyDialog open={copyOpen} onOpenChange={setCopyOpen} month={month} />
+      </div>
+      <section className="print-only schedule-print">
+        <h1>Raspored rada</h1>
+        <p>{monthLabel(month)} · {dep === 'all' ? 'Svi sektori' : ws.departments.find((d) => d.id === dep)?.name ?? 'Sektor'}</p>
+        {scheduleLines.length === 0 ? <p>Nema unosa za izabrani period i sektor.</p> : (
+          <table>
+            <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Dodatno</th><th>Pauza</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
+            <tbody>{scheduleLines.map(({ entry, employee, department, shift }) => {
+              const date = entry.date.slice(0, 10);
+              return <tr key={entry.id}>
+                <td>{date}</td><td>{weekdayShort[weekday(date)]}</td><td>{department?.name ?? '—'}</td>
+                <td>{fullName(employee)}</td><td>{employee?.nickname ?? '—'}</td>
+                <td>{shift?.name ?? shift?.code ?? '—'}</td>
+                <td>{entry.plannedStart ?? '—'}–{entry.plannedEnd ?? '—'}</td>
+                <td>{entry.extraPlannedMinutes ? `+${fmtNum(entry.extraPlannedMinutes / 60)} h` : '—'}</td>
+                <td>{fmtNum(entry.breakMinutes ?? 0, 0)} min</td>
+                <td>{entry.actualStart && entry.actualEnd ? `${entry.actualStart}–${entry.actualEnd}` : 'Nije posebno uneto'}</td>
+                <td>{entry.note ?? ''}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        )}
+        <footer>Izvoz štampe iz evidencije rasporeda · {new Date().toLocaleDateString('sr-Latn-RS')}</footer>
+      </section>
     </div>
   );
 }

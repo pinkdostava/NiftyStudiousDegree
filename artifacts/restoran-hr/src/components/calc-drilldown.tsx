@@ -1,13 +1,18 @@
 import { useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { Printer } from 'lucide-react';
 import type { HourRow } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { fmtNum, fmtMoney, fmtDate } from '@/lib/hr';
+import { Button } from '@/components/ui/button';
+import { fmtNum, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
-  date: 'Datum', department: 'Sektor', code: 'Šifra', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
+  date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
   extraPlannedHours: 'Dodatno planirano h',
-  actual: 'Ostvareno h', actualHours: 'Ostvareno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
-  plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Od', actualEnd: 'Do', breakMinutes: 'Pauza min', actualBreakMinutes: 'Stv. pauza',
+  actual: 'Obračunato h', actualHours: 'Obračunato h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
+  plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
+  countedStart: 'Obračun od', countedEnd: 'Obračun do', countedExtraMinutes: 'Dodatno obračunato min',
+  hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto', breakMinutes: 'Odbijena pauza min', actualBreakMinutes: 'Stv. pauza',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',
 };
 
@@ -45,26 +50,117 @@ export function CalcTable({ row, currency, showMoney }: { row: HourRow; currency
   );
 }
 
-export function CalcDialog({ row, onClose, currency, showMoney }: { row: HourRow | null; onClose: () => void; currency: string; showMoney: boolean }) {
+type EmployeeStatementInfo = {
+  nickname?: string;
+  department?: string;
+  position?: string;
+  hiredAt?: string;
+  contractType?: string;
+  monthlyHours?: number;
+};
+
+type StatementAdjustment = { id: string; label: string; amount: number };
+
+export function CalcDialog({ row, onClose, currency, showMoney, period, employee, adjustments = [] }: {
+  row: HourRow | null;
+  onClose: () => void;
+  currency: string;
+  showMoney: boolean;
+  period?: string;
+  employee?: EmployeeStatementInfo;
+  adjustments?: StatementAdjustment[];
+}) {
+  const print = () => {
+    document.body.classList.add('print-payslip');
+    const clean = () => document.body.classList.remove('print-payslip');
+    window.addEventListener('afterprint', clean, { once: true });
+    window.setTimeout(() => window.print(), 120);
+    window.setTimeout(clean, 2500);
+  };
+  const printSheet = row && typeof document !== 'undefined' ? createPortal(
+    <section className="print-only payslip-print">
+      <h1>{showMoney ? 'Interni obračunski list zarade' : 'Pregled radnih sati'}</h1>
+      <p className="payslip-subtitle">{period ? monthLabel(period) : ''} · {showMoney ? 'Procena, nije zvaničan obračun zarade' : 'Podaci o rasporedu i satima'}</p>
+      <div className="payslip-identity">
+        <div><b>Zaposleni</b><br />{row.name}{employee?.nickname ? ` (${employee.nickname})` : ''}</div>
+        <div><b>Sektor / radno mesto</b><br />{employee?.department || '—'} / {employee?.position || '—'}</div>
+        <div><b>Datum zaposlenja</b><br />{employee?.hiredAt ? fmtDate(employee.hiredAt) : '—'}</div>
+        <div><b>Ugovor / fond</b><br />{employee?.contractType || '—'}{employee?.monthlyHours != null ? ` · ${fmtNum(employee.monthlyHours)} h mesečno` : ''}</div>
+      </div>
+      <div className="payslip-metrics">
+        {[
+          ['Planirano sati', row.plannedHours], ['Dodatno planirano', row.plannedExtraHours],
+          ['Obračunato sati', row.actualHours], ['Noćni sati', row.nightHours],
+          ['Prekovremeni sati', row.overtimeHours], ['Radni dani', row.workDays],
+          ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
+          ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
+          ['Druga odsustva', row.otherDays], ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
+        ].map(([label, value]) => <div key={String(label)}><span>{label}</span><b>{typeof value === 'number' ? fmtNum(value, 2) : value}</b></div>)}
+      </div>
+      {showMoney && row.payBreakdown && (
+        <div className="payslip-pay">
+          <h2>Procena zarade · {row.payBreakdown.payMode}</h2>
+          <table><tbody>
+            <tr><td>Osnovica</td><td>{fmtMoney(row.payBreakdown.basePay, currency)}</td></tr>
+            <tr><td>Satnica za obračun</td><td>{fmtMoney(row.payBreakdown.hourlyRate, currency)}</td></tr>
+            <tr><td>Noćni dodatak</td><td>{fmtMoney(row.payBreakdown.nightPremium, currency)}</td></tr>
+            <tr><td>Dodatak za prekovremeni rad</td><td>{fmtMoney(row.payBreakdown.overtimePay, currency)}</td></tr>
+            <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
+            {adjustments.map((a) => <tr key={a.id}><td>Korekcija · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
+            <tr className="payslip-total"><td>Procena ukupno</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
+          </tbody></table>
+          <p>U procenu nisu uključeni porezi i doprinosi. Proverite ugovor, pravila i korekcije pre bilo kakvog zvaničnog obračuna.</p>
+        </div>
+      )}
+      <h2 className="payslip-days-title">Dnevni pregled i računica</h2>
+      <CalcTable row={row} currency={currency} showMoney={showMoney} />
+      <p className="payslip-footer">Generisano iz evidencije rasporeda · {new Date().toLocaleDateString('sr-Latn-RS')}</p>
+    </section>,
+    document.body,
+  ) : null;
+
   return (
-    <Dialog open={!!row} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="font-display">Računica: {row?.name}</DialogTitle>
-          <DialogDescription>Svaki dan sa ulaznim vremenima i izvedenim satima. Procena prema pravilima iz Podešavanja, nije zvanični obračun.</DialogDescription>
-        </DialogHeader>
-        {row && (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
-              {[['Plan', row.plannedHours], ['Dodatno planirano', row.plannedExtraHours], ['Ostvareno', row.actualHours], ['Noćno', row.nightHours], ['Prekovremeno', row.overtimeHours], ['Radnih dana', row.workDays]].map(([l, v]) => (
-                <div key={l as string} className="rounded-lg border px-2.5 py-1.5"><div className="text-muted-foreground">{l}</div><div className="tnum text-sm font-semibold">{fmtNum(v as number, 2)}</div></div>
-              ))}
-            </div>
-            <CalcTable row={row} currency={currency} showMoney={showMoney} />
-            {showMoney && <div className="text-right text-sm">Procenjeni iznos: <span className="tnum font-semibold">{fmtMoney(row.estimatedPay, currency)}</span></div>}
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={!!row} onOpenChange={(o) => !o && onClose()}>
+        <DialogContent className="max-w-5xl max-h-[90dvh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">{showMoney ? 'Obračunski list' : 'Obračun sati'}: {row?.name}</DialogTitle>
+            <DialogDescription>{period ? monthLabel(period) : ''} · Planirana smena računa se kao odrađena kada nije uneto posebno stvarno vreme. Procena nije zvaničan obračun.</DialogDescription>
+          </DialogHeader>
+          {row && (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2 text-xs">
+                {[
+                  ['Plan', row.plannedHours], ['Obračunato', row.actualHours], ['Noćno', row.nightHours],
+                  ['Prekovremeno', row.overtimeHours], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
+                  ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
+                  ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-lg border px-2.5 py-1.5"><div className="text-muted-foreground">{label}</div><div className="tnum text-sm font-semibold">{typeof value === 'number' ? fmtNum(value, 2) : value}</div></div>
+                ))}
+              </div>
+              {showMoney && row.payBreakdown && <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                <div className="mb-2 font-semibold">Procena zarade · {row.payBreakdown.payMode}</div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div>Osnovica <b className="block tnum">{fmtMoney(row.payBreakdown.basePay, currency)}</b></div>
+                  <div>Satnica <b className="block tnum">{fmtMoney(row.payBreakdown.hourlyRate, currency)}</b></div>
+                  <div>Noćni dodatak <b className="block tnum">{fmtMoney(row.payBreakdown.nightPremium, currency)}</b></div>
+                  <div>Dodatak za prekovremene <b className="block tnum">{fmtMoney(row.payBreakdown.overtimePay, currency)}</b></div>
+                  <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
+                  <div>Procena ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
+                </div>
+                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
+              </div>}
+              <CalcTable row={row} currency={currency} showMoney={showMoney} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-muted-foreground">Računica po danima i podešena pravila su prikazani iznad.</p>
+                <Button variant="outline" onClick={print}><Printer className="mr-1.5 h-4 w-4" />Štampaj {showMoney ? 'obračunski list' : 'pregled'}</Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      {printSheet}
+    </>
   );
 }

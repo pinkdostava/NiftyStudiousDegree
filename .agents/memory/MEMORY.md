@@ -1,1 +1,2 @@
 - [HR privacy boundary](hr-privacy-boundary.md) — employee, contract, salary and document data must never be publicly reachable.
+- [Schedule hours rule](schedule-hours-rule.md) — every saved work shift counts in calculations; use actual times when entered, otherwise the planned shift.

@@ -474,6 +474,19 @@ export interface CopyInput {
   sourceEmployeeId?: string;
 }
 
+/**
+ * @nullable
+ */
+export type HourRowPayBreakdown = {
+  payMode: string;
+  basePay: number;
+  hourlyRate: number;
+  nightPremium: number;
+  overtimePay: number;
+  adjustments: number;
+  total: number;
+} | null;
+
 export type HourRowDaysItem = { [key: string]: unknown };
 
 export interface HourRow {
@@ -497,6 +510,8 @@ export interface HourRow {
   leaveRemaining: number | null;
   /** @nullable */
   estimatedPay: number | null;
+  /** @nullable */
+  payBreakdown: HourRowPayBreakdown;
   calculation: string;
   days: HourRowDaysItem[];
 }

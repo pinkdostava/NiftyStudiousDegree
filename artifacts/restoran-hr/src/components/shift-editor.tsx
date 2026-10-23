@@ -178,14 +178,14 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                     <Input type="number" min={0} max={24} step={0.5} value={extraPlannedHours}
                       onChange={(e) => setExtraPlannedHours(e.target.value)} data-testid="input-extra-planned-hours" />
                   </Field>
-                  <p className="mt-1 text-[11px] text-muted-foreground">Dodaje se na kraj smene i ulazi u planirane sate. Ne računa se kao stvarno odrađeno dok ne unesete ostvareno vreme.</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Dodaje se na kraj smene. Ako nema unetog stvarnog vremena, uključuje se u obračun kao odrađeno.</p>
                 </div>
               )}
               {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}
             </div>
             <div className="rounded-lg border p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <div><div className="text-xs font-semibold">Ostvareno</div><div className="text-[11px] text-muted-foreground">Ne izvodi se iz plana. Unosi se samo stvarno vreme.</div></div>
+                <div><div className="text-xs font-semibold">Stvarno vreme</div><div className="text-[11px] text-muted-foreground">Kada unesete stvarno vreme, ono zamenjuje plan u obračunu. Ako ga ne unesete, računa se plan.</div></div>
                 <Switch checked={hasActual} onCheckedChange={setHasActual} data-testid="switch-actual" />
               </div>
               {hasActual && (

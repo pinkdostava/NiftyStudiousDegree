@@ -81,7 +81,7 @@ export default function PayrollPage() {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
             <Stat label="Procena ukupno" value={fmtMoney(totalPay, cur)} testId="stat-total-pay" />
             <Stat label="Od toga korekcije" value={fmtMoney(totalAdj, cur)} hint={`${adjs.length} stavki`} />
-            <Stat label="Ostvareni sati" value={fmtNum(num(an.data?.totals.actualHours))} />
+            <Stat label="Obračunato sati" value={fmtNum(num(an.data?.totals.actualHours))} />
             <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
@@ -92,7 +92,7 @@ export default function PayrollPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Procena</th><th className="px-4 py-2" />
+                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Procena</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {an.data?.rows.map((r) => (
@@ -103,7 +103,7 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
                           <td className="px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
                           <td className="px-2 py-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, cur)}</td>
-                          <td className="px-4 py-2 text-right"><Button size="sm" variant="ghost" className="h-7 text-primary" onClick={() => setCalc(r)} data-testid={`button-calc-${r.employeeId}`}><Calculator className="h-3.5 w-3.5 mr-1" />Računica</Button></td>
+                          <td className="px-4 py-2 text-right"><Button size="sm" variant="ghost" className="h-7 text-primary" onClick={() => setCalc(r)} data-testid={`button-calc-${r.employeeId}`}><Calculator className="h-3.5 w-3.5 mr-1" />Obračunski list</Button></td>
                         </tr>
                       ))}
                     </tbody>
@@ -128,7 +128,25 @@ export default function PayrollPage() {
           {an.data?.rules && <p className="mt-4 text-[11px] text-muted-foreground whitespace-pre-wrap">Pravila: {an.data.rules}</p>}
         </>
       )}
-      <CalcDialog row={calc} onClose={() => setCalc(null)} currency={cur} showMoney />
+      <CalcDialog
+        row={calc}
+        onClose={() => setCalc(null)}
+        currency={cur}
+        showMoney
+        period={month}
+        employee={calc ? (() => {
+          const e = ws.employees.find((item) => item.id === calc.employeeId);
+          return e ? {
+            nickname: e.nickname,
+            department: ws.departments.find((d) => d.id === e.departmentId)?.name,
+            position: ws.positions.find((p) => p.id === e.positionId)?.name,
+            hiredAt: e.hiredAt,
+            contractType: e.contractType,
+            monthlyHours: e.monthlyHours,
+          } : undefined;
+        })() : undefined}
+        adjustments={adjs.filter((a) => a.employeeId === calc?.employeeId).map((a) => ({ id: a.id, label: a.label, amount: a.amount }))}
+      />
       <AdjDialog open={open} onOpenChange={setOpen} adj={edit} month={month} />
     </div>
   );

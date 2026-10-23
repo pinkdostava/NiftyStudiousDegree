@@ -58,8 +58,8 @@ export default function Dashboard() {
     saveRecord.mutate({ kind: 'alertAcknowledgements', data });
   };
   const t = an.data?.totals ?? {}; const p = an.data?.previousTotals ?? {};
-  const yearly = (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Plan: num(y.plannedHours), Ostvareno: num(y.actualHours) }));
-  const deps = (an.data?.departmentTotals ?? []).map((d) => ({ name: String(d.name ?? ''), Ostvareno: num(d.actualHours), Plan: num(d.plannedHours) }));
+  const yearly = (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Plan: num(y.plannedHours), Obračunato: num(y.actualHours) }));
+  const deps = (an.data?.departmentTotals ?? []).map((d) => ({ name: String(d.name ?? ''), Obračunato: num(d.actualHours), Plan: num(d.plannedHours) }));
   const greeting = new Date().getHours() < 12 ? 'Dobro jutro' : new Date().getHours() < 18 ? 'Dobar dan' : 'Dobro veče';
 
   return (
@@ -68,7 +68,7 @@ export default function Dashboard() {
       {an.isLoading ? <LoadingBlock rows={3} /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
           <Stat label="Aktivnih zaposlenih" value={ws.employees.filter((e) => e.status === 'active').length} hint={`${ws.departments.length} sektora`} testId="stat-active" />
-          <Stat label="Ostvareni sati" value={fmtNum(num(t.actualHours))} delta={pct(num(t.actualHours), num(p.actualHours))} hint={`plan ${fmtNum(num(t.plannedHours))}`} testId="stat-actual" />
+          <Stat label="Obračunato sati" value={fmtNum(num(t.actualHours))} delta={pct(num(t.actualHours), num(p.actualHours))} hint={`plan ${fmtNum(num(t.plannedHours))}`} testId="stat-actual" />
           <Stat label="Noćni rad · interno" value={`${fmtNum(num(t.nightHours))} h`} delta={pct(num(t.nightHours), num(p.nightHours))} hint={`Referentno ${fmtNum(num(t.legalNightHours))} h`} />
           <Stat label="Prekovremeno" value={`${fmtNum(num(t.overtimeHours))} h`} delta={pct(num(t.overtimeHours), num(p.overtimeHours))} />
           {can.money(ws.role) ? <Stat label="Procena zarada" value={fmtMoney(num(t.estimatedPay) || an.data?.rows.reduce((s, r) => s + (r.estimatedPay ?? 0), 0), ws.settings.currency)} hint="nije zvanični obračun" />
@@ -121,7 +121,7 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" /><YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
               <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="Plan" fill="hsl(var(--chart-1) / 0.25)" radius={[4, 4, 0, 0]} /><Bar dataKey="Ostvareno" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Plan" fill="hsl(var(--chart-1) / 0.25)" radius={[4, 4, 0, 0]} /><Bar dataKey="Obračunato" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
             </BarChart></ResponsiveContainer></div>
           )}
         </Panel>
@@ -132,7 +132,7 @@ export default function Dashboard() {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
               <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" /><YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
               <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-              <Area dataKey="Plan" stroke="hsl(var(--chart-2))" fill="none" strokeDasharray="4 3" /><Area dataKey="Ostvareno" stroke="hsl(var(--chart-1))" fill="url(#gA)" strokeWidth={2} />
+              <Area dataKey="Plan" stroke="hsl(var(--chart-2))" fill="none" strokeDasharray="4 3" /><Area dataKey="Obračunato" stroke="hsl(var(--chart-1))" fill="url(#gA)" strokeWidth={2} />
             </AreaChart></ResponsiveContainer></div>
           )}
         </Panel>

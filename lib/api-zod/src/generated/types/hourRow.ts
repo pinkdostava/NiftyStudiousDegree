@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { HourRowDaysItem } from './hourRowDaysItem';
+import type { HourRowPayBreakdown } from './hourRowPayBreakdown';
 
 export interface HourRow {
   employeeId: string;
@@ -27,6 +28,8 @@ export interface HourRow {
   leaveRemaining: number | null;
   /** @nullable */
   estimatedPay: number | null;
+  /** @nullable */
+  payBreakdown: HourRowPayBreakdown;
   calculation: string;
   days: HourRowDaysItem[];
 }

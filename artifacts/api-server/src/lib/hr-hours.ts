@@ -45,17 +45,21 @@ export function hours(e: Data, shift: Data, rules: Data) {
   if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, breakMinutes: 0, actualEntered: false };
   const extraPlannedMinutes = Number(e.extraPlannedMinutes ?? 0);
   const planned = (duration(e.plannedStart, e.plannedEnd) - e.breakMinutes + extraPlannedMinutes) / 60;
-  if (!e.actualStart || !e.actualEnd) return { planned: round(planned), actual: 0, night: 0, legalNight: 0, nightOverlap: 0, breakMinutes: 0, actualEntered: false };
-  const span = duration(e.actualStart, e.actualEnd);
-  const breakMinutes = e.actualBreakMinutes ?? e.breakMinutes;
-  const nightMinutes = nightMinutesInSpan(e.actualStart, span, rules.nightStart, rules.nightEnd);
-  const legalNightMinutes = nightMinutesInSpan(e.actualStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
-  const overlapMinutes = nightWindowOverlapMinutes(e.actualStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+  const actualEntered = Boolean(e.actualStart && e.actualEnd);
+  const countedStart = actualEntered ? e.actualStart : e.plannedStart;
+  const countedEnd = actualEntered ? e.actualEnd : e.plannedEnd;
+  const countedExtraMinutes = actualEntered ? 0 : extraPlannedMinutes;
+  const span = duration(countedStart, countedEnd) + countedExtraMinutes;
+  const breakMinutes = actualEntered ? (e.actualBreakMinutes ?? e.breakMinutes) : e.breakMinutes;
+  const nightMinutes = nightMinutesInSpan(countedStart, span, rules.nightStart, rules.nightEnd);
+  const legalNightMinutes = nightMinutesInSpan(countedStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+  const overlapMinutes = nightWindowOverlapMinutes(countedStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
   // Break placement is unknown; allocate break pro-rata between night and day.
   return { planned: round(planned), actual: round((span - breakMinutes) / 60),
     night: round(nightMinutes * (span - breakMinutes) / span / 60),
     legalNight: round(legalNightMinutes * (span - breakMinutes) / span / 60),
-    nightOverlap: round(overlapMinutes * (span - breakMinutes) / span / 60), breakMinutes, actualEntered: true };
+    nightOverlap: round(overlapMinutes * (span - breakMinutes) / span / 60), breakMinutes, actualEntered,
+    countedStart, countedEnd, countedExtraMinutes, hoursSource: actualEntered ? "stvarno" : "plan" };
 }
 const metricKeys = ["plannedHours", "plannedExtraHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
 function sum(rows: Data[]) {
@@ -91,7 +95,6 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       if (shift?.category !== "work") continue;
       const h = hours(s, shift, rules);
       if (!departmentId || (s.departmentId ?? e.departmentId) === departmentId) internalLegalOverlapHours += h.nightOverlap;
-      if (!h.actualEntered) continue;
       actualHoursByDate.set(s.date, (actualHoursByDate.get(s.date) ?? 0) + h.actual);
       const sectorId = s.departmentId ?? e.departmentId;
       const key = `${s.date}|${sectorId}`;
@@ -115,9 +118,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       const extraPlannedHours = shift.category === "work" ? Number(s.extraPlannedMinutes ?? 0) / 60 : 0;
       row.plannedHours += h.planned; row.plannedExtraHours += extraPlannedHours; row.actualHours += h.actual; row.nightHours += h.night; row.legalNightHours += h.legalNight;
       if (shift.category === "work") {
-        if (h.actualEntered) {
-          actualWorkDates.add(s.date);
-        }
+        actualWorkDates.add(s.date);
       } else {
         const key: Record<string, string> = { off: "offDays", vacation: "vacationDays", sick: "sickDays", other: "otherDays" };
         row[key[shift.category]]++;
@@ -128,7 +129,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         departmentId: scheduleDepartmentId,
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
-        breakMinutes: h.breakMinutes, actualEntered: h.actualEntered });
+        countedStart: h.countedStart, countedEnd: h.countedEnd, countedExtraMinutes: h.countedExtraMinutes,
+        hoursSource: h.hoursSource, breakMinutes: h.breakMinutes, actualEntered: h.actualEntered });
     }
     row.workDays = actualWorkDates.size;
     if (rules.overtimeMode === "daily") {
@@ -173,9 +175,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const adjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month).reduce((a, r) => a + r.amount, 0);
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
       ? round(base + nightExtra + overtimeExtra + adjustments) : null;
+    row.payBreakdown = row.estimatedPay == null ? null : {
+      payMode: fixedMonthly ? "fiksna mesečna zarada" : "satnica",
+      basePay: round(base), hourlyRate: round(rate), nightPremium: round(nightExtra),
+      overtimePay: round(overtimeExtra), adjustments: round(adjustments), total: row.estimatedPay,
+    };
     row.calculation = [
       `Plan: trajanje smena umanjeno za pauze i uvećano za ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
-      `Stvarno: samo uneta stvarna vremena, umanjena za pauze = ${row.actualHours} h. Radni dani: samo smene sa stvarnim vremenima.`,
+      `Obračunato: uneto stvarno vreme ako postoji; u suprotnom planirano vreme i dodatni minuti, umanjeni za pauzu = ${row.actualHours} h. Svaka uneta radna smena računa se kao radni dan.`,
       `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h. Pauza se srazmerno raspodeljuje.`,
       rules.overtimeMode === "monthly"
         ? `Prekovremeno: max(0, ukupni sati zaposlenog − ${e.monthlyHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}.`
@@ -207,5 +214,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-    rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Pauze se odbijaju od ukupnih sati i srazmerno od noćnih. Stvarni sati se nikada ne pretpostavljaju iz plana. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
+    rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Pauze se odbijaju od ukupnih sati i srazmerno od noćnih. Ako postoje stvarna vremena, ona se koriste; u suprotnom se obračunava planirano vreme i dodatni minuti. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
 }

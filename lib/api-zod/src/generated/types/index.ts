@@ -39,6 +39,7 @@ export * from './getScheduleParams';
 export * from './healthStatus';
 export * from './hourRow';
 export * from './hourRowDaysItem';
+export * from './hourRowPayBreakdown';
 export * from './leave';
 export * from './leaveStatus';
 export * from './leaveType';

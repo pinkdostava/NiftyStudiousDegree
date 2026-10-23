@@ -444,4 +444,44 @@
 .auth-form .cl-rootBox { width: 100%; max-width: 100%; min-width: 0; }
 .auth-form .cl-cardBox { width: 100% !important; max-width: 420px !important; min-width: 0 !important; }
 .auth-form .cl-card, .auth-form .cl-main { width: 100%; max-width: 100%; min-width: 0; }
-@media print { aside, header, .no-print { display: none !important; } main { padding: 0 !important; } }
+.print-only { display: none; }
+@media print {
+  @page { margin: 10mm; }
+  @page schedule { size: landscape; margin: 8mm; }
+  @page payslip { size: portrait; margin: 12mm; }
+  aside, header, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  body.print-schedule * { visibility: hidden !important; }
+  body.print-schedule .schedule-print, body.print-schedule .schedule-print * { visibility: visible !important; }
+  body.print-schedule .schedule-screen { display: none !important; }
+  body.print-schedule .schedule-print {
+    display: block !important; position: static !important; width: 100%; color: #111;
+    background: #fff; font: 10px Arial, sans-serif; page: schedule;
+  }
+  body.print-payslip > *:not(.payslip-print) { display: none !important; }
+  body.print-payslip .payslip-print {
+    display: block !important; position: static !important;
+    width: 100%; box-sizing: border-box; padding: 10mm; color: #111;
+    background: #fff; font: 10px Arial, sans-serif; page: payslip;
+  }
+  .schedule-print h1, .payslip-print h1 { margin: 0 0 4px; font-size: 20px; }
+  .schedule-print > p, .payslip-subtitle { margin: 0 0 14px; color: #444; }
+  .schedule-print table, .payslip-print table { width: 100%; border-collapse: collapse; font-size: 9px; }
+  .schedule-print th, .schedule-print td, .payslip-print th, .payslip-print td {
+    border: 1px solid #cbd5e1; padding: 4px 5px; text-align: left; vertical-align: top;
+  }
+  .schedule-print th, .payslip-print th { background: #f1f5f9; font-weight: 700; }
+  .schedule-print tr, .payslip-print tr { break-inside: avoid; }
+  .schedule-print footer, .payslip-footer { margin-top: 14px; color: #555; font-size: 9px; }
+  .payslip-identity { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .payslip-identity > div, .payslip-metrics > div { border: 1px solid #cbd5e1; padding: 7px; }
+  .payslip-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 10px 0 16px; }
+  .payslip-metrics span, .payslip-metrics b { display: block; }
+  .payslip-metrics span { color: #555; margin-bottom: 3px; }
+  .payslip-pay { margin: 12px 0 18px; }
+  .payslip-pay h2, .payslip-days-title { margin: 14px 0 7px; font-size: 13px; }
+  .payslip-pay table { max-width: 540px; }
+  .payslip-pay td:last-child { text-align: right; white-space: nowrap; }
+  .payslip-pay .payslip-total { font-weight: 700; border-top: 2px solid #334155; }
+  .payslip-pay > p { color: #555; font-size: 9px; }
+}
