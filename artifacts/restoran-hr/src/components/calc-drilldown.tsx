@@ -6,7 +6,6 @@ import { fmtNum, fmtMoney, fmtDate } from '@/lib/hr';
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
   extraPlannedHours: 'Dodatno planirano h',
-  actualOnly: 'Neplanirana smena',
   actual: 'Ostvareno h', actualHours: 'Ostvareno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Od', actualEnd: 'Do', breakMinutes: 'Pauza min', actualBreakMinutes: 'Stv. pauza',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',

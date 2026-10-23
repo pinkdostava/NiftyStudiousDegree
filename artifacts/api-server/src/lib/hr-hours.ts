@@ -10,7 +10,6 @@ export function duration(start: string, end: string): number {
   return b > a ? b - a : b + 1440 - a;
 }
 export function interval(e: Data, actual = false): [number, number] | null {
-  if (!actual && e.actualOnly) return null;
   const a = actual ? e.actualStart : e.plannedStart;
   const b = actual ? e.actualEnd : e.plannedEnd;
   if (!a || !b) return null;
@@ -24,7 +23,7 @@ export function overlap(a: [number, number], b: [number, number]): boolean {
 export function hours(e: Data, shift: Data, rules: Data) {
   if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, breakMinutes: 0, actualEntered: false };
   const extraPlannedMinutes = Number(e.extraPlannedMinutes ?? 0);
-  const planned = e.actualOnly ? 0 : (duration(e.plannedStart, e.plannedEnd) - e.breakMinutes + extraPlannedMinutes) / 60;
+  const planned = (duration(e.plannedStart, e.plannedEnd) - e.breakMinutes + extraPlannedMinutes) / 60;
   if (!e.actualStart || !e.actualEnd) return { planned: round(planned), actual: 0, night: 0, breakMinutes: 0, actualEntered: false };
   const span = duration(e.actualStart, e.actualEnd);
   const breakMinutes = e.actualBreakMinutes ?? e.breakMinutes;
@@ -99,7 +98,6 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         department: all.find(r => r.kind === "departments" && r.id === scheduleDepartmentId)?.name ?? "",
         departmentId: scheduleDepartmentId,
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
-        actualOnly: !!s.actualOnly,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
         breakMinutes: h.breakMinutes, actualEntered: h.actualEntered });
     }

@@ -112,14 +112,12 @@ export function SectorSchedule({
                             key={entry.id}
                             type="button"
                             onClick={() => onEdit(entry, employee)}
-                            title={`${employee.firstName} ${employee.lastName}${employee.nickname ? ` · ${employee.nickname}` : ''} · ${shift.name}${entry.actualOnly ? ` · neplanirano · stv. ${entry.actualStart ?? ''}–${entry.actualEnd ?? ''}` : entry.plannedStart ? ` · ${entry.plannedStart}–${entry.plannedEnd ?? ''}` : ''}${entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h planirano` : ''}${entry.note ? ` · ${entry.note}` : ''}`}
+                            title={`${employee.firstName} ${employee.lastName}${employee.nickname ? ` · ${employee.nickname}` : ''} · ${shift.name}${entry.plannedStart ? ` · ${entry.plannedStart}–${entry.plannedEnd ?? ''}` : ''}${entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h planirano` : ''}${entry.note ? ` · ${entry.note}` : ''}`}
                             className="rounded-md border px-1.5 py-1 text-left text-[11px] font-medium leading-tight hover:ring-2 hover:ring-primary/40 focus:outline-none focus:ring-2 focus:ring-primary"
                             style={{ borderColor: `${shift.color}66`, backgroundColor: `${shift.color}16`, color: shift.color }}
                           >
                             <span className="block truncate">{employee.nickname || employee.firstName}</span>
-                            {entry.actualOnly
-                              ? <span className="block text-[9px] font-normal opacity-80 tnum">Stv. {entry.actualStart}–{entry.actualEnd} · neplanirano</span>
-                              : entry.plannedStart && <span className="block text-[9px] font-normal opacity-80 tnum">{entry.plannedStart}–{entry.plannedEnd}{entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h` : ''}</span>}
+                            {entry.plannedStart && <span className="block text-[9px] font-normal opacity-80 tnum">{entry.plannedStart}–{entry.plannedEnd}{entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h` : ''}</span>}
                           </button>
                         ))}
                         {editable && (

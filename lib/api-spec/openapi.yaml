@@ -307,12 +307,11 @@ components:
         date: {type: string}
         shiftTypeId: {type: string}
         departmentId: {type: string}
-        plannedStart: {type: ["string", "null"]}
-        plannedEnd: {type: ["string", "null"]}
+        plannedStart: {type: string}
+        plannedEnd: {type: string}
         breakMinutes: {type: number}
         extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440}
         confirmMultiAssignment: {type: boolean}
-        actualOnly: {type: boolean}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
         actualBreakMinutes: {type: ["number", "null"]}

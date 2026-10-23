@@ -33,7 +33,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const [brk, setBrk] = useState('0');
   const [extraPlannedHours, setExtraPlannedHours] = useState('0');
   const [hasActual, setHasActual] = useState(false);
-  const [actualOnly, setActualOnly] = useState(false);
   const [as, setAs] = useState('');
   const [ae, setAe] = useState('');
   const [abrk, setAbrk] = useState('');
@@ -50,8 +49,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     setShiftTypeId(initialTypeId);
     setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? ''); setBrk(String(en?.breakMinutes ?? initialType?.breakMinutes ?? 0));
     setExtraPlannedHours(String((en?.extraPlannedMinutes ?? 0) / 60));
-    setActualOnly(en?.actualOnly ?? false);
-    setHasActual(!!(en?.actualStart || en?.actualEnd) || !!en?.actualOnly);
+    setHasActual(!!(en?.actualStart || en?.actualEnd));
     setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? ''); setAbrk(en?.actualBreakMinutes != null ? String(en.actualBreakMinutes) : '');
     setNote(en?.note ?? ''); setErr(null); setConfirmMultiAssignment(false);
   }, [target, ws.shiftTypes]);
@@ -61,20 +59,12 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const employeeOptions = ws.employees.filter((e) => e.status === 'active' &&
     e.hiredAt <= (target?.date ?? '') && (!e.leftAt || e.leftAt >= (target?.date ?? '')));
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
-  const todayInBelgrade = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  const pastDay = !!target && target.date < todayInBelgrade;
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
     const t = ws.shiftTypes.find((s) => s.id === id);
     if (t) { setPs(t.start || ''); setPe(t.end || ''); setBrk(String(t.breakMinutes ?? 0)); }
-    if (t?.category !== 'work') {
-      setExtraPlannedHours('0');
-      setActualOnly(false);
-      setHasActual(false);
-    }
+    if (t?.category !== 'work') setExtraPlannedHours('0');
   };
   const currentEmployeeId = target?.employee?.id ?? employeeId;
   const otherSameDayEntries = (target?.entriesForDay ?? []).filter((entry) =>
@@ -102,10 +92,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
         ...(target.entry ? { id: target.entry.id, version: target.entry.version } : {}),
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
-        plannedStart: actualOnly ? null : ps || undefined, plannedEnd: actualOnly ? null : pe || undefined,
-        breakMinutes: actualOnly ? 0 : Number(brk) || 0,
-        extraPlannedMinutes: actualOnly ? 0 : st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
-        actualOnly,
+        plannedStart: ps || undefined, plannedEnd: pe || undefined, breakMinutes: Number(brk) || 0,
+        extraPlannedMinutes: st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
         ...(confirmed ? { confirmMultiAssignment: true } : {}),
         actualStart: hasActual ? as : null, actualEnd: hasActual ? ae : null,
         actualBreakMinutes: hasActual && abrk !== '' ? Number(abrk) : null,
@@ -171,46 +159,28 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
               </Select>
             </Field>
             {ws.shiftTypes.length === 0 && <p className="text-xs text-amber-700">Nema definisanih tipova smena. Dodajte ih u Podešavanjima.</p>}
-            {pastDay && st?.category === 'work' && (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <div className="rounded-lg border p-3 space-y-3">
+              <div className="text-xs font-semibold">Planirano</div>
+              <div className="grid grid-cols-3 gap-2">
+                <Field label="Od"><Input type="time" value={ps} onChange={(e) => setPs(e.target.value)} data-testid="input-planned-start" /></Field>
+                <Field label="Do"><Input type="time" value={pe} onChange={(e) => setPe(e.target.value)} data-testid="input-planned-end" /></Field>
+                <Field label="Pauza (min)"><Input type="number" min={0} value={brk} onChange={(e) => setBrk(e.target.value)} data-testid="input-break" /></Field>
+              </div>
+              {st?.category === 'work' && (
                 <div>
-                  <div className="text-xs font-semibold text-amber-950">Rad koji nije bio planiran</div>
-                  <div className="mt-0.5 text-[11px] text-amber-900">Unosi samo stvarno vreme za protekli dan; planirani sati ostaju 0.</div>
+                  <Field label="Dodatno planirano vreme (sati)">
+                    <Input type="number" min={0} max={24} step={0.5} value={extraPlannedHours}
+                      onChange={(e) => setExtraPlannedHours(e.target.value)} data-testid="input-extra-planned-hours" />
+                  </Field>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Dodaje se na kraj smene i ulazi u planirane sate. Ne računa se kao stvarno odrađeno dok ne unesete ostvareno vreme.</p>
                 </div>
-                <Switch checked={actualOnly} onCheckedChange={(checked) => {
-                  setActualOnly(checked);
-                  if (checked) setHasActual(true);
-                }} data-testid="switch-actual-only" />
-              </div>
-            )}
-            {actualOnly ? (
-              <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-                Unosi se samo stvarno odrađena smena. Ona neće povećati planirane sate.
-              </div>
-            ) : (
-              <div className="rounded-lg border p-3 space-y-3">
-                <div className="text-xs font-semibold">Planirano</div>
-                <div className="grid grid-cols-3 gap-2">
-                  <Field label="Od"><Input type="time" value={ps} onChange={(e) => setPs(e.target.value)} data-testid="input-planned-start" /></Field>
-                  <Field label="Do"><Input type="time" value={pe} onChange={(e) => setPe(e.target.value)} data-testid="input-planned-end" /></Field>
-                  <Field label="Pauza (min)"><Input type="number" min={0} value={brk} onChange={(e) => setBrk(e.target.value)} data-testid="input-break" /></Field>
-                </div>
-                {st?.category === 'work' && (
-                  <div>
-                    <Field label="Dodatno planirano vreme (sati)">
-                      <Input type="number" min={0} max={24} step={0.5} value={extraPlannedHours}
-                        onChange={(e) => setExtraPlannedHours(e.target.value)} data-testid="input-extra-planned-hours" />
-                    </Field>
-                    <p className="mt-1 text-[11px] text-muted-foreground">Dodaje se na kraj smene i ulazi u planirane sate. Ne računa se kao stvarno odrađeno dok ne unesete ostvareno vreme.</p>
-                  </div>
-                )}
-                {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}
-              </div>
-            )}
+              )}
+              {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}
+            </div>
             <div className="rounded-lg border p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <div><div className="text-xs font-semibold">Ostvareno</div><div className="text-[11px] text-muted-foreground">{actualOnly ? 'Obavezno za neplanirani rad.' : 'Ne izvodi se iz plana. Unosi se samo stvarno vreme.'}</div></div>
-                <Switch checked={hasActual} disabled={actualOnly} onCheckedChange={setHasActual} data-testid="switch-actual" />
+                <div><div className="text-xs font-semibold">Ostvareno</div><div className="text-[11px] text-muted-foreground">Ne izvodi se iz plana. Unosi se samo stvarno vreme.</div></div>
+                <Switch checked={hasActual} onCheckedChange={setHasActual} data-testid="switch-actual" />
               </div>
               {hasActual && (
                 <div className="grid grid-cols-3 gap-2">
