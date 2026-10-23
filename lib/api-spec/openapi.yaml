@@ -27,7 +27,7 @@ paths:
     post:
       operationId: saveRecord
       parameters:
-        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members]}}
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs]}}
       requestBody:
         required: true
         content:
@@ -65,6 +65,68 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Settings"}
+  /hr/documents/upload-url:
+    post:
+      operationId: requestHrDocumentUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DocumentUploadInput"}
+      responses:
+        "200":
+          description: Short-lived private upload URL
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DocumentUploadTarget"}
+  /hr/documents/{id}/file:
+    get:
+      operationId: downloadHrDocument
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Private document download
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+  /hr/sheets/metadata:
+    get:
+      operationId: getHrSheetsMetadata
+      parameters:
+        - {name: spreadsheetUrl, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Spreadsheet tabs from the read-only Google Sheets connection
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetsMetadata"}
+  /hr/sheets/preview:
+    get:
+      operationId: previewHrSheetsImport
+      parameters:
+        - {name: spreadsheetUrl, in: query, required: true, schema: {type: string}}
+        - {name: tabTitle, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Parsed schedule preview with unknown names and assignment conflicts
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetsPreview"}
+  /hr/sheets/import:
+    post:
+      operationId: importHrSheetsSchedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SheetsImportInput"}
+      responses:
+        "200":
+          description: Read-only import into the HR schedule
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetsImportResult"}
   /hr/schedule:
     get:
       operationId: getSchedule
@@ -188,6 +250,9 @@ components:
         hiredAt: {type: string}
         leftAt: {type: string}
         monthlyHours: {type: number}
+        weeklyHours: {type: number}
+        payMode: {type: string, enum: [fixed_monthly, hourly]}
+        contractType: {type: string, enum: [indefinite, fixed_term, temporary, student, other]}
         salary: {type: number}
         hourlyRate: {type: number}
         annualLeaveDays: {type: ["number", "null"]}
@@ -257,14 +322,68 @@ components:
         email: {type: string}
         role: {type: string, enum: [owner, manager, viewer]}
         version: {type: integer}
+    Contract:
+      type: object
+      required: [id, employeeId, type, status, startDate, endDate, contractNumber, documentId, note, payMode, agreedAmount, weeklyHours, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        type: {type: string, enum: [indefinite, fixed_term, temporary, student, other]}
+        status: {type: string, enum: [draft, active, ended, archived]}
+        startDate: {type: string}
+        endDate: {type: string}
+        contractNumber: {type: string}
+        documentId: {type: string}
+        note: {type: string}
+        payMode: {type: string, enum: [fixed_monthly, hourly]}
+        agreedAmount: {type: number}
+        weeklyHours: {type: number}
+        cooperativeName: {type: string}
+        cooperativeNumber: {type: string}
+        demo: {type: boolean}
+        version: {type: integer}
+    EmployeeDocument:
+      type: object
+      required: [id, employeeId, name, category, mimeType, sizeBytes, uploadedAt, expiresAt, notes, archived, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        name: {type: string}
+        category: {type: string, enum: [contract, amendment, identity, certificate, medical, training, other]}
+        mimeType: {type: string}
+        sizeBytes: {type: integer}
+        uploadedAt: {type: string}
+        expiresAt: {type: string}
+        notes: {type: string}
+        archived: {type: boolean}
+        version: {type: integer}
+    DocumentUploadInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: {type: string, maxLength: 240}
+        size: {type: integer, minimum: 1, maximum: 26214400}
+        contentType: {type: string}
+    DocumentUploadTarget:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL: {type: string}
+        objectPath: {type: string}
     Settings:
       type: object
-      required: [restaurantName, setupComplete, nightStart, nightEnd, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency, monthlyOffDayQuota, extraOffDayPolicy]
+      required: [restaurantName, setupComplete, nightStart, nightEnd, legalNightStart, legalNightEnd, legalNightPremiumFloorPercent, applyLegalPremiumFloor, overtimeApprovalRequired, contractAlertDays, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency, monthlyOffDayQuota, extraOffDayPolicy]
       properties:
         restaurantName: {type: string}
         setupComplete: {type: boolean}
         nightStart: {type: string}
         nightEnd: {type: string}
+        legalNightStart: {type: string}
+        legalNightEnd: {type: string}
+        legalNightPremiumFloorPercent: {type: number, minimum: 0}
+        applyLegalPremiumFloor: {type: boolean}
+        overtimeApprovalRequired: {type: boolean}
+        contractAlertDays: {type: array, items: {type: integer, minimum: 0, maximum: 365}}
         overtimeMode: {type: string, enum: [monthly, daily]}
         dailyOvertimeHours: {type: number}
         nightPremiumPercent: {type: number}
@@ -286,7 +405,7 @@ components:
         detail: {type: string}
     Workspace:
       type: object
-      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, audit]
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, audit]
       properties:
         role: {type: string, enum: [owner, manager, viewer]}
         settings: {$ref: "#/components/schemas/Settings"}
@@ -297,7 +416,79 @@ components:
         leaves: {type: array, items: {$ref: "#/components/schemas/Leave"}}
         adjustments: {type: array, items: {$ref: "#/components/schemas/Adjustment"}}
         members: {type: array, items: {$ref: "#/components/schemas/Member"}}
+        contracts: {type: array, items: {$ref: "#/components/schemas/Contract"}}
+        documents: {type: array, items: {$ref: "#/components/schemas/EmployeeDocument"}}
+        alertAcknowledgements: {type: array, items: {$ref: "#/components/schemas/AlertAcknowledgement"}}
+        sheetSyncConfigs: {type: array, items: {$ref: "#/components/schemas/SheetSyncConfig"}}
         audit: {type: array, items: {$ref: "#/components/schemas/AuditEntry"}}
+    AlertAcknowledgement:
+      type: object
+      required: [id, employeeId, entityId, entityType, acknowledgedUntil, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        entityId: {type: string}
+        entityType: {type: string, enum: [contract, document]}
+        acknowledgedUntil: {type: string}
+        version: {type: integer}
+    SheetSyncConfig:
+      type: object
+      required: [id, spreadsheetUrl, spreadsheetId, spreadsheetTitle, tabTitle, nicknameMappings, lastSyncAt, lastSyncStatus, lastSyncSummary, version]
+      properties:
+        id: {type: string}
+        spreadsheetUrl: {type: string}
+        spreadsheetId: {type: string}
+        spreadsheetTitle: {type: string}
+        tabTitle: {type: string}
+        nicknameMappings: {type: object, additionalProperties: {type: string}}
+        lastSyncAt: {type: string}
+        lastSyncStatus: {type: string, enum: [idle, connected, synced, error]}
+        lastSyncSummary: {type: string}
+        version: {type: integer}
+    SheetsMetadata:
+      type: object
+      required: [spreadsheetId, spreadsheetTitle, tabs]
+      properties:
+        spreadsheetId: {type: string}
+        spreadsheetTitle: {type: string}
+        tabs:
+          type: array
+          items:
+            type: object
+            required: [sheetId, title]
+            properties:
+              sheetId: {type: integer}
+              title: {type: string}
+    SheetsPreview:
+      type: object
+      required: [spreadsheetId, spreadsheetTitle, tabTitle, entries, unknownNames, conflicts, issues, totalEntries]
+      properties:
+        spreadsheetId: {type: string}
+        spreadsheetTitle: {type: string}
+        tabTitle: {type: string}
+        entries: {type: array, items: {type: object, additionalProperties: true}}
+        unknownNames: {type: array, items: {type: object, additionalProperties: true}}
+        conflicts: {type: array, items: {type: object, additionalProperties: true}}
+        issues: {type: array, items: {type: string}}
+        totalEntries: {type: integer}
+    SheetsImportInput:
+      type: object
+      required: [spreadsheetUrl, tabTitle, nicknameMappings, confirmConflicts]
+      properties:
+        spreadsheetUrl: {type: string}
+        tabTitle: {type: string}
+        nicknameMappings: {type: object, additionalProperties: {type: string}}
+        confirmConflicts: {type: boolean}
+    SheetsImportResult:
+      type: object
+      required: [imported, skipped, unknownNames, conflicts, lastSyncAt, message]
+      properties:
+        imported: {type: integer}
+        skipped: {type: integer}
+        unknownNames: {type: array, items: {type: string}}
+        conflicts: {type: array, items: {type: string}}
+        lastSyncAt: {type: string}
+        message: {type: string}
     ScheduleInput:
       type: object
       required: [employeeId, date, shiftTypeId]
@@ -335,7 +526,7 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, actualHours, nightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
@@ -344,6 +535,7 @@ components:
         plannedExtraHours: {type: number}
         actualHours: {type: number}
         nightHours: {type: number}
+        legalNightHours: {type: number}
         overtimeHours: {type: number}
         workDays: {type: integer}
         offDays: {type: integer}

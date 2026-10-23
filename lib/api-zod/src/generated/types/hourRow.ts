@@ -14,6 +14,7 @@ export interface HourRow {
   plannedExtraHours: number;
   actualHours: number;
   nightHours: number;
+  legalNightHours: number;
   overtimeHours: number;
   workDays: number;
   offDays: number;

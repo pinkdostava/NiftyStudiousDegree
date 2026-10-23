@@ -14,7 +14,8 @@ import { can, errorMessage } from '@/lib/hr';
 type FormState = {
   firstName: string; lastName: string; nickname: string; phone: string; email: string;
   departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
-  monthlyHours: string; salary: string; hourlyRate: string; annualLeaveDays: string; leaveYear: string; note: string;
+  monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
+  salary: string; hourlyRate: string; annualLeaveDays: string; leaveYear: string; note: string;
 };
 
 function toForm(e?: Employee | null): FormState {
@@ -22,7 +23,9 @@ function toForm(e?: Employee | null): FormState {
     firstName: e?.firstName ?? '', lastName: e?.lastName ?? '', nickname: e?.nickname ?? '', phone: e?.phone ?? '', email: e?.email ?? '',
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
-    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '', salary: e?.salary != null ? String(e.salary) : '', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
+    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '', weeklyHours: String(e?.weeklyHours ?? 0),
+    payMode: e?.payMode ?? (Number(e?.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly'), contractType: e?.contractType ?? 'other',
+    salary: e?.salary != null ? String(e.salary) : '', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
     annualLeaveDays: e?.annualLeaveDays != null ? String(e.annualLeaveDays) : '', leaveYear: String(e?.leaveYear ?? new Date().getFullYear()), note: e?.note ?? '',
   };
 }
@@ -53,6 +56,9 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       leaveYear: Number(f.leaveYear) || new Date().getFullYear(), note: f.note,
     };
     if (money) {
+      data.payMode = f.payMode;
+      data.contractType = f.contractType;
+      data.weeklyHours = Number(f.weeklyHours) || 0;
       data.salary = f.salary.trim() === '' ? 0 : Number(f.salary);
       data.hourlyRate = f.hourlyRate.trim() === '' ? 0 : Number(f.hourlyRate);
     }
@@ -105,8 +111,11 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>
             <Field label="Za godinu" className="sm:col-span-2"><Input type="number" value={f.leaveYear} onChange={(e) => set('leaveYear', e.target.value)} data-testid="input-leave-year" /></Field>
             {money && <>
-              <Field label={`Mesečna zarada (${ws.settings.currency})`} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
-              <Field label={`Satnica (${ws.settings.currency})`} hint="Ako je prazno, koristi se satnica pozicije" className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} data-testid="input-hourly-rate" /></Field>
+              <Field label="Model isplate"><Select value={f.payMode} onValueChange={(v) => set('payMode', v as FormState['payMode'])}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Fiksna mesečna zarada</SelectItem><SelectItem value="hourly">Po satu</SelectItem></SelectContent></Select></Field>
+              <Field label="Vrsta ugovora"><Select value={f.contractType} onValueChange={(v) => set('contractType', v as FormState['contractType'])}><SelectTrigger data-testid="select-employee-contract-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="indefinite">Na neodređeno</SelectItem><SelectItem value="fixed_term">Na određeno</SelectItem><SelectItem value="temporary">Privremeni i povremeni poslovi</SelectItem><SelectItem value="student">Studentska zadruga</SelectItem><SelectItem value="other">Drugo</SelectItem></SelectContent></Select></Field>
+              <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={f.weeklyHours} onChange={(e) => set('weeklyHours', e.target.value)} data-testid="input-weekly-hours" /></Field>
+              <Field label={`Mesečna osnovica (${ws.settings.currency})`} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
+              <Field label={`Ugovorena satnica (${ws.settings.currency})`} hint="Ako je prazno, koristi se satnica pozicije" className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
             </>}
           </div>
           <Field label="Napomena"><Textarea rows={2} value={f.note} onChange={(e) => set('note', e.target.value)} data-testid="input-note" /></Field>

@@ -12,6 +12,11 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+export const getWorkspaceResponseSettingsLegalNightPremiumFloorPercentMin = 0;
+
+export const getWorkspaceResponseSettingsContractAlertDaysItemMin = 0;
+export const getWorkspaceResponseSettingsContractAlertDaysItemMax = 365;
+
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMin = 0;
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMax = 31;
 
@@ -24,6 +29,12 @@ export const GetWorkspaceResponse = zod.object({
   "setupComplete": zod.boolean(),
   "nightStart": zod.string(),
   "nightEnd": zod.string(),
+  "legalNightStart": zod.string(),
+  "legalNightEnd": zod.string(),
+  "legalNightPremiumFloorPercent": zod.number().min(getWorkspaceResponseSettingsLegalNightPremiumFloorPercentMin),
+  "applyLegalPremiumFloor": zod.boolean(),
+  "overtimeApprovalRequired": zod.boolean(),
+  "contractAlertDays": zod.array(zod.number().int().min(getWorkspaceResponseSettingsContractAlertDaysItemMin).max(getWorkspaceResponseSettingsContractAlertDaysItemMax)),
   "overtimeMode": zod.enum(['monthly', 'daily']),
   "dailyOvertimeHours": zod.number(),
   "nightPremiumPercent": zod.number(),
@@ -46,6 +57,9 @@ export const GetWorkspaceResponse = zod.object({
   "hiredAt": zod.string(),
   "leftAt": zod.string().optional(),
   "monthlyHours": zod.number(),
+  "weeklyHours": zod.number().optional(),
+  "payMode": zod.enum(['fixed_monthly', 'hourly']).optional(),
+  "contractType": zod.enum(['indefinite', 'fixed_term', 'temporary', 'student', 'other']).optional(),
   "salary": zod.number().optional(),
   "hourlyRate": zod.number().optional(),
   "annualLeaveDays": zod.number().nullable(),
@@ -104,6 +118,45 @@ export const GetWorkspaceResponse = zod.object({
   "role": zod.enum(['owner', 'manager', 'viewer']),
   "version": zod.number().int()
 })),
+  "contracts": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "type": zod.enum(['indefinite', 'fixed_term', 'temporary', 'student', 'other']),
+  "status": zod.enum(['draft', 'active', 'ended', 'archived']),
+  "startDate": zod.string(),
+  "endDate": zod.string(),
+  "contractNumber": zod.string(),
+  "documentId": zod.string(),
+  "note": zod.string(),
+  "payMode": zod.enum(['fixed_monthly', 'hourly']),
+  "agreedAmount": zod.number(),
+  "weeklyHours": zod.number(),
+  "cooperativeName": zod.string().optional(),
+  "cooperativeNumber": zod.string().optional(),
+  "demo": zod.boolean().optional(),
+  "version": zod.number().int()
+})),
+  "documents": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "name": zod.string(),
+  "category": zod.enum(['contract', 'amendment', 'identity', 'certificate', 'medical', 'training', 'other']),
+  "mimeType": zod.string(),
+  "sizeBytes": zod.number().int(),
+  "uploadedAt": zod.string(),
+  "expiresAt": zod.string(),
+  "notes": zod.string(),
+  "archived": zod.boolean(),
+  "version": zod.number().int()
+})),
+  "alertAcknowledgements": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "entityId": zod.string(),
+  "entityType": zod.enum(['contract', 'document']),
+  "acknowledgedUntil": zod.string(),
+  "version": zod.number().int()
+})),
   "audit": zod.array(zod.object({
   "id": zod.string(),
   "action": zod.string(),
@@ -117,7 +170,7 @@ export const GetWorkspaceResponse = zod.object({
 
 
 export const SaveRecordParams = zod.object({
-  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members'])
+  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements'])
 })
 
 export const SaveRecordBody = zod.object({
@@ -143,6 +196,11 @@ export const DeleteRecordResponse = zod.object({
 })
 
 
+export const saveSettingsBodyLegalNightPremiumFloorPercentMin = 0;
+
+export const saveSettingsBodyContractAlertDaysItemMin = 0;
+export const saveSettingsBodyContractAlertDaysItemMax = 365;
+
 export const saveSettingsBodyMonthlyOffDayQuotaMin = 0;
 export const saveSettingsBodyMonthlyOffDayQuotaMax = 31;
 
@@ -153,6 +211,12 @@ export const SaveSettingsBody = zod.object({
   "setupComplete": zod.boolean(),
   "nightStart": zod.string(),
   "nightEnd": zod.string(),
+  "legalNightStart": zod.string(),
+  "legalNightEnd": zod.string(),
+  "legalNightPremiumFloorPercent": zod.number().min(saveSettingsBodyLegalNightPremiumFloorPercentMin),
+  "applyLegalPremiumFloor": zod.boolean(),
+  "overtimeApprovalRequired": zod.boolean(),
+  "contractAlertDays": zod.array(zod.number().int().min(saveSettingsBodyContractAlertDaysItemMin).max(saveSettingsBodyContractAlertDaysItemMax)),
   "overtimeMode": zod.enum(['monthly', 'daily']),
   "dailyOvertimeHours": zod.number(),
   "nightPremiumPercent": zod.number(),
@@ -162,6 +226,11 @@ export const SaveSettingsBody = zod.object({
   "monthlyOffDayQuota": zod.number().int().min(saveSettingsBodyMonthlyOffDayQuotaMin).max(saveSettingsBodyMonthlyOffDayQuotaMax),
   "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
 })
+
+export const saveSettingsResponseLegalNightPremiumFloorPercentMin = 0;
+
+export const saveSettingsResponseContractAlertDaysItemMin = 0;
+export const saveSettingsResponseContractAlertDaysItemMax = 365;
 
 export const saveSettingsResponseMonthlyOffDayQuotaMin = 0;
 export const saveSettingsResponseMonthlyOffDayQuotaMax = 31;
@@ -173,6 +242,12 @@ export const SaveSettingsResponse = zod.object({
   "setupComplete": zod.boolean(),
   "nightStart": zod.string(),
   "nightEnd": zod.string(),
+  "legalNightStart": zod.string(),
+  "legalNightEnd": zod.string(),
+  "legalNightPremiumFloorPercent": zod.number().min(saveSettingsResponseLegalNightPremiumFloorPercentMin),
+  "applyLegalPremiumFloor": zod.boolean(),
+  "overtimeApprovalRequired": zod.boolean(),
+  "contractAlertDays": zod.array(zod.number().int().min(saveSettingsResponseContractAlertDaysItemMin).max(saveSettingsResponseContractAlertDaysItemMax)),
   "overtimeMode": zod.enum(['monthly', 'daily']),
   "dailyOvertimeHours": zod.number(),
   "nightPremiumPercent": zod.number(),
@@ -182,6 +257,31 @@ export const SaveSettingsResponse = zod.object({
   "monthlyOffDayQuota": zod.number().int().min(saveSettingsResponseMonthlyOffDayQuotaMin).max(saveSettingsResponseMonthlyOffDayQuotaMax),
   "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
 })
+
+
+export const requestHrDocumentUploadBodyNameMax = 240;
+
+export const requestHrDocumentUploadBodySizeMax = 26214400;
+
+
+
+export const RequestHrDocumentUploadBody = zod.object({
+  "name": zod.string().max(requestHrDocumentUploadBodyNameMax),
+  "size": zod.number().int().min(1).max(requestHrDocumentUploadBodySizeMax),
+  "contentType": zod.string()
+})
+
+export const RequestHrDocumentUploadResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string()
+})
+
+
+export const DownloadHrDocumentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DownloadHrDocumentResponse = zod.unknown()
 
 
 export const getScheduleQueryMonthRegExp = new RegExp('^\\d{4}-\\d{2}$');
@@ -310,6 +410,7 @@ export const GetAnalyticsResponse = zod.object({
   "plannedExtraHours": zod.number(),
   "actualHours": zod.number(),
   "nightHours": zod.number(),
+  "legalNightHours": zod.number(),
   "overtimeHours": zod.number(),
   "workDays": zod.number().int(),
   "offDays": zod.number().int(),

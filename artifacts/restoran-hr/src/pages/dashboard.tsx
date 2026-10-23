@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, Sun, Plane, ClipboardList } from 'lucide-react';
+import { ArrowRight, Sun, Plane, ClipboardList, FileClock } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area } from 'recharts';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock } from '@/components/common';
-import { useAnalytics, useSchedule } from '@/hooks/use-hr';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useAnalytics, useSchedule, useHrMutations } from '@/hooks/use-hr';
 import { currentMonth, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney } from '@/lib/hr';
 
 function pct(cur: number, prev: number): number | null {
@@ -24,6 +26,37 @@ export default function Dashboard() {
   const todays = useMemo(() => (sched.data ?? []).filter((s) => s.date.slice(0, 10) === today).sort((a, b) => (a.plannedStart ?? '').localeCompare(b.plannedStart ?? '')), [sched.data, today]);
   const pending = ws.leaves.filter((l) => l.status === 'pending');
   const away = ws.leaves.filter((l) => l.status === 'approved' && l.startDate <= today && l.endDate >= today);
+  const { saveRecord } = useHrMutations();
+  const expiryAlerts = useMemo(() => {
+    const todayDate = new Date(`${today}T12:00:00`).getTime();
+    const horizon = Math.max(...ws.settings.contractAlertDays, 0);
+    const acknowledgements = new Map(ws.alertAcknowledgements.map(a => [`${a.entityType}:${a.entityId}`, a.acknowledgedUntil]));
+    const candidates = [
+      ...ws.contracts.filter(c => c.status === 'active' && c.endDate).map(c => ({
+        id: c.id, employeeId: c.employeeId, entityType: 'contract' as const, label: `Ugovor · ${c.contractNumber || 'bez broja'}`, expiresAt: c.endDate,
+      })),
+      ...ws.documents.filter(d => !d.archived && d.expiresAt).map(d => ({
+        id: d.id, employeeId: d.employeeId, entityType: 'document' as const, label: `Dokument · ${d.name}`, expiresAt: d.expiresAt,
+      })),
+    ];
+    return candidates.map(item => {
+      const days = Math.ceil((new Date(`${item.expiresAt}T12:00:00`).getTime() - todayDate) / 86400000);
+      return { ...item, days };
+    }).filter(item => {
+      const acknowledgedUntil = acknowledgements.get(`${item.entityType}:${item.id}`);
+      return item.days <= horizon && (!acknowledgedUntil || acknowledgedUntil < today);
+    }).sort((a, b) => a.days - b.days);
+  }, [today, ws.contracts, ws.documents, ws.alertAcknowledgements, ws.settings.contractAlertDays]);
+  const acknowledgeAlert = (item: (typeof expiryAlerts)[number]) => {
+    const old = ws.alertAcknowledgements.find(a => a.entityId === item.id && a.entityType === item.entityType);
+    const until = new Date(); until.setDate(until.getDate() + 7);
+    const data: Record<string, unknown> = {
+      employeeId: item.employeeId, entityId: item.id, entityType: item.entityType,
+      acknowledgedUntil: until.toISOString().slice(0, 10),
+    };
+    if (old) { data.id = old.id; data.version = old.version; }
+    saveRecord.mutate({ kind: 'alertAcknowledgements', data });
+  };
   const t = an.data?.totals ?? {}; const p = an.data?.previousTotals ?? {};
   const yearly = (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Plan: num(y.plannedHours), Ostvareno: num(y.actualHours) }));
   const deps = (an.data?.departmentTotals ?? []).map((d) => ({ name: String(d.name ?? ''), Ostvareno: num(d.actualHours), Plan: num(d.plannedHours) }));
@@ -42,6 +75,20 @@ export default function Dashboard() {
             : <Stat label="Odsustva u mesecu" value={`${fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} d`} />}
         </div>
       )}
+
+      {expiryAlerts.length > 0 && <Panel title={<span className="inline-flex items-center gap-1.5"><FileClock className="h-4 w-4 text-amber-600" />Ugovori i dokumenti za proveru ({expiryAlerts.length})</span>} bodyClass="p-0">
+        <ul className="divide-y">{expiryAlerts.slice(0, 8).map(item => {
+          const person = empMap.get(item.employeeId);
+          return <li key={`${item.entityType}:${item.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
+            <Link href={`/employees/${item.employeeId}`} className="min-w-0 flex-1 hover:text-primary">
+              <span className="block truncate font-medium">{fullName(person)} · {item.label}</span>
+              <span className="text-muted-foreground">{fmtDate(item.expiresAt)}</span>
+            </Link>
+            <Badge variant={item.days <= 7 ? 'destructive' : 'secondary'}>{item.days < 0 ? `Istekao pre ${Math.abs(item.days)} d` : item.days === 0 ? 'Ističe danas' : `Ističe za ${item.days} d`}</Badge>
+            <Button variant="outline" size="sm" className="h-7" onClick={() => acknowledgeAlert(item)} disabled={saveRecord.isPending}>Potvrdi · 7 dana</Button>
+          </li>;
+        })}</ul>
+      </Panel>}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title={<span className="inline-flex items-center gap-1.5"><Sun className="h-3.5 w-3.5 text-primary" />Danas u smeni</span>} actions={<Link href="/schedule" className="text-xs text-primary inline-flex items-center gap-1" data-testid="link-dashboard-schedule">Raspored <ArrowRight className="h-3 w-3" /></Link>} bodyClass="p-0">

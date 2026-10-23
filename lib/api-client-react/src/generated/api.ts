@@ -28,6 +28,8 @@ import type {
   Analytics,
   CopyInput,
   DemoInput,
+  DocumentUploadInput,
+  DocumentUploadTarget,
   ExportHrParams,
   GetAnalyticsParams,
   GetScheduleParams,
@@ -256,7 +258,7 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
 
 
 
-export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members',) => {
+export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements',) => {
 
 
 
@@ -264,7 +266,7 @@ export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions'
   return `/api/hr/records/${kind}`
 }
 
-export const saveRecord = async (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members',
+export const saveRecord = async (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements',
     recordInput: RecordInput, options?: Parameters<typeof customFetch>[1]): Promise<RecordInput> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -326,7 +328,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecordMutationResult = NonNullable<Awaited<ReturnType<typeof saveRecord>>>
     export type SaveRecordMutationBody = BodyType<RecordInput>
     export type SaveRecordMutationError = ErrorType<unknown>
-    export type SaveRecordMutationVariables = {kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members';data: BodyType<RecordInput>}
+    export type SaveRecordMutationVariables = {kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements';data: BodyType<RecordInput>}
 
     export const useSaveRecord = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecord>>, TError,SaveRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -490,6 +492,183 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getSaveSettingsMutationOptions(options), queryClient);
     }
+
+export const getRequestHrDocumentUploadUrl = () => {
+
+
+
+
+  return `/api/hr/documents/upload-url`
+}
+
+export const requestHrDocumentUpload = async (documentUploadInput: DocumentUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<DocumentUploadTarget> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DocumentUploadTarget>(getRequestHrDocumentUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(documentUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestHrDocumentUploadMutationKey = () => ['requestHrDocumentUpload'] as const;
+
+export const getRequestHrDocumentUploadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHrDocumentUpload>>, TError,RequestHrDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestHrDocumentUpload>>, TError,RequestHrDocumentUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestHrDocumentUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestHrDocumentUpload>>, RequestHrDocumentUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestHrDocumentUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestHrDocumentUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestHrDocumentUpload>>>
+    export type RequestHrDocumentUploadMutationBody = BodyType<DocumentUploadInput>
+    export type RequestHrDocumentUploadMutationError = ErrorType<unknown>
+    export type RequestHrDocumentUploadMutationVariables = {data: BodyType<DocumentUploadInput>}
+
+    export const useRequestHrDocumentUpload = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestHrDocumentUpload>>, TError,RequestHrDocumentUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestHrDocumentUpload>>,
+        TError,
+        RequestHrDocumentUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestHrDocumentUploadMutationOptions(options), queryClient);
+    }
+
+export const getDownloadHrDocumentUrl = (id: string,) => {
+
+
+
+
+  return `/api/hr/documents/${id}/file`
+}
+
+export const downloadHrDocument = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadHrDocumentUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadHrDocumentQueryKey = (id: string,) => {
+    return [
+    `/api/hr/documents/${id}/file`
+    ] as const;
+    }
+
+
+export const getDownloadHrDocumentQueryOptions = <TData = Awaited<ReturnType<typeof downloadHrDocument>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHrDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadHrDocumentQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadHrDocument>>> = ({ signal }) => downloadHrDocument(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadHrDocument>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadHrDocumentQueryResult = NonNullable<Awaited<ReturnType<typeof downloadHrDocument>>>
+export type DownloadHrDocumentQueryError = ErrorType<unknown>
+
+
+export function useDownloadHrDocument<TData = Awaited<ReturnType<typeof downloadHrDocument>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHrDocument>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadHrDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadHrDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadHrDocument<TData = Awaited<ReturnType<typeof downloadHrDocument>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHrDocument>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadHrDocument>>,
+          TError,
+          Awaited<ReturnType<typeof downloadHrDocument>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadHrDocument<TData = Awaited<ReturnType<typeof downloadHrDocument>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHrDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useDownloadHrDocument<TData = Awaited<ReturnType<typeof downloadHrDocument>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadHrDocument>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadHrDocumentQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetScheduleUrl = (params: GetScheduleParams,) => {
   const normalizedParams = new URLSearchParams();

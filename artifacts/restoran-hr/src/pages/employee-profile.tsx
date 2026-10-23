@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, MonthPicker, EmptyBlock, LoadingBlock, ErrorBlock, Dot } from '@/components/common';
 import { EmployeeForm } from '@/components/employee-form';
+import { EmployeeDossier } from '@/components/employee-dossier';
 import { CalcTable } from '@/components/calc-drilldown';
 import { useAnalytics } from '@/hooks/use-hr';
 import { can, currentMonth, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount } from '@/lib/hr';
@@ -65,6 +66,7 @@ export default function EmployeeProfile() {
               ))}</ul>
             )}
           </Panel>
+          <EmployeeDossier employee={e} />
           {money && adjustments.length > 0 && (
             <Panel title="Korekcije" bodyClass="p-0"><ul className="divide-y">{adjustments.map((a) => <li key={a.id} className="px-4 py-2 text-xs flex justify-between"><span>{a.month} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, ws.settings.currency)}</span></li>)}</ul></Panel>
           )}

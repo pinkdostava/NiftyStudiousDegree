@@ -5,9 +5,12 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { Adjustment } from './adjustment';
+import type { AlertAcknowledgement } from './alertAcknowledgement';
 import type { AuditEntry } from './auditEntry';
+import type { Contract } from './contract';
 import type { Department } from './department';
 import type { Employee } from './employee';
+import type { EmployeeDocument } from './employeeDocument';
 import type { Leave } from './leave';
 import type { Member } from './member';
 import type { Position } from './position';
@@ -25,5 +28,8 @@ export interface Workspace {
   leaves: Leave[];
   adjustments: Adjustment[];
   members: Member[];
+  contracts: Contract[];
+  documents: EmployeeDocument[];
+  alertAcknowledgements: AlertAcknowledgement[];
   audit: AuditEntry[];
 }

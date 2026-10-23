@@ -12,6 +12,17 @@ export interface Settings {
   setupComplete: boolean;
   nightStart: string;
   nightEnd: string;
+  legalNightStart: string;
+  legalNightEnd: string;
+  /** @minimum 0 */
+  legalNightPremiumFloorPercent: number;
+  applyLegalPremiumFloor: boolean;
+  overtimeApprovalRequired: boolean;
+  /**
+     * @items.minimum 0
+     * @items.maximum 365
+     */
+  contractAlertDays: number[];
   overtimeMode: SettingsOvertimeMode;
   dailyOvertimeHours: number;
   nightPremiumPercent: number;

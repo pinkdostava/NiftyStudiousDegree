@@ -17,6 +17,7 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
   useEffect(() => { setS(settings); }, [settings]);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS((p) => ({ ...p, [k]: v }));
   const toggleDay = (d: number) => set('workDays', s.workDays.includes(d) ? s.workDays.filter((x) => x !== d) : [...s.workDays, d].sort());
+  const toggleAlertDay = (d: number) => set('contractAlertDays', s.contractAlertDays.includes(d) ? s.contractAlertDays.filter(x => x !== d) : [...s.contractAlertDays, d].sort((a, b) => b - a));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -37,11 +38,18 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
         </div>
         <div className="rounded-lg border bg-amber-50/60 px-3 py-2 text-[11px] text-amber-900">Vrednosti ispod su primeri koje sami podešavate prema svom ugovoru i praksi. Nisu zakonski podrazumevane vrednosti.</div>
         <div className="grid gap-3 sm:grid-cols-4">
-          <Field label="Noćni rad od"><Input type="time" value={s.nightStart} onChange={(e) => set('nightStart', e.target.value)} data-testid="input-night-start" /></Field>
-          <Field label="Noćni rad do"><Input type="time" value={s.nightEnd} onChange={(e) => set('nightEnd', e.target.value)} data-testid="input-night-end" /></Field>
-          <Field label="Dodatak noćni %"><Input type="number" min={0} value={s.nightPremiumPercent} onChange={(e) => set('nightPremiumPercent', Number(e.target.value))} data-testid="input-night-premium" /></Field>
-          <Field label="Dodatak prekov. %"><Input type="number" min={0} value={s.overtimePremiumPercent} onChange={(e) => set('overtimePremiumPercent', Number(e.target.value))} data-testid="input-overtime-premium" /></Field>
+          <Field label="Interni noćni period od"><Input type="time" value={s.nightStart} onChange={(e) => set('nightStart', e.target.value)} data-testid="input-night-start" /></Field>
+          <Field label="Interni noćni period do"><Input type="time" value={s.nightEnd} onChange={(e) => set('nightEnd', e.target.value)} data-testid="input-night-end" /></Field>
+          <Field label="Referentni noćni period od"><Input type="time" value={s.legalNightStart} onChange={(e) => set('legalNightStart', e.target.value)} data-testid="input-legal-night-start" /></Field>
+          <Field label="Referentni noćni period do"><Input type="time" value={s.legalNightEnd} onChange={(e) => set('legalNightEnd', e.target.value)} data-testid="input-legal-night-end" /></Field>
+          <Field label="Interni dodatak za noćni rad %"><Input type="number" min={0} value={s.nightPremiumPercent} onChange={(e) => set('nightPremiumPercent', Number(e.target.value))} data-testid="input-night-premium" /></Field>
+          <Field label="Referentni minimum % (proveriti primenljivost)"><Input type="number" min={0} value={s.legalNightPremiumFloorPercent} onChange={(e) => set('legalNightPremiumFloorPercent', Number(e.target.value))} data-testid="input-legal-night-floor" /></Field>
+          <Field label="Dodatak prekovremenog rada %"><Input type="number" min={0} value={s.overtimePremiumPercent} onChange={(e) => set('overtimePremiumPercent', Number(e.target.value))} data-testid="input-overtime-premium" /></Field>
         </div>
+        <label className="flex items-start gap-2 rounded-md border px-3 py-2 text-xs">
+          <input type="checkbox" checked={s.applyLegalPremiumFloor} onChange={(e) => set('applyLegalPremiumFloor', e.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-apply-legal-night-floor" />
+          <span>U proceni primeni veći iznos od internog dodatka i referentnog minimuma. Referentnu vrednost proverite sa knjigovođom; ona se ne uključuje automatski.</span>
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Prekovremeni rad se računa">
             <Select value={s.overtimeMode} onValueChange={(v) => set('overtimeMode', v as Settings['overtimeMode'])}><SelectTrigger data-testid="select-overtime-mode"><SelectValue /></SelectTrigger>
@@ -78,6 +86,15 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
               <button type="button" key={d} onClick={() => toggleDay(d)} className={cn('h-8 w-12 rounded-md border text-xs font-medium transition-colors', s.workDays.includes(d) ? 'bg-primary text-primary-foreground border-primary' : 'bg-card hover:bg-muted')} data-testid={`button-workday-${d}`}>{weekdayShort[d]}</button>
             ))}
           </div>
+        </Field>
+        <Field label="Upozorenja za istek ugovora (dana unapred)">
+          <div className="flex flex-wrap gap-2">
+            {[60, 30, 15, 7, 0].map(d => <label key={d} className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs">
+              <input type="checkbox" checked={s.contractAlertDays.includes(d)} onChange={() => toggleAlertDay(d)} className="accent-primary" />
+              {d === 0 ? 'Na dan isteka' : `${d} dana`}
+            </label>)}
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">Istekli ugovori se prikazuju u svakom slučaju. Upozorenje se može privremeno potvrditi na kontrolnoj tabli.</p>
         </Field>
       </fieldset>
       {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}

@@ -28,6 +28,25 @@ export const EmployeeStatus = {
   inactive: 'inactive',
 } as const;
 
+export type EmployeePayMode = typeof EmployeePayMode[keyof typeof EmployeePayMode];
+
+
+export const EmployeePayMode = {
+  fixed_monthly: 'fixed_monthly',
+  hourly: 'hourly',
+} as const;
+
+export type EmployeeContractType = typeof EmployeeContractType[keyof typeof EmployeeContractType];
+
+
+export const EmployeeContractType = {
+  indefinite: 'indefinite',
+  fixed_term: 'fixed_term',
+  temporary: 'temporary',
+  student: 'student',
+  other: 'other',
+} as const;
+
 export interface Employee {
   id: string;
   firstName: string;
@@ -41,6 +60,9 @@ export interface Employee {
   hiredAt: string;
   leftAt?: string;
   monthlyHours: number;
+  weeklyHours?: number;
+  payMode?: EmployeePayMode;
+  contractType?: EmployeeContractType;
   salary?: number;
   hourlyRate?: number;
   /** @nullable */
@@ -145,6 +167,97 @@ export interface Member {
   version: number;
 }
 
+export type ContractType = typeof ContractType[keyof typeof ContractType];
+
+
+export const ContractType = {
+  indefinite: 'indefinite',
+  fixed_term: 'fixed_term',
+  temporary: 'temporary',
+  student: 'student',
+  other: 'other',
+} as const;
+
+export type ContractStatus = typeof ContractStatus[keyof typeof ContractStatus];
+
+
+export const ContractStatus = {
+  draft: 'draft',
+  active: 'active',
+  ended: 'ended',
+  archived: 'archived',
+} as const;
+
+export type ContractPayMode = typeof ContractPayMode[keyof typeof ContractPayMode];
+
+
+export const ContractPayMode = {
+  fixed_monthly: 'fixed_monthly',
+  hourly: 'hourly',
+} as const;
+
+export interface Contract {
+  id: string;
+  employeeId: string;
+  type: ContractType;
+  status: ContractStatus;
+  startDate: string;
+  endDate: string;
+  contractNumber: string;
+  documentId: string;
+  note: string;
+  payMode: ContractPayMode;
+  agreedAmount: number;
+  weeklyHours: number;
+  cooperativeName?: string;
+  cooperativeNumber?: string;
+  demo?: boolean;
+  version: number;
+}
+
+export type EmployeeDocumentCategory = typeof EmployeeDocumentCategory[keyof typeof EmployeeDocumentCategory];
+
+
+export const EmployeeDocumentCategory = {
+  contract: 'contract',
+  amendment: 'amendment',
+  identity: 'identity',
+  certificate: 'certificate',
+  medical: 'medical',
+  training: 'training',
+  other: 'other',
+} as const;
+
+export interface EmployeeDocument {
+  id: string;
+  employeeId: string;
+  name: string;
+  category: EmployeeDocumentCategory;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  expiresAt: string;
+  notes: string;
+  archived: boolean;
+  version: number;
+}
+
+export interface DocumentUploadInput {
+  /** @maxLength 240 */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 26214400
+     */
+  size: number;
+  contentType: string;
+}
+
+export interface DocumentUploadTarget {
+  uploadURL: string;
+  objectPath: string;
+}
+
 export type SettingsOvertimeMode = typeof SettingsOvertimeMode[keyof typeof SettingsOvertimeMode];
 
 
@@ -167,6 +280,17 @@ export interface Settings {
   setupComplete: boolean;
   nightStart: string;
   nightEnd: string;
+  legalNightStart: string;
+  legalNightEnd: string;
+  /** @minimum 0 */
+  legalNightPremiumFloorPercent: number;
+  applyLegalPremiumFloor: boolean;
+  overtimeApprovalRequired: boolean;
+  /**
+     * @items.minimum 0
+     * @items.maximum 365
+     */
+  contractAlertDays: number[];
   overtimeMode: SettingsOvertimeMode;
   dailyOvertimeHours: number;
   nightPremiumPercent: number;
@@ -200,6 +324,23 @@ export const WorkspaceRole = {
   viewer: 'viewer',
 } as const;
 
+export type AlertAcknowledgementEntityType = typeof AlertAcknowledgementEntityType[keyof typeof AlertAcknowledgementEntityType];
+
+
+export const AlertAcknowledgementEntityType = {
+  contract: 'contract',
+  document: 'document',
+} as const;
+
+export interface AlertAcknowledgement {
+  id: string;
+  employeeId: string;
+  entityId: string;
+  entityType: AlertAcknowledgementEntityType;
+  acknowledgedUntil: string;
+  version: number;
+}
+
 export interface Workspace {
   role: WorkspaceRole;
   settings: Settings;
@@ -210,6 +351,9 @@ export interface Workspace {
   leaves: Leave[];
   adjustments: Adjustment[];
   members: Member[];
+  contracts: Contract[];
+  documents: EmployeeDocument[];
+  alertAcknowledgements: AlertAcknowledgement[];
   audit: AuditEntry[];
 }
 
@@ -260,6 +404,7 @@ export interface HourRow {
   plannedExtraHours: number;
   actualHours: number;
   nightHours: number;
+  legalNightHours: number;
   overtimeHours: number;
   workDays: number;
   offDays: number;

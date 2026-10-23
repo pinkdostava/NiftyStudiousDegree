@@ -52,7 +52,11 @@ export async function settings(c: Pick<Client, "query"> = pool): Promise<Data> {
 }
 export const defaultSettings = {
   restaurantName: "Moj restoran", setupComplete: false,
-  nightStart: "22:00", nightEnd: "06:00", overtimeMode: "monthly",
+  nightStart: "22:00", nightEnd: "04:00",
+  legalNightStart: "22:00", legalNightEnd: "06:00",
+  legalNightPremiumFloorPercent: 26, applyLegalPremiumFloor: false,
+  contractAlertDays: [60, 30, 15, 7, 0],
+  overtimeMode: "monthly",
   dailyOvertimeHours: 8.5, nightPremiumPercent: 0, overtimePremiumPercent: 0,
   monthlyOffDayQuota: 4, extraOffDayPolicy: "review",
   workDays: [1, 2, 3, 4, 5], currency: "RSD",
@@ -80,6 +84,13 @@ export async function initializeHr() {
         await c.query("UPDATE hr_settings SET data=jsonb_set(data,'{dailyOvertimeHours}','8.5'::jsonb,true) WHERE id='main'");
       }
       await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-daily-overtime-85',$1)", [{}]);
+    }
+    const nightMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-internal-night-window-22-04'");
+    if (!nightMigration.rowCount) {
+      await c.query(
+        "UPDATE hr_settings SET data=data || jsonb_build_object('nightStart','22:00','nightEnd','04:00','legalNightStart',COALESCE(data->>'legalNightStart','22:00'),'legalNightEnd',COALESCE(data->>'legalNightEnd','06:00')) WHERE id='main' AND data->>'nightStart'='22:00' AND data->>'nightEnd'='06:00'",
+      );
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-internal-night-window-22-04',$1)", [{}]);
     }
     const ownerEmail = process.env.HR_OWNER_EMAIL?.trim().toLowerCase();
     if (!ownerEmail) throw new Error("HR_OWNER_EMAIL is required");

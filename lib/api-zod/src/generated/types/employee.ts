@@ -4,6 +4,8 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { EmployeeContractType } from './employeeContractType';
+import type { EmployeePayMode } from './employeePayMode';
 import type { EmployeeStatus } from './employeeStatus';
 
 export interface Employee {
@@ -19,6 +21,9 @@ export interface Employee {
   hiredAt: string;
   leftAt?: string;
   monthlyHours: number;
+  weeklyHours?: number;
+  payMode?: EmployeePayMode;
+  contractType?: EmployeeContractType;
   salary?: number;
   hourlyRate?: number;
   /** @nullable */
