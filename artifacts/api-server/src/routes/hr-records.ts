@@ -9,9 +9,39 @@ import { privateObjectMatches } from "../lib/hr-object-storage";
 import { owner } from "../middlewares/hr-auth";
 
 const router: IRouter = Router();
+function workspaceDefaults(record: Data): Data {
+  const base: Data = { id: record.id, kind: record.kind, version: record.version };
+  if (record.kind === "employees") Object.assign(base, {
+    phone: "", email: "", positionId: "", leftAt: "", weeklyHours: 0,
+    payMode: Number(record.salary ?? 0) > 0 ? "fixed_monthly" : "hourly",
+    contractType: "other", salary: 0, hourlyRate: 0, annualLeaveDays: null,
+    note: "", demo: false,
+  });
+  if (record.kind === "contracts") Object.assign(base, {
+    customTypeName: "", contractDurationMonths: 0, cooperativeName: "",
+    cooperativeContact: "", cooperativeNumber: "", nightPremiumIncludedInBase: false,
+    documentId: "", note: "", weeklyHours: 0,
+  });
+  if (record.kind === "documents") Object.assign(base, { archived: false, expiresAt: "", notes: "" });
+  const normalized = { ...base, ...record };
+  if (record.kind === "employees") {
+    normalized.phone = record.phone ?? "";
+    normalized.email = record.email ?? "";
+    normalized.leftAt = record.leftAt ?? "";
+    normalized.hiredAt = record.hiredAt ?? "";
+    normalized.status = ["active", "inactive"].includes(record.status) ? record.status : "active";
+    normalized.monthlyHours = Number.isFinite(Number(record.monthlyHours)) ? Number(record.monthlyHours) : 0;
+    normalized.salary = Number.isFinite(Number(record.salary)) ? Number(record.salary) : 0;
+    normalized.hourlyRate = Number.isFinite(Number(record.hourlyRate)) ? Number(record.hourlyRate) : 0;
+    normalized.weeklyHours = Number.isFinite(Number(record.weeklyHours)) ? Number(record.weeklyHours) : 0;
+    normalized.annualLeaveDays = record.annualLeaveDays == null ? null : Number(record.annualLeaveDays);
+    normalized.demo = record.demo === true;
+  }
+  return normalized;
+}
 export function redact(all: Data[], role: string): Data[] {
   return all.map(r => {
-    const out = { ...r };
+    const out = workspaceDefaults(r);
     delete out.objectPath;
     if (role !== "owner") {
       delete out.salary; delete out.hourlyRate;
@@ -39,7 +69,12 @@ router.get("/workspace", async (req, res) => {
     }),
   };
   for (const kind of ["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "members", "contracts", "documents", "alertAcknowledgements", "sheetSyncConfigs"]) payload[kind] = all.filter(r => r.kind === kind);
-  res.json(GetWorkspaceResponse.parse(payload));
+  const parsed = GetWorkspaceResponse.safeParse(payload);
+  if (!parsed.success) {
+    req.log.error({ issues: parsed.error.issues.map(issue => ({ path: issue.path.join("."), message: issue.message })) }, "HR workspace response validation failed");
+    throw new HrError(500, "Podaci HR prostora nisu usklađeni. Osvežite stranicu; greška je zabeležena za proveru.");
+  }
+  res.json(parsed.data);
 });
 
 router.post("/records/:kind", async (req, res) => {

@@ -55,6 +55,7 @@ export const defaultSettings = {
   nightStart: "22:00", nightEnd: "04:00",
   legalNightStart: "22:00", legalNightEnd: "06:00",
   legalNightPremiumFloorPercent: 26, applyLegalPremiumFloor: true,
+  overtimeApprovalRequired: true,
   contractAlertDays: [60, 30, 15, 7, 0],
   overtimeMode: "daily",
   dailyOvertimeHours: 8.5, nightPremiumPercent: 0, overtimePremiumPercent: 26,
