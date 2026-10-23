@@ -47,7 +47,7 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
             <Select value={s.overtimeMode} onValueChange={(v) => set('overtimeMode', v as Settings['overtimeMode'])}><SelectTrigger data-testid="select-overtime-mode"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="monthly">Mesečno, iznad fonda sati</SelectItem><SelectItem value="daily">Dnevno, iznad praga</SelectItem></SelectContent></Select>
           </Field>
-          <Field label="Dnevni prag (h)"><Input type="number" min={0} step="0.5" value={s.dailyOvertimeHours} onChange={(e) => set('dailyOvertimeHours', Number(e.target.value))} disabled={s.overtimeMode !== 'daily'} data-testid="input-daily-overtime" /></Field>
+          <Field label="Dnevni prag za prekovremeni rad (h)"><Input type="number" min={0} step="0.5" value={s.dailyOvertimeHours} onChange={(e) => set('dailyOvertimeHours', Number(e.target.value))} disabled={s.overtimeMode !== 'daily'} data-testid="input-daily-overtime" /></Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Slobodni dani u mesečnoj kvoti">

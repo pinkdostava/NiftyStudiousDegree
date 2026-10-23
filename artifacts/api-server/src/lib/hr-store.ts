@@ -53,7 +53,7 @@ export async function settings(c: Pick<Client, "query"> = pool): Promise<Data> {
 export const defaultSettings = {
   restaurantName: "Moj restoran", setupComplete: false,
   nightStart: "22:00", nightEnd: "06:00", overtimeMode: "monthly",
-  dailyOvertimeHours: 8, nightPremiumPercent: 0, overtimePremiumPercent: 0,
+  dailyOvertimeHours: 8.5, nightPremiumPercent: 0, overtimePremiumPercent: 0,
   monthlyOffDayQuota: 4, extraOffDayPolicy: "review",
   workDays: [1, 2, 3, 4, 5], currency: "RSD",
 };
@@ -72,6 +72,14 @@ export async function initializeHr() {
     if (!existing.rowCount) {
       await c.query("INSERT INTO hr_settings(id,data) VALUES('main',$1)", [defaultSettings]);
       for (const s of defaultShifts) await putRecord(c, "shiftTypes", s);
+    }
+    const overtimeMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-daily-overtime-85'");
+    if (!overtimeMigration.rowCount) {
+      const main = await c.query("SELECT data FROM hr_settings WHERE id='main'");
+      if (main.rowCount && Number(main.rows[0].data?.dailyOvertimeHours ?? 8) === 8) {
+        await c.query("UPDATE hr_settings SET data=jsonb_set(data,'{dailyOvertimeHours}','8.5'::jsonb,true) WHERE id='main'");
+      }
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-daily-overtime-85',$1)", [{}]);
     }
     const ownerEmail = process.env.HR_OWNER_EMAIL?.trim().toLowerCase();
     if (!ownerEmail) throw new Error("HR_OWNER_EMAIL is required");

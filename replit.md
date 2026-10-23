@@ -12,6 +12,8 @@ Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena r
 - Ne hardkodovati zakonske norme. Obračun zarade je interna procena, ne poreski ili zvanični obračun.
 - U mesečnoj kvoti podrazumevano su četiri evidentirana slobodna dana po zaposlenom; vlasnik bira da li se višak ručno proverava, vodi kao neplaćen ili smanjuje kvotu narednog meseca. Novčani odbitak za neplaćeni višak ne računa se automatski — vlasnik unosi proverenu korekciju.
 
+- Dnevni prag prekovremenog rada je podešen na 8,5 sati po zahtevu vlasnika i menja se kroz pravila.
+
 ## Run & Operate
 
 - Managed workflows: `artifacts/api-server: API Server`, `artifacts/restoran-hr: web`.
