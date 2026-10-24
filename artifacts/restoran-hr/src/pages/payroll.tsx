@@ -85,10 +85,11 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Sačuvana procena</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Sačuvana procena</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.hoursAdjustment ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
@@ -209,7 +210,7 @@ export default function PayrollPage() {
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
         actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => { setEdit(null); setOpen(true); }} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Korekcija</Button></>} />
-      <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
+      <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod mesečne plate razlika stvarnih i planiranih sati dodaje se ili odbija po toj satnici; prekovremeni procenat prikazuje se posebno. Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
@@ -241,7 +242,7 @@ export default function PayrollPage() {
                         return <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-pay-${r.employeeId}`}>
                           <td className="px-4 py-2 font-medium">{r.name}
                             {r.payBreakdown && <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                              Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)}
+                              Korekcija sati {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.actualHours)}</td>

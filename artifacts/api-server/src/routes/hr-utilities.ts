@@ -79,7 +79,7 @@ router.get("/export", async (req, res) => {
   }
   const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
   if (req.hr.role === "owner") headers.push(
-    "Model zarade", `Osnovica (${rules.currency})`, `Satnica (${rules.currency})`,
+    "Model zarade", `Osnovica (${rules.currency})`, `Korekcija sati prema planu (${rules.currency})`, `Satnica (${rules.currency})`,
     `Noćni dodatak (${rules.currency})`, `Dodatak za prekovremene (${rules.currency})`,
     `Nagrada (${rules.currency})`, `Kazna (${rules.currency})`, `Manjak (${rules.currency})`,
     `Korekcije neto (${rules.currency})`, `Isplaćeno preko računa (${rules.currency})`,
@@ -90,7 +90,7 @@ router.get("/export", async (req, res) => {
       r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays, r.leaveRemaining ?? "Nije podešeno"];
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
-      row.push(pay?.payMode ?? "", pay?.basePay ?? "", pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
+      row.push(pay?.payMode ?? "", pay?.basePay ?? "", pay?.hoursAdjustment ?? 0, pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
         pay?.overtimePay ?? "", pay?.bonus ?? "", pay?.fine ?? "", pay?.shortage ?? "",
         pay?.adjustments ?? "", pay?.bankPayment ?? "", pay?.cashPayment ?? "", r.estimatedPay);
     }

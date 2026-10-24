@@ -232,6 +232,7 @@ export const GetWorkspaceResponse = zod.object({
   "payBreakdown": zod.object({
   "payMode": zod.string(),
   "basePay": zod.number(),
+  "hoursAdjustment": zod.number().optional(),
   "hourlyRate": zod.number(),
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),
@@ -595,6 +596,7 @@ export const GetAnalyticsResponse = zod.object({
   "payBreakdown": zod.object({
   "payMode": zod.string(),
   "basePay": zod.number(),
+  "hoursAdjustment": zod.number().optional(),
   "hourlyRate": zod.number(),
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),
@@ -654,6 +656,7 @@ export const SavePayrollRunResponse = zod.object({
   "payBreakdown": zod.object({
   "payMode": zod.string(),
   "basePay": zod.number(),
+  "hoursAdjustment": zod.number().optional(),
   "hourlyRate": zod.number(),
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),

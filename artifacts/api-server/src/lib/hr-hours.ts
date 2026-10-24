@@ -91,6 +91,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     }
     const days: Data[] = [];
     let internalLegalOverlapHours = 0;
+    let payPlannedHours = 0;
+    let payActualHours = 0;
     const actualHoursByDate = new Map<string, number>();
     const actualHoursByDateDepartment = new Map<string, number>();
     for (const s of allEmployeeSchedule.filter(s => s.date.startsWith(month))) {
@@ -98,6 +100,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       if (shift?.category !== "work") continue;
       const h = hours(s, shift, rules);
       if (!departmentId || (s.departmentId ?? e.departmentId) === departmentId) internalLegalOverlapHours += h.nightOverlap;
+      payPlannedHours += h.planned;
+      payActualHours += h.actual;
       actualHoursByDate.set(s.date, (actualHoursByDate.get(s.date) ?? 0) + h.actual);
       const sectorId = s.departmentId ?? e.departmentId;
       const key = `${s.date}|${sectorId}`;
@@ -138,7 +142,11 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         hoursSource: h.hoursSource, breakMinutes: h.breakMinutes, actualEntered: h.actualEntered });
     }
     row.workDays = actualWorkDates.size;
+    let payOvertimeHours = 0;
     if (rules.overtimeMode === "daily") {
+      payOvertimeHours = round([...actualHoursByDate.entries()].reduce((sum, [, dailyHours]) => {
+        return sum + Math.max(0, dailyHours - rules.dailyOvertimeHours);
+      }, 0));
       row.overtimeHours = round([...actualHoursByDate.entries()].reduce((sum, [date, dailyHours]) => {
         const excess = Math.max(0, dailyHours - rules.dailyOvertimeHours);
         if (!departmentId) return sum + excess;
@@ -149,8 +157,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     row.offDayExcess = (!departmentId || departmentId === e.departmentId) ? Math.max(0, dayCount(month) - effectiveQuota) : 0;
     if (rules.overtimeMode === "monthly") {
       const totalActual = [...actualHoursByDate.values()].reduce((sum, value) => sum + value, 0);
-      const employeeExcess = Math.max(0, totalActual - e.monthlyHours);
-      row.overtimeHours = round(employeeExcess * (totalActual ? row.actualHours / totalActual : 0));
+      payOvertimeHours = Math.max(0, totalActual - e.monthlyHours);
+      row.overtimeHours = round(payOvertimeHours * (totalActual ? row.actualHours / totalActual : 0));
     }
     for (const k of metricKeys) if (row[k] != null) row[k] = round(row[k]);
     const vacationUsed = schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").length;
@@ -166,7 +174,11 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       : contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
     const rate = hourlyAmount > 0 ? hourlyAmount :
       fixedMonthly && salaryAmount > 0 ? salaryAmount / FIXED_SALARY_HOUR_BASIS : pos?.hourlyRate || 0;
-    const base = fixedMonthly ? salaryAmount : row.actualHours * rate;
+    const base = fixedMonthly ? salaryAmount : payActualHours * rate;
+    const rawHoursAdjustment = fixedMonthly ? round((payActualHours - payPlannedHours) * rate) : 0;
+    const hoursAdjustment = fixedMonthly
+      ? Math.max(-Math.max(0, salaryAmount), rawHoursAdjustment)
+      : 0;
     const internalPremium = Number(rules.nightPremiumPercent ?? 0);
     const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
     const legalOnlyHours = Math.max(0, row.legalNightHours - internalLegalOverlapHours);
@@ -178,20 +190,20 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       internalLegalOverlapHours * overlapPremium +
       legalOnlyHours * legalOnlyPremium
     );
-    // Fixed monthly pay covers 26 × 8.5 base hours; overtime beyond that daily threshold receives base plus premium.
-    const overtimeExtra = row.overtimeHours * rate * ((fixedMonthly ? 1 : 0) + rules.overtimePremiumPercent / 100);
+    // The base hours are already covered by the monthly-vs-plan adjustment or hourly total; overtime adds only the configured premium.
+    const overtimeExtra = payOvertimeHours * rate * (rules.overtimePremiumPercent / 100);
     const employeeAdjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month);
     const adjustments = employeeAdjustments.reduce((a, r) => a + Number(r.amount ?? 0), 0);
     const bonus = employeeAdjustments.filter(r => r.adjustmentType === "bonus").reduce((a, r) => a + Math.max(0, Number(r.amount ?? 0)), 0);
     const fine = employeeAdjustments.filter(r => r.adjustmentType === "fine").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const shortage = employeeAdjustments.filter(r => r.adjustmentType === "shortage").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const bankPayment = Number(all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month)?.accountAmount ?? 0);
-    const cashPayment = round((base + nightExtra + overtimeExtra + adjustments) - bankPayment);
+    const cashPayment = round((base + hoursAdjustment + nightExtra + overtimeExtra + adjustments) - bankPayment);
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
-      ? round(base + nightExtra + overtimeExtra + adjustments) : null;
+      ? round(base + hoursAdjustment + nightExtra + overtimeExtra + adjustments) : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
       payMode: fixedMonthly ? "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana" : "direktno uneta satnica",
-      basePay: round(base), hourlyRate: round(rate), nightPremium: round(nightExtra),
+      basePay: round(base), hoursAdjustment: round(hoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
       bonus: round(bonus), fine: round(fine), shortage: round(shortage),
       bankPayment: round(bankPayment), cashPayment, total: row.estimatedPay,
@@ -208,10 +220,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       fixedMonthly
         ? `Satnica za preračun dodataka: mesečna plata ${salaryAmount} ÷ (${FIXED_SALARY_WORK_DAYS} radnih dana × ${FIXED_SALARY_HOURS_PER_DAY} h = ${FIXED_SALARY_HOUR_BASIS} h) = ${round(rate)} ${rules.currency}/h. Mesečna plata uključuje 4 plaćena slobodna dana.`
         : `Satnica je direktno uneta: ${round(rate)} ${rules.currency}/h; mesečna osnovica se ne koristi.`,
+      fixedMonthly
+        ? `Razlika sati prema planu: (${round(payActualHours)} ostvareno − ${round(payPlannedHours)} planirano) h × ${round(rate)} ${rules.currency}/h = ${round(hoursAdjustment)} ${rules.currency}${rawHoursAdjustment < -Math.max(0, salaryAmount) ? " (odbitak je ograničen na visinu mesečne osnovice)" : ""}.`
+        : `Satni obračun: ${round(payActualHours)} h × ${round(rate)} ${rules.currency}/h = ${round(base)} ${rules.currency}; svi ostvareni sati su već plaćeni ovom satnicom.`,
+      `Prekovremeni dodatak: ${round(payOvertimeHours)} h × ${round(rate)} ${rules.currency}/h × ${rules.overtimePremiumPercent}% = ${round(overtimeExtra)} ${rules.currency}; osnovna vrednost tih sati obračunata je kroz satnu korekciju ili satni model.`,
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
-       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Isplata preko računa ${round(bankPayment)}; preostalo za gotovinsku isplatu ${cashPayment}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "fiksna mesečna zarada" : "satnica × ostvareni sati"}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
+        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Isplata preko računa ${round(bankPayment)}; preostalo za gotovinsku isplatu ${cashPayment}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata uz korekciju ostvarenih sati prema planu" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;

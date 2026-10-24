@@ -11,6 +11,7 @@
 export type HourRowPayBreakdown = {
   payMode: string;
   basePay: number;
+  hoursAdjustment?: number;
   hourlyRate: number;
   nightPremium: number;
   overtimePay: number;

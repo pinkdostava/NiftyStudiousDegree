@@ -586,6 +586,7 @@ components:
           properties:
             payMode: {type: string}
             basePay: {type: number}
+            hoursAdjustment: {type: number}
             hourlyRate: {type: number}
             nightPremium: {type: number}
             overtimePay: {type: number}
