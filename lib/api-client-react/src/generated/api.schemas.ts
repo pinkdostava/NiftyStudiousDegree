@@ -95,7 +95,7 @@ export interface Employee {
   address?: string;
   /** @maxLength 160 */
   slavaName?: string;
-  /** @pattern ^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ */
+  /** @pattern ^(?:|(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))$ */
   slavaMonthDay?: string;
   /** @maxLength 64 */
   bankAccount?: string;

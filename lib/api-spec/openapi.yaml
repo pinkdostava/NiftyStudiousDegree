@@ -262,7 +262,7 @@ components:
         email: {type: string}
         address: {type: string, maxLength: 500}
         slavaName: {type: string, maxLength: 160}
-        slavaMonthDay: {type: string, pattern: '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'}
+        slavaMonthDay: {type: string, pattern: '^(?:|(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))$'}
         bankAccount: {type: string, maxLength: 64}
         departmentId: {type: string}
         positionId: {type: string}
