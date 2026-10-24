@@ -27,7 +27,7 @@ paths:
     post:
       operationId: saveRecord
       parameters:
-        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges]}}
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, payrollPayments]}}
       requestBody:
         required: true
         content:
@@ -329,6 +329,17 @@ components:
         month: {type: string}
         label: {type: string}
         amount: {type: number}
+        adjustmentType: {type: string, enum: [bonus, fine, shortage, other]}
+        version: {type: integer}
+    PayrollPayment:
+      type: object
+      required: [id, employeeId, month, accountAmount, note, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        month: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+        accountAmount: {type: number, minimum: 0}
+        note: {type: string}
         version: {type: integer}
     Member:
       type: object
@@ -425,7 +436,7 @@ components:
         detail: {type: string}
     Workspace:
       type: object
-      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, payrollRuns, audit]
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, payrollPayments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, payrollRuns, audit]
       properties:
         role: {type: string, enum: [owner, manager, viewer]}
         settings: {$ref: "#/components/schemas/Settings"}
@@ -435,6 +446,7 @@ components:
         shiftTypes: {type: array, items: {$ref: "#/components/schemas/ShiftType"}}
         leaves: {type: array, items: {$ref: "#/components/schemas/Leave"}}
         adjustments: {type: array, items: {$ref: "#/components/schemas/Adjustment"}}
+        payrollPayments: {type: array, items: {$ref: "#/components/schemas/PayrollPayment"}}
         members: {type: array, items: {$ref: "#/components/schemas/Member"}}
         contracts: {type: array, items: {$ref: "#/components/schemas/Contract"}}
         documents: {type: array, items: {$ref: "#/components/schemas/EmployeeDocument"}}
@@ -570,7 +582,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, bankPayment, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -578,6 +590,11 @@ components:
             nightPremium: {type: number}
             overtimePay: {type: number}
             adjustments: {type: number}
+            bonus: {type: number}
+            fine: {type: number}
+            shortage: {type: number}
+            bankPayment: {type: number}
+            cashPayment: {type: number}
             total: {type: number}
             salaryEffectiveMonth: {type: ["string", "null"]}
             salarySource: {type: string}

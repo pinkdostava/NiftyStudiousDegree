@@ -15,6 +15,11 @@ export type HourRowPayBreakdown = {
   nightPremium: number;
   overtimePay: number;
   adjustments: number;
+  bonus: number;
+  fine: number;
+  shortage: number;
+  bankPayment: number;
+  cashPayment: number;
   total: number;
   /** @nullable */
   salaryEffectiveMonth?: string | null;

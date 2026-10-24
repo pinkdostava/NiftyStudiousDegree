@@ -164,12 +164,34 @@ export interface Leave {
   version: number;
 }
 
+export type AdjustmentAdjustmentType = typeof AdjustmentAdjustmentType[keyof typeof AdjustmentAdjustmentType];
+
+
+export const AdjustmentAdjustmentType = {
+  bonus: 'bonus',
+  fine: 'fine',
+  shortage: 'shortage',
+  other: 'other',
+} as const;
+
 export interface Adjustment {
   id: string;
   employeeId: string;
   month: string;
   label: string;
   amount: number;
+  adjustmentType?: AdjustmentAdjustmentType;
+  version: number;
+}
+
+export interface PayrollPayment {
+  id: string;
+  employeeId: string;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string;
+  /** @minimum 0 */
+  accountAmount: number;
+  note: string;
   version: number;
 }
 
@@ -426,6 +448,11 @@ export type HourRowPayBreakdown = {
   nightPremium: number;
   overtimePay: number;
   adjustments: number;
+  bonus: number;
+  fine: number;
+  shortage: number;
+  bankPayment: number;
+  cashPayment: number;
   total: number;
   /** @nullable */
   salaryEffectiveMonth?: string | null;
@@ -482,6 +509,7 @@ export interface Workspace {
   shiftTypes: ShiftType[];
   leaves: Leave[];
   adjustments: Adjustment[];
+  payrollPayments: PayrollPayment[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

@@ -3,7 +3,7 @@ import { GetWorkspaceResponse, SaveRecordBody, SaveRecordParams, SaveSettingsBod
 import { pool } from "@workspace/db";
 import { atomic, records, entries, settings, putRecord, audit, unseal, HrError, type Data } from "../lib/hr-store";
 import { validateRecord, ruleSchema } from "../lib/hr-validation";
-import { duration } from "../lib/hr-hours";
+import { analytics, duration } from "../lib/hr-hours";
 import { applyLeave } from "../lib/hr-schedule";
 import { privateObjectMatches } from "../lib/hr-object-storage";
 import { owner } from "../middlewares/hr-auth";
@@ -50,7 +50,7 @@ export function redact(all: Data[], role: string): Data[] {
       if (r.kind === "positions") out.hourlyRate = 0;
     }
     return out;
-  }).filter(r => role === "owner" || !["members", "adjustments", "contracts", "salaryChanges", "payrollRuns"].includes(r.kind))
+  }).filter(r => role === "owner" || !["members", "adjustments", "payrollPayments", "contracts", "salaryChanges", "payrollRuns"].includes(r.kind))
     .filter(r => role !== "viewer" || !["documents", "alertAcknowledgements"].includes(r.kind))
     .filter(r => role === "owner" || r.kind !== "sheetSyncConfigs")
     .filter(r => role === "owner" || r.kind !== "alertAcknowledgements" || r.entityType !== "contract");
@@ -58,9 +58,11 @@ export function redact(all: Data[], role: string): Data[] {
 router.get("/workspace", async (req, res) => {
   const all = redact(await records(), req.hr.role);
   const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at DESC LIMIT 500");
+  const visibleAudit = a.rows.filter(r => req.hr.role === "owner" ||
+    !["adjustments", "payrollPayments", "salaryChanges", "payrollRuns"].includes(r.entity));
   const payload: Data = {
     role: req.hr.role, settings: await settings(),
-    audit: a.rows.map(r => {
+    audit: visibleAudit.map(r => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};
       const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
@@ -69,7 +71,7 @@ router.get("/workspace", async (req, res) => {
         createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
     }),
   };
-  for (const kind of ["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "members", "contracts", "documents", "alertAcknowledgements", "sheetSyncConfigs", "salaryChanges", "payrollRuns"]) payload[kind] = all.filter(r => r.kind === kind);
+  for (const kind of ["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "payrollPayments", "members", "contracts", "documents", "alertAcknowledgements", "sheetSyncConfigs", "salaryChanges", "payrollRuns"]) payload[kind] = all.filter(r => r.kind === kind);
   const parsed = GetWorkspaceResponse.safeParse(payload);
   if (!parsed.success) {
     req.log.error({ issues: parsed.error.issues.map(issue => ({ path: issue.path.join("."), message: issue.message })) }, "HR workspace response validation failed");
@@ -81,7 +83,7 @@ router.get("/workspace", async (req, res) => {
 router.post("/records/:kind", async (req, res) => {
   const { kind } = SaveRecordParams.parse(req.params);
   SaveRecordBody.parse(req.body);
-  if (["members", "adjustments", "shiftTypes", "contracts", "sheetSyncConfigs", "salaryChanges", "payrollRuns"].includes(kind)) owner(req);
+  if (["members", "adjustments", "payrollPayments", "shiftTypes", "contracts", "sheetSyncConfigs", "salaryChanges", "payrollRuns"].includes(kind)) owner(req);
   const salaryChangeInput = kind === "employees" && req.body.salaryChange != null
     ? validateRecord("salaryChanges", { ...req.body.salaryChange, employeeId: req.body.id })
     : undefined;
@@ -151,7 +153,7 @@ router.post("/records/:kind", async (req, res) => {
       if (input.category === "work" && (input.start === input.end || input.breakMinutes >= duration(input.start, input.end))) throw new HrError(400, "Neispravno trajanje ili pauza smene.");
       if (old && old.category !== input.category && (await entries(c)).some(s => s.shiftTypeId === old.id)) throw new HrError(409, "Kategorija korišćene smene se ne menja; napravite novu šifru.");
     }
-    if (kind === "leaves" || kind === "adjustments" || kind === "contracts" || kind === "documents" || kind === "alertAcknowledgements") {
+    if (kind === "leaves" || kind === "adjustments" || kind === "payrollPayments" || kind === "contracts" || kind === "documents" || kind === "alertAcknowledgements") {
       if (!all.some(r => r.kind === "employees" && r.id === input.employeeId)) throw new HrError(400, "Zaposleni ne postoji.");
     }
     if (kind === "contracts" || kind === "documents") {
@@ -167,6 +169,16 @@ router.post("/records/:kind", async (req, res) => {
       if (all.some(r => r.kind === kind && r.id !== input.id && r.employeeId === input.employeeId && r.effectiveMonth === input.effectiveMonth)) {
         throw new HrError(409, "Za ovog zaposlenog već postoji promena plate koja važi od izabranog meseca.");
       }
+    }
+    if (kind === "payrollPayments") {
+      const employee = all.find(r => r.kind === "employees" && r.id === input.employeeId);
+      if (!employee) throw new HrError(400, "Zaposleni ne postoji.");
+      const existingPayment = all.find(r => r.kind === "payrollPayments" && r.id !== input.id &&
+        r.employeeId === input.employeeId && r.month === input.month);
+      if (existingPayment) throw new HrError(409, "Isplata preko računa za ovog zaposlenog i mesec već postoji.");
+      const report = analytics(input.month, all, await entries(c), await settings(c), "owner");
+      const employeePay = report.rows.find(r => r.employeeId === input.employeeId)?.estimatedPay ?? 0;
+      if (input.accountAmount > employeePay) throw new HrError(400, "Iznos isplaćen preko računa ne može biti veći od ukupne procene zarade.");
     }
     if (kind === "documents" && old) input.objectPath = old.objectPath;
     if (kind === "alertAcknowledgements") {
@@ -204,8 +216,8 @@ router.post("/records/:kind", async (req, res) => {
 
 router.delete("/records/:kind/:id", async (req, res) => {
   const kind = String(req.params.kind), id = String(req.params.id);
-    if (!["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "members", "contracts", "documents", "alertAcknowledgements", "sheetSyncConfigs", "salaryChanges"].includes(kind)) throw new HrError(400, "Nepoznata vrsta podatka.");
-    if (["members", "adjustments", "shiftTypes", "contracts", "sheetSyncConfigs", "salaryChanges"].includes(kind)) owner(req);
+    if (!["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "payrollPayments", "members", "contracts", "documents", "alertAcknowledgements", "sheetSyncConfigs", "salaryChanges"].includes(kind)) throw new HrError(400, "Nepoznata vrsta podatka.");
+    if (["members", "adjustments", "payrollPayments", "shiftTypes", "contracts", "sheetSyncConfigs", "salaryChanges"].includes(kind)) owner(req);
     if (kind === "documents" && req.hr.role === "viewer") throw new HrError(403, "Dokumentima zaposlenih pristupaju samo vlasnik i menadžer.");
     if (kind === "alertAcknowledgements" && req.hr.role === "viewer") throw new HrError(403, "Samo vlasnik i menadžer mogu potvrditi upozorenje.");
   await atomic(async c => {

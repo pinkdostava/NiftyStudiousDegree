@@ -26,7 +26,15 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     category: z.enum(["work", "off", "vacation", "sick", "other"]), start: time, end: time, breakMinutes: z.coerce.number().int().min(0).max(1439) }),
   leaves: z.object({ ...base, employeeId: name, type: z.enum(["vacation", "sick", "other"]), startDate: day, endDate: day,
     status: z.enum(["pending", "approved", "rejected"]), note: z.string().max(20000).default("") }),
-  adjustments: z.object({ ...base, employeeId: name, month, label: name, amount: z.coerce.number().finite().min(-1e10).max(1e10) }),
+  adjustments: z.object({ ...base, employeeId: name, month, label: name,
+    amount: z.coerce.number().finite().min(-1e10).max(1e10),
+    adjustmentType: z.enum(["bonus", "fine", "shortage", "other"]).default("other"),
+  }).transform(r => ({
+    ...r,
+    amount: r.adjustmentType === "bonus" ? Math.abs(r.amount)
+      : r.adjustmentType === "fine" || r.adjustmentType === "shortage" ? -Math.abs(r.amount) : r.amount,
+  })),
+  payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money, note: z.string().max(20000).default("") }),
   members: z.object({ ...base, email: z.string().trim().toLowerCase().email(), role: z.enum(["owner", "manager", "viewer"]) }),
   contracts: z.object({ ...base, employeeId: name,
     type: z.enum(["indefinite", "fixed_term", "temporary", "student", "other"]),

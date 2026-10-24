@@ -24,6 +24,9 @@ export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMax = 31;
 
 export const getWorkspaceResponseEmployeesItemBankAccountMax = 64;
 
+export const getWorkspaceResponsePayrollPaymentsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const getWorkspaceResponsePayrollPaymentsItemAccountAmountMin = 0;
+
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
 export const getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -120,6 +123,15 @@ export const GetWorkspaceResponse = zod.object({
   "month": zod.string(),
   "label": zod.string(),
   "amount": zod.number(),
+  "adjustmentType": zod.enum(['bonus', 'fine', 'shortage', 'other']).optional(),
+  "version": zod.number().int()
+})),
+  "payrollPayments": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "month": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemMonthRegExp),
+  "accountAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemAccountAmountMin),
+  "note": zod.string(),
   "version": zod.number().int()
 })),
   "members": zod.array(zod.object({
@@ -224,6 +236,11 @@ export const GetWorkspaceResponse = zod.object({
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),
   "adjustments": zod.number(),
+  "bonus": zod.number(),
+  "fine": zod.number(),
+  "shortage": zod.number(),
+  "bankPayment": zod.number(),
+  "cashPayment": zod.number(),
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
   "salarySource": zod.string().optional()
@@ -246,7 +263,7 @@ export const GetWorkspaceResponse = zod.object({
 
 
 export const SaveRecordParams = zod.object({
-  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges'])
+  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'payrollPayments'])
 })
 
 export const saveRecordBodySalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -582,6 +599,11 @@ export const GetAnalyticsResponse = zod.object({
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),
   "adjustments": zod.number(),
+  "bonus": zod.number(),
+  "fine": zod.number(),
+  "shortage": zod.number(),
+  "bankPayment": zod.number(),
+  "cashPayment": zod.number(),
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
   "salarySource": zod.string().optional()
@@ -636,6 +658,11 @@ export const SavePayrollRunResponse = zod.object({
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),
   "adjustments": zod.number(),
+  "bonus": zod.number(),
+  "fine": zod.number(),
+  "shortage": zod.number(),
+  "bankPayment": zod.number(),
+  "cashPayment": zod.number(),
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
   "salarySource": zod.string().optional()

@@ -25,8 +25,8 @@ function toForm(e?: Employee | null): FormState {
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
     monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '', weeklyHours: String(e?.weeklyHours ?? 0),
-    payMode: e?.payMode ?? (Number(e?.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly'), contractType: e?.contractType ?? 'other',
-    salary: e?.salary != null ? String(e.salary) : '', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
+    payMode: e?.payMode ?? (e ? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly') : 'fixed_monthly'), contractType: e?.contractType ?? 'other',
+    salary: e?.salary != null ? String(e.salary) : e ? '' : '65000', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
     salaryEffectiveMonth: currentMonth(),
     annualLeaveDays: e?.annualLeaveDays != null ? String(e.annualLeaveDays) : '', leaveYear: String(e?.leaveYear ?? new Date().getFullYear()), note: e?.note ?? '',
   };
@@ -167,7 +167,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                     <Field label="Promena važi od"><Input type="month" required value={f.salaryEffectiveMonth} onChange={(e) => set('salaryEffectiveMonth', e.target.value)} data-testid="input-salary-effective-month" /></Field>
                   </>
                 : <>
-                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Početna vrednost za obračun; kasnije promene unosite u odeljku Plate." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
+                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD; početna vrednost se može promeniti pri unosu." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
                     <Field label={`Početna satnica (${ws.settings.currency})`} hint="Početna vrednost; kasnije promene unosite u odeljku Plate. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
                   </>}
               <Field label="Broj računa u banci" hint="Poverljiv podatak, vidljiv samo vlasniku. Unesite kao tekst; početne nule se čuvaju." className="sm:col-span-4">

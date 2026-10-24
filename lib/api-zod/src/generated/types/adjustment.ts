@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { AdjustmentAdjustmentType } from './adjustmentAdjustmentType';
 
 export interface Adjustment {
   id: string;
@@ -11,5 +12,6 @@ export interface Adjustment {
   month: string;
   label: string;
   amount: number;
+  adjustmentType?: AdjustmentAdjustmentType;
   version: number;
 }

@@ -110,9 +110,19 @@ router.post("/payroll-runs", async (req, res) => {
   const saved = await atomic(async c => {
     const all = await records(c);
     const report = analytics(month, all, await entries(c), await settings(c), "owner");
+    const payoutTotals = report.rows.reduce((sum, row) => {
+      const pay = row.payBreakdown;
+      if (!pay) return sum;
+      sum.bankPayment += pay.bankPayment;
+      sum.cashPayment += pay.cashPayment;
+      sum.bonus += pay.bonus;
+      sum.fine += pay.fine;
+      sum.shortage += pay.shortage;
+      return sum;
+    }, { bankPayment: 0, cashPayment: 0, bonus: 0, fine: 0, shortage: 0 });
     const run = await putRecord(c, "payrollRuns", {
       month, createdAt: new Date().toISOString(), currency: (await settings(c)).currency,
-      totals: report.totals, rows: report.rows,
+      totals: { ...report.totals, ...payoutTotals }, rows: report.rows,
     });
     await audit(c, req.hr.userId, "Sačuvan obračun", "payrollRuns", run.id, null, { month, employeeCount: report.rows.length });
     return run;

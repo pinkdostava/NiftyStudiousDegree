@@ -112,6 +112,21 @@ export async function initializeHr() {
         ) WHERE id='main'`);
       await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-premium-floors-26',$1)", [{}]);
     }
+    const startingPayMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-starting-salary-65000'");
+    if (!startingPayMigration.rowCount) {
+      const employees = await records(c, "employees");
+      let updatedEmployees = 0;
+      for (const employee of employees.filter(r => r.demo !== true)) {
+        const updated = await putRecord(c, "employees", {
+          ...employee,
+          payMode: "fixed_monthly",
+          salary: 65000,
+        });
+        await audit(c, "system", "Početna plata", "employees", updated.id, employee, updated);
+        updatedEmployees++;
+      }
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-starting-salary-65000',$1)", [{ updatedEmployees }]);
+    }
     const ownerEmail = process.env.HR_OWNER_EMAIL?.trim().toLowerCase();
     if (!ownerEmail) throw new Error("HR_OWNER_EMAIL is required");
     await c.query("INSERT INTO hr_records(id,kind,payload,version) VALUES($1,'members',$2,1) ON CONFLICT(id) DO NOTHING",

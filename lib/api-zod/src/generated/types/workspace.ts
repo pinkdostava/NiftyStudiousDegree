@@ -13,6 +13,7 @@ import type { Employee } from './employee';
 import type { EmployeeDocument } from './employeeDocument';
 import type { Leave } from './leave';
 import type { Member } from './member';
+import type { PayrollPayment } from './payrollPayment';
 import type { PayrollRun } from './payrollRun';
 import type { Position } from './position';
 import type { SalaryChange } from './salaryChange';
@@ -30,6 +31,7 @@ export interface Workspace {
   shiftTypes: ShiftType[];
   leaves: Leave[];
   adjustments: Adjustment[];
+  payrollPayments: PayrollPayment[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

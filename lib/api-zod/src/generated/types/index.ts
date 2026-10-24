@@ -7,6 +7,7 @@
 
 export * from './actionResult';
 export * from './adjustment';
+export * from './adjustmentAdjustmentType';
 export * from './alertAcknowledgement';
 export * from './alertAcknowledgementEntityType';
 export * from './analytics';
@@ -45,6 +46,7 @@ export * from './leaveStatus';
 export * from './leaveType';
 export * from './member';
 export * from './memberRole';
+export * from './payrollPayment';
 export * from './payrollRun';
 export * from './payrollRunInput';
 export * from './payrollRunTotals';

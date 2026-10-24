@@ -59,7 +59,7 @@ type EmployeeStatementInfo = {
   monthlyHours?: number;
 };
 
-type StatementAdjustment = { id: string; label: string; amount: number };
+type StatementAdjustment = { id: string; label: string; amount: number; adjustmentType?: string };
 
 export function CalcDialog({ row, onClose, currency, showMoney, period, employee, adjustments = [] }: {
   row: HourRow | null;
@@ -105,8 +105,13 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Satnica za obračun</td><td>{fmtMoney(row.payBreakdown.hourlyRate, currency)}</td></tr>
             <tr><td>Noćni dodatak</td><td>{fmtMoney(row.payBreakdown.nightPremium, currency)}</td></tr>
             <tr><td>Dodatak za prekovremeni rad</td><td>{fmtMoney(row.payBreakdown.overtimePay, currency)}</td></tr>
+            <tr><td>Nagrada</td><td>{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</td></tr>
+            <tr><td>Kazna</td><td>{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</td></tr>
+            <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
             <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
-            {adjustments.map((a) => <tr key={a.id}><td>Korekcija · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
+            {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
+            <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
+            <tr><td>Preostalo za gotovinsku isplatu</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
             <tr className="payslip-total"><td>Procena ukupno</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
           </tbody></table>
           <p>U procenu nisu uključeni porezi i doprinosi. Proverite ugovor, pravila i korekcije pre bilo kakvog zvaničnog obračuna.</p>
@@ -146,10 +151,15 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Satnica <b className="block tnum">{fmtMoney(row.payBreakdown.hourlyRate, currency)}</b></div>
                   <div>Noćni dodatak <b className="block tnum">{fmtMoney(row.payBreakdown.nightPremium, currency)}</b></div>
                   <div>Dodatak za prekovremene <b className="block tnum">{fmtMoney(row.payBreakdown.overtimePay, currency)}</b></div>
+                  <div>Nagrada <b className="block tnum">{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</b></div>
+                  <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
+                  <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
+                  <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
+                  <div>Preostalo za gotovinsku isplatu <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>
                   <div>Procena ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
                 </div>
-                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
+                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
               </div>}
               <CalcTable row={row} currency={currency} showMoney={showMoney} />
               <div className="flex flex-wrap items-center justify-between gap-2">

@@ -178,13 +178,21 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     );
     // Fixed salary covers the agreed fund; extra hours receive their base plus premium.
     const overtimeExtra = row.overtimeHours * rate * ((fixedMonthly ? 1 : 0) + rules.overtimePremiumPercent / 100);
-    const adjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month).reduce((a, r) => a + r.amount, 0);
+    const employeeAdjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month);
+    const adjustments = employeeAdjustments.reduce((a, r) => a + Number(r.amount ?? 0), 0);
+    const bonus = employeeAdjustments.filter(r => r.adjustmentType === "bonus").reduce((a, r) => a + Math.max(0, Number(r.amount ?? 0)), 0);
+    const fine = employeeAdjustments.filter(r => r.adjustmentType === "fine").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
+    const shortage = employeeAdjustments.filter(r => r.adjustmentType === "shortage").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
+    const bankPayment = Number(all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month)?.accountAmount ?? 0);
+    const cashPayment = round((base + nightExtra + overtimeExtra + adjustments) - bankPayment);
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
       ? round(base + nightExtra + overtimeExtra + adjustments) : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
       payMode: fixedMonthly ? "fiksna mesečna zarada" : "satnica",
       basePay: round(base), hourlyRate: round(rate), nightPremium: round(nightExtra),
-      overtimePay: round(overtimeExtra), adjustments: round(adjustments), total: row.estimatedPay,
+      overtimePay: round(overtimeExtra), adjustments: round(adjustments),
+      bonus: round(bonus), fine: round(fine), shortage: round(shortage),
+      bankPayment: round(bankPayment), cashPayment, total: row.estimatedPay,
       salaryEffectiveMonth: salaryChange?.effectiveMonth ?? null,
       salarySource: salaryChange ? "istorija promena plate" : contract ? "ugovor" : "profil zaposlenog",
     };
@@ -198,7 +206,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
-      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni ${round(overtimeExtra)} + dodaci/odbici ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "fiksna mesečna zarada" : "satnica × ostvareni sati"}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
+       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Isplata preko računa ${round(bankPayment)}; preostalo za gotovinsku isplatu ${cashPayment}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "fiksna mesečna zarada" : "satnica × ostvareni sati"}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
