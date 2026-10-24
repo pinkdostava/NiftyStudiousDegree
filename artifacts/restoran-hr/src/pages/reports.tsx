@@ -26,6 +26,21 @@ export default function ReportsPage() {
     .map((entry) => entry.employeeId));
   const t = an.data?.totals ?? {}; const p = an.data?.previousTotals ?? {};
   const yearly = useMemo(() => (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Obračunato: num(y.actualHours), Plan: num(y.plannedHours), 'Dodatno planirano': num(y.plannedExtraHours), Noćno: num(y.nightHours), Prekovremeno: num(y.overtimeHours) })), [an.data]);
+  const transportSummary = useMemo(() => {
+    const byDepartment = new Map<string, number>();
+    let amount = 0;
+    let days = 0;
+    for (const row of an.data?.rows ?? []) {
+      const breakdown = row.payBreakdown;
+      if (!breakdown) continue;
+      const rowAmount = num(breakdown.transportAllowance);
+      amount += rowAmount;
+      days += num(breakdown.transportEligibleDays);
+      const departmentId = ws.employees.find((employee) => employee.id === row.employeeId)?.departmentId;
+      if (departmentId) byDepartment.set(departmentId, (byDepartment.get(departmentId) ?? 0) + rowAmount);
+    }
+    return { amount, days, byDepartment };
+  }, [an.data?.rows, ws.employees]);
   const compare = [
     { name: 'Plan', Prethodni: num(p.plannedHours), Tekući: num(t.plannedHours) },
     { name: 'Dodatno planirano', Prethodni: num(p.plannedExtraHours), Tekući: num(t.plannedExtraHours) },
@@ -55,7 +70,7 @@ export default function ReportsPage() {
 
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-4">
+          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-9' : 'xl:grid-cols-8'} gap-3 mb-4`}>
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
             <Stat label="Dodatno planirano h" value={fmtNum(num(t.plannedExtraHours))} delta={delta(num(t.plannedExtraHours), num(p.plannedExtraHours))} hint="Ulazi u obračun kada stvarno vreme nije posebno uneto" />
@@ -64,6 +79,7 @@ export default function ReportsPage() {
             <Stat label="Prekovremeno h" value={fmtNum(num(t.overtimeHours))} delta={delta(num(t.overtimeHours), num(p.overtimeHours))} />
             <Stat label="Odsustva d" value={fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} hint={`GO ${fmtNum(num(t.vacationDays), 0)} · bol. ${fmtNum(num(t.sickDays), 0)}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(t.offDays), 0)} / ${fmtNum(num(t.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} po zaposlenom`} />
+            {money && <Stat label="Taksi prevoz" value={fmtMoney(transportSummary.amount, ws.settings.currency)} hint={`${fmtNum(transportSummary.days, 0)} kvalifikujućih dana / vožnji`} />}
           </div>
           <div className="grid gap-4 lg:grid-cols-2 mb-4">
             <Panel title="Mesec prema prethodnom">
@@ -86,11 +102,11 @@ export default function ReportsPage() {
           </div>
 
           <Panel title="Po sektorima" className="mb-4" bodyClass="p-0">
-            <p className="px-4 pt-3 text-[11px] text-muted-foreground">Sati i odsustva se grupišu po sektoru konkretne smene. Procena plate ostaje prikazana uz osnovni sektor zaposlenog.</p>
+            <p className="px-4 pt-3 text-[11px] text-muted-foreground">Sati i odsustva se grupišu po sektoru konkretne smene. Procena plate i taksi prevoz prikazuju se uz osnovni sektor zaposlenog.</p>
             <div className="overflow-x-auto"><table className="w-full text-sm">
-              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor rasporeda</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Dodatno planirano</th><th className="px-2 py-2 text-right">Obračunato</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO</th><th className="px-2 py-2 text-right">Bol.</th>{money && <th className="px-4 py-2 text-right">Procena*</th>}</tr></thead>
+              <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor rasporeda</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Dodatno planirano</th><th className="px-2 py-2 text-right">Obračunato</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO</th><th className="px-2 py-2 text-right">Bol.</th>{money && <><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-4 py-2 text-right">Procena*</th></>}</tr></thead>
               <tbody className="divide-y">{an.data.departmentTotals.map((d, i) => (
-                <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedExtraHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.offDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.vacationDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.sickDays), 0)}</td>{money && <td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td>}</tr>
+                <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedExtraHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.offDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.vacationDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.sickDays), 0)}</td>{money && <><td className="px-2 text-right tnum">{fmtMoney(transportSummary.byDepartment.get(String(d.departmentId ?? '')) ?? 0, ws.settings.currency)}</td><td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td></>}</tr>
               ))}</tbody>
             </table></div>
           </Panel>
@@ -99,7 +115,7 @@ export default function ReportsPage() {
             {an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema redova za izabrane filtere" /></div> : (
               <div className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Dodatno planirano</th><th className="px-2 text-right">Obrač.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th><th className="px-2 text-right">GO preost.</th>{money && <th className="px-2 text-right">Procena</th>}<th className="px-4 no-print" />
+                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Dodatno planirano</th><th className="px-2 text-right">Obrač.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th><th className="px-2 text-right">GO preost.</th>{money && <><th className="px-2 text-right">Taksi prevoz</th><th className="px-2 text-right">Procena</th></>}<th className="px-4 no-print" />
                 </tr></thead>
                 <tbody className="divide-y">{an.data.rows.map((r) => (
                   <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-report-${r.employeeId}`}>
@@ -109,6 +125,12 @@ export default function ReportsPage() {
                     <td className="px-2 text-right tnum text-muted-foreground" title={r.offDayExcess ? `${r.offDayExcess} slobodnih dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
                     {[r.vacationDays, r.sickDays, r.otherDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
                     <td className="px-2 text-right tnum">{r.leaveRemaining == null ? '—' : fmtNum(r.leaveRemaining)}</td>
+                    {money && <td className="px-2 text-right tnum">
+                      {r.payBreakdown ? <>
+                        <span className="font-semibold">{fmtMoney(r.payBreakdown.transportAllowance ?? 0, ws.settings.currency)}</span>
+                        <div className="text-[10px] text-muted-foreground">{fmtNum(r.payBreakdown.transportEligibleDays ?? 0, 0)} × {fmtMoney(r.payBreakdown.transportRate ?? 0, ws.settings.currency)}/vožnja</div>
+                      </> : '—'}
+                    </td>}
                     {money && <td className="px-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, ws.settings.currency)}</td>}
                     <td className="px-4 text-right no-print"><Button size="sm" variant="ghost" className="h-7 text-primary" aria-label="Otvori obračunski list" title="Obračunski list" onClick={() => setCalc(r)} data-testid={`button-report-calc-${r.employeeId}`}><FileText className="h-3.5 w-3.5" /></Button></td>
                   </tr>
