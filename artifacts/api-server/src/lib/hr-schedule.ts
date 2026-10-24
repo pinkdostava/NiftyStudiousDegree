@@ -3,6 +3,7 @@ import { SaveScheduleBody } from "@workspace/api-zod";
 import { type Client, type Data, HrError, records, entries, seal, dateValid, audit, daysBetween } from "./hr-store";
 import { time } from "./hr-validation";
 import { duration, interval, overlap } from "./hr-hours";
+import { employeeHasSlavaOn } from "./hr-slava";
 
 function belgradeDate() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -21,6 +22,12 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
   if (values.date < e.hiredAt || (e.leftAt && values.date > e.leftAt)) throw new HrError(409, "Datum je van perioda zaposlenja.");
   if (e.status === "inactive" && !e.leftAt && values.date >= belgradeDate()) {
     throw new HrError(409, "Neaktivan zaposleni bez datuma odlaska može se rasporediti samo za raniji datum.");
+  }
+  if (employeeHasSlavaOn(e, values.date) && shift.category !== "slava") {
+    throw new HrError(409, "Ovaj datum je automatski rezervisan za plaćenu slavu. Izmenite datum u profilu zaposlenog ako je potrebno.");
+  }
+  if (e.slavaMonthDay && shift.category === "slava" && !employeeHasSlavaOn(e, values.date)) {
+    throw new HrError(409, "Za ovog zaposlenog se slava automatski raspoređuje prema datumu u profilu.");
   }
 
   const schedule = await entries(c);

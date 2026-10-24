@@ -30,4 +30,6 @@ export type HourRowPayBreakdown = {
   /** @nullable */
   salaryEffectiveMonth?: string | null;
   salarySource?: string;
+  slavaDays: number;
+  slavaPaidHours: number;
 } | null;

@@ -14,4 +14,5 @@ export const ShiftTypeCategory = {
   vacation: 'vacation',
   sick: 'sick',
   other: 'other',
+  slava: 'slava',
 } as const;

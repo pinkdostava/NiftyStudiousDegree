@@ -25,6 +25,8 @@ export interface HourRow {
   vacationDays: number;
   sickDays: number;
   otherDays: number;
+  slavaDays: number;
+  slavaPaidHours: number;
   /** @nullable */
   leaveRemaining: number | null;
   /** @nullable */

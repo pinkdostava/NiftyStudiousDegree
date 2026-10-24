@@ -7,6 +7,7 @@ import { owner } from "../middlewares/hr-auth";
 import { atomic, audit, entries, records, settings, putRecord, monthValid, HrError, unseal, type Data } from "../lib/hr-store";
 import { analytics, hours } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
+import { withSlavaSchedule } from "../lib/hr-slava";
 
 const router: IRouter = Router();
 router.post("/demo", async (req, res) => {
@@ -63,8 +64,11 @@ router.get("/export", async (req, res) => {
   const { format = "csv", month = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit" }).format(new Date()) } = ExportHrQueryParams.parse(req.query);
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
   if (format === "json") owner(req);
-  const all = await records(), schedule = await entries(), rules = await settings();
-  const report = analytics(month, all, schedule, rules, req.hr.role);
+  const all = await records(), storedSchedule = await entries(), rules = await settings();
+  const [year, monthNumber] = month.split("-").map(Number);
+  const endDate = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+  const schedule = withSlavaSchedule(all, storedSchedule, `${month}-01`, endDate, req.hr.role);
+  const report = analytics(month, all, storedSchedule, rules, req.hr.role);
   const filename = `restoran-hr-${month}.${format}`;
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.setHeader("Cache-Control", "no-store, private");
@@ -77,7 +81,9 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
+  if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave");
+  headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
     "Model zarade", `Osnovica (${rules.currency})`, `Korekcija sati prema fondu (${rules.currency})`, `Satnica (${rules.currency})`,
     `Noćni dodatak (${rules.currency})`, `Dodatak za prekovremene (${rules.currency})`,
@@ -88,7 +94,9 @@ router.get("/export", async (req, res) => {
   );
   const values = report.rows.map(r => {
     const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.plannedExtraHours, r.reducedWorkHours, r.actualHours, r.nightHours, r.overtimeHours,
-      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays, r.leaveRemaining ?? "Nije podešeno"];
+      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays];
+    if (req.hr.role === "owner") row.push(r.slavaDays, r.slavaPaidHours);
+    row.push(r.leaveRemaining ?? "Nije podešeno");
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
       row.push(pay?.payMode ?? "", pay?.basePay ?? "", pay?.hoursAdjustment ?? 0, pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
@@ -115,7 +123,8 @@ router.get("/export", async (req, res) => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
     const calculated = shift?.category === "work" ? hours(s, shift, rules) : null;
-    detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", shift?.code ?? "", s.plannedStart, s.plannedEnd,
+    const displayCode = req.hr.role !== "owner" && shift?.category === "slava" ? "PO" : shift?.code ?? "";
+    detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", displayCode, s.plannedStart, s.plannedEnd,
       s.extraPlannedMinutes ?? 0, s.reducedWorkMinutes ?? 0, calculated?.countedReductionMinutes ?? 0,
       s.actualStart ?? "", s.actualEnd ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",

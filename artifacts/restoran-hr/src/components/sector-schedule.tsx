@@ -10,6 +10,7 @@ const categoryOrder: Record<ShiftType['category'], number> = {
   sick: 2,
   vacation: 3,
   other: 4,
+  slava: 5,
 };
 
 export function orderShiftTypes(types: ShiftType[]): ShiftType[] {
@@ -33,12 +34,13 @@ type Props = {
   today: string;
   workDays: number[];
   editable: boolean;
+  canAssignSlava: boolean;
   onEdit: (entry: ScheduleEntry, employee: Employee) => void;
   onAdd: (day: string, departmentId: string, shiftTypeId: string, entriesForDay: ScheduleEntry[]) => void;
 };
 
 export function SectorSchedule({
-  days, departments, employees, shiftTypes, entries, departmentId, query, today, workDays, editable, onEdit, onAdd,
+  days, departments, employees, shiftTypes, entries, departmentId, query, today, workDays, editable, canAssignSlava, onEdit, onAdd,
 }: Props) {
   const visibleDepartments = departments.filter((d) => departmentId === 'all' || d.id === departmentId);
   const orderedTypes = orderShiftTypes(shiftTypes);
@@ -120,7 +122,7 @@ export function SectorSchedule({
                             {entry.plannedStart && <span className="block text-[9px] font-normal opacity-80 tnum">{entry.plannedStart}–{entry.plannedEnd}{entry.extraPlannedMinutes ? ` · +${entry.extraPlannedMinutes / 60} h` : ''}</span>}
                           </button>
                         ))}
-                        {editable && (
+                        {editable && (shift.id !== 'shift-slava' || canAssignSlava) && (
                           <button type="button" onClick={create} aria-label={`Dodaj zaposlenog: ${department.name}, ${shift.name}, ${day}`} title="Dodeli zaposlenog"
                             className="flex min-h-6 items-center justify-center rounded-md border border-dashed border-muted-foreground/25 text-muted-foreground/60 hover:border-primary/50 hover:bg-primary/5 hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary">
                             <Plus className="h-3.5 w-3.5" /><span className="ml-1 text-[10px]">Dodaj</span>

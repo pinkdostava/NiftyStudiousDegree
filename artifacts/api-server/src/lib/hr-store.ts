@@ -70,6 +70,7 @@ export const defaultShifts = [
   { id: "shift-vacation", name: "Godišnji odmor", code: "GO", color: "#10b981", category: "vacation", start: "00:00", end: "00:00" },
   { id: "shift-sick", name: "Bolovanje", code: "B", color: "#ef4444", category: "sick", start: "00:00", end: "00:00" },
   { id: "shift-other", name: "Drugo odsustvo", code: "O", color: "#ec4899", category: "other", start: "00:00", end: "00:00" },
+  { id: "shift-slava", name: "Slava · plaćeno odsustvo", code: "SL", color: "#0f766e", category: "slava", start: "00:00", end: "00:00" },
 ];
 export async function initializeHr() {
   await atomic(async c => {
@@ -77,6 +78,10 @@ export async function initializeHr() {
     if (!existing.rowCount) {
       await c.query("INSERT INTO hr_settings(id,data) VALUES('main',$1)", [defaultSettings]);
       for (const s of defaultShifts) await putRecord(c, "shiftTypes", s);
+    }
+    const slavaShift = await c.query("SELECT id FROM hr_records WHERE id='shift-slava' AND kind='shiftTypes'");
+    if (!slavaShift.rowCount) {
+      await putRecord(c, "shiftTypes", defaultShifts.find(s => s.id === "shift-slava")!);
     }
     const overtimeMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-daily-overtime-85'");
     if (!overtimeMigration.rowCount) {

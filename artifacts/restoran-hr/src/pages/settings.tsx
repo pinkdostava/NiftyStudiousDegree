@@ -126,7 +126,7 @@ export default function SettingsPage() {
                 <span className="flex-1 font-medium">{s.name}</span>
                 <span className="text-xs text-muted-foreground w-24">{categoryLabel[s.category]}</span>
                 <span className="tnum text-xs w-28 text-right">{s.category === 'work' ? `${s.start}–${s.end}` : '—'}</span>
-                {editable && <>
+                {editable && s.id !== 'shift-slava' && <>
                   <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setSEdit(s); setSOpen(true); }} data-testid={`button-edit-shift-type-${s.id}`}><Pencil className="h-3 w-3" /></Button>
                   <ConfirmButton title={`Obrisati ${s.name}?`} description="Tip smene koji se koristi u rasporedu ne može se obrisati." onConfirm={() => deleteRecord.mutate({ kind: 'shiftTypes', id: s.id })}
                     trigger={(o) => <Button size="icon" variant="ghost" className="h-7 w-7 hover:text-destructive" onClick={o} data-testid={`button-delete-shift-type-${s.id}`}><Trash2 className="h-3 w-3" /></Button>} />

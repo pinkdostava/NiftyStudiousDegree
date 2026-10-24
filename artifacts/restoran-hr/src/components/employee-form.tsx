@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { can, convertPayAmount, currentMonth, errorMessage, type PayMode } from '@/lib/hr';
 
 type FormState = {
-  firstName: string; lastName: string; nickname: string; phone: string; email: string; bankAccount: string;
+  firstName: string; lastName: string; nickname: string; phone: string; email: string; address: string; slavaName: string; slavaMonthDay: string; bankAccount: string;
   departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
   monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
   salary: string; hourlyRate: string; salaryEffectiveMonth: string; transportAmount: string; transportEffectiveMonth: string;
@@ -22,6 +22,7 @@ type FormState = {
 function toForm(e?: Employee | null): FormState {
   return {
     firstName: e?.firstName ?? '', lastName: e?.lastName ?? '', nickname: e?.nickname ?? '', phone: e?.phone ?? '', email: e?.email ?? '',
+    address: e?.address ?? '', slavaName: e?.slavaName ?? '', slavaMonthDay: e?.slavaMonthDay ?? '',
     bankAccount: e?.bankAccount ?? '',
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
@@ -41,6 +42,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
   const [payBaseline, setPayBaseline] = useState<{ payMode: FormState['payMode']; amount: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const money = can.money(ws.role);
+  const owner = ws.role === 'owner';
 
   useEffect(() => {
     if (!open) return;
@@ -98,6 +100,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     if (!f.firstName.trim() || !f.lastName.trim()) return setErr('Ime i prezime su obavezni.');
     if (!f.departmentId) return setErr('Izaberite sektor.');
     if (!f.nickname.trim()) return setErr('Nadimak je obavezan (koristi se za uparivanje sa tabelama).');
+    if (owner && Boolean(f.slavaName.trim()) !== Boolean(f.slavaMonthDay)) return setErr('Unesite i naziv slave i njen datum.');
     if (f.monthlyHours.trim() === '') return setErr('Unesite ugovoreni mesečni fond sati.');
     if (employee && money && (f.salary.trim() === '' || !Number.isFinite(Number(f.salary)) || Number(f.salary) < 0)) {
       return setErr('Unesite važeću platu ili satnicu.');
@@ -114,6 +117,11 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       annualLeaveDays: f.annualLeaveDays.trim() === '' ? null : Number(f.annualLeaveDays),
       leaveYear: Number(f.leaveYear) || new Date().getFullYear(), note: f.note,
     };
+    if (owner) {
+      data.address = f.address.trim();
+      data.slavaName = f.slavaName.trim();
+      data.slavaMonthDay = f.slavaMonthDay;
+    }
     let salaryChange: Record<string, unknown> | undefined;
     let transportChange: Record<string, unknown> | undefined;
     if (money) {
@@ -177,6 +185,18 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
             <Field label="Telefon"><Input value={f.phone} onChange={(e) => set('phone', e.target.value)} data-testid="input-phone" /></Field>
             <Field label="E-pošta" className="sm:col-span-2"><Input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} data-testid="input-email" /></Field>
           </div>
+          {owner && <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-3">
+            <Field label="Adresa zaposlenog" className="sm:col-span-3">
+              <Input value={f.address} maxLength={500} autoComplete="street-address" onChange={(e) => set('address', e.target.value)} data-testid="input-employee-address" />
+            </Field>
+            <Field label="Krsna slava">
+              <Input value={f.slavaName} maxLength={160} onChange={(e) => set('slavaName', e.target.value)} data-testid="input-employee-slava-name" />
+            </Field>
+            <Field label="Datum slave" hint="Ponavlja se svake godine; godina se ne čuva.">
+              <Input type="date" value={f.slavaMonthDay ? `2000-${f.slavaMonthDay}` : ''} onChange={(e) => set('slavaMonthDay', e.target.value ? e.target.value.slice(5) : '')} data-testid="input-employee-slava-date" />
+            </Field>
+            <p className="self-end pb-2 text-[11px] text-muted-foreground sm:col-span-1">Adresa i podaci o slavi vidljivi su samo vlasniku. Slava se u rasporedu prikazuje kao plaćeno odsustvo.</p>
+          </div>}
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Sektor *">
               <Select value={f.departmentId} onValueChange={(v) => { set('departmentId', v); set('positionId', ''); }}>

@@ -20,7 +20,7 @@ export const can = {
 export const roleLabel: Record<MemberRole, string> = { owner: 'Vlasnik', manager: 'Menadžer', viewer: 'Pregled' };
 export const leaveTypeLabel: Record<LeaveType, string> = { vacation: 'Godišnji odmor', sick: 'Bolovanje', other: 'Ostalo' };
 export const leaveStatusLabel: Record<LeaveStatus, string> = { pending: 'Na čekanju', approved: 'Odobreno', rejected: 'Odbijeno' };
-export const categoryLabel: Record<ShiftTypeCategory, string> = { work: 'Rad', off: 'Slobodan dan', vacation: 'Godišnji', sick: 'Bolovanje', other: 'Ostalo' };
+export const categoryLabel: Record<ShiftTypeCategory, string> = { work: 'Rad', off: 'Slobodan dan', vacation: 'Godišnji', sick: 'Bolovanje', other: 'Ostalo', slava: 'Plaćena slava' };
 export const weekdayShort = ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub'];
 export const monthNames = ['Januar', 'Februar', 'Mart', 'April', 'Maj', 'Jun', 'Jul', 'Avgust', 'Septembar', 'Oktobar', 'Novembar', 'Decembar'];
 

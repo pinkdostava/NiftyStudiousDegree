@@ -6,6 +6,7 @@ import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, monthValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
 import { analytics } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
+import { SLAVA_SHIFT_ID, withSlavaSchedule } from "../lib/hr-slava";
 import recordRoutes from "./hr-records";
 import utilityRoutes from "./hr-utilities";
 import dossierRoutes from "./hr-dossier";
@@ -20,11 +21,18 @@ router.use(sheetsRoutes);
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
+  const all = await records();
   const data = await entries();
-  res.json(GetScheduleResponse.parse(data.filter(s => s.date.startsWith(month))));
+  const [year, monthNumber] = month.split("-").map(Number);
+  const endDate = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+  const schedule = withSlavaSchedule(all, data, `${month}-01`, endDate, req.hr.role);
+  res.json(GetScheduleResponse.parse(schedule.filter(s => s.date.startsWith(month))));
 });
 router.post("/schedule", async (req, res) => {
   const input = SaveScheduleBody.parse(req.body);
+  if (input.shiftTypeId === SLAVA_SHIFT_ID && req.hr.role !== "owner") {
+    throw new HrError(403, "Samo vlasnik može da dodeljuje ili menja plaćeno odsustvo za slavu.");
+  }
   const result = await atomic(c => saveCell(c, input, req.hr.userId));
   res.json(SaveScheduleResponse.parse(result));
 });
@@ -68,7 +76,7 @@ router.post("/schedule/copy", async (req, res) => {
       for (const cell of batch.cells) {
         if (cell.sourceLeaveId) { issues.push(`${batch.date}: odobreno odsustvo se ne kopira.`); continue; }
         const shift = all.find(r => r.kind === "shiftTypes" && r.id === cell.shiftTypeId);
-        if (shift?.category === "vacation" || shift?.category === "sick" || shift?.category === "other") {
+        if (shift?.category === "vacation" || shift?.category === "sick" || shift?.category === "other" || shift?.category === "slava") {
           issues.push(`${batch.date}: odsustva se ne kopiraju.`); continue;
         }
         await c.query("SAVEPOINT copy_cell");

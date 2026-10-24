@@ -5,6 +5,7 @@ import { atomic, records, entries, settings, putRecord, audit, unseal, HrError, 
 import { validateRecord, ruleSchema } from "../lib/hr-validation";
 import { analytics } from "../lib/hr-hours";
 import { applyLeave } from "../lib/hr-schedule";
+import { belgradeToday, employeeHasSlavaOn } from "../lib/hr-slava";
 import { privateObjectMatches } from "../lib/hr-object-storage";
 import { owner } from "../middlewares/hr-auth";
 
@@ -13,6 +14,7 @@ function workspaceDefaults(record: Data): Data {
   const base: Data = { id: record.id, kind: record.kind, version: record.version };
   if (record.kind === "employees") Object.assign(base, {
     phone: "", email: "", bankAccount: "", positionId: "", leftAt: "", weeklyHours: 0,
+    address: "", slavaName: "", slavaMonthDay: "",
     payMode: Number(record.salary ?? 0) > 0 ? "fixed_monthly" : "hourly",
     contractType: "other", salary: 0, hourlyRate: 0, annualLeaveDays: null,
     note: "", demo: false,
@@ -27,6 +29,9 @@ function workspaceDefaults(record: Data): Data {
   if (record.kind === "employees") {
     normalized.phone = record.phone ?? "";
     normalized.email = record.email ?? "";
+    normalized.address = typeof record.address === "string" ? record.address : "";
+    normalized.slavaName = typeof record.slavaName === "string" ? record.slavaName : "";
+    normalized.slavaMonthDay = typeof record.slavaMonthDay === "string" ? record.slavaMonthDay : "";
     normalized.bankAccount = typeof record.bankAccount === "string" ? record.bankAccount : "";
     normalized.leftAt = record.leftAt ?? "";
     normalized.hiredAt = record.hiredAt ?? "";
@@ -46,8 +51,14 @@ export function redact(all: Data[], role: string): Data[] {
     delete out.objectPath;
     if (role !== "owner") {
       delete out.salary; delete out.hourlyRate; delete out.bankAccount;
+      delete out.address; delete out.slavaName; delete out.slavaMonthDay;
       delete out.agreedAmount;
       if (r.kind === "positions") out.hourlyRate = 0;
+      if (r.kind === "shiftTypes" && r.category === "slava") {
+        out.name = "Plaćeno odsustvo";
+        out.code = "PO";
+        out.category = "other";
+      }
     }
     return out;
   }).filter(r => role === "owner" || !["members", "adjustments", "payrollPayments", "contracts", "salaryChanges", "transportChanges", "payrollRuns"].includes(r.kind))
@@ -66,7 +77,7 @@ router.get("/workspace", async (req, res) => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};
       const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
-        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
+        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "address", "slavaName", "slavaMonthDay", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
         JSON.stringify(before[k]) !== JSON.stringify(after[k]));
       return { id: r.id, actor: r.actor, entity: r.entity, entityId: r.entity_id, action: r.action,
         createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
@@ -116,19 +127,37 @@ router.post("/records/:kind", async (req, res) => {
       if (input.leftAt && input.leftAt < input.hiredAt) throw new HrError(400, "Datum odlaska ne može biti pre datuma zaposlenja.");
       if (req.hr.role !== "owner") {
         if (["salary", "hourlyRate", "payMode", "weeklyHours", "contractType", "bankAccount"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Ugovorne, platne i bankovne podatke menja samo vlasnik.");
+        if (["address", "slavaName", "slavaMonthDay"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Adresu i podatke o slavi može da menja samo vlasnik.");
         input.salary = old?.salary ?? 0; input.hourlyRate = old?.hourlyRate ?? 0;
         input.payMode = old?.payMode ?? (input.salary > 0 ? "fixed_monthly" : "hourly");
         input.weeklyHours = old?.weeklyHours ?? 0;
         input.contractType = old?.contractType;
         input.bankAccount = old?.bankAccount ?? "";
+        input.address = old?.address ?? "";
+        input.slavaName = old?.slavaName ?? "";
+        input.slavaMonthDay = old?.slavaMonthDay ?? "";
       } else {
         input.salary ??= old?.salary ?? 0; input.hourlyRate ??= old?.hourlyRate ?? 0;
         input.payMode ??= old?.payMode ?? (input.salary > 0 ? "fixed_monthly" : "hourly");
         input.weeklyHours ??= old?.weeklyHours ?? 0;
         input.contractType ??= old?.contractType;
         if (!Object.hasOwn(req.body, "bankAccount")) input.bankAccount = old?.bankAccount ?? "";
+        for (const field of ["address", "slavaName", "slavaMonthDay"]) {
+          if (!Object.hasOwn(req.body, field)) input[field] = old?.[field] ?? "";
+        }
       }
       input.demo ??= false;
+      if (req.hr.role === "owner" && input.slavaMonthDay) {
+        const schedule = await entries(c);
+        const conflictingDates = [...new Set(schedule
+          .filter(s => s.employeeId === input.id && s.date >= belgradeToday() &&
+            employeeHasSlavaOn(input, s.date) &&
+            all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category !== "slava")
+          .map(s => s.date))].sort();
+        if (conflictingDates.length) {
+          throw new HrError(409, `Za buduće datume slave već postoje unosi rasporeda (${conflictingDates.join(", ")}). Uklonite ili promenite te unose pre čuvanja.`);
+        }
+      }
       if (old && (input.hiredAt !== old.hiredAt || input.leftAt !== old.leftAt)) {
         const schedule = await entries(c);
         if (schedule.some(s => s.employeeId === input.id && (s.date < input.hiredAt || input.leftAt && s.date > input.leftAt))) throw new HrError(409, "Postoje smene van novog perioda zaposlenja; prvo ispravite raspored.");
@@ -166,6 +195,7 @@ router.post("/records/:kind", async (req, res) => {
       if (old && old.departmentId !== input.departmentId && all.some(r => r.kind === "employees" && r.positionId === old.id)) throw new HrError(409, "Pozicija je dodeljena zaposlenima; ne može se prebaciti u drugi sektor.");
     }
     if (kind === "shiftTypes") {
+      if (input.id === "shift-slava" && input.category !== "slava") throw new HrError(400, "Sistemski tip slave ne može da menja kategoriju.");
       if (all.some(r => r.kind === kind && r.id !== input.id && r.code.toUpperCase() === input.code.toUpperCase())) throw new HrError(409, "Šifra smene već postoji.");
       if (input.category === "work" && input.start === input.end) throw new HrError(400, "Početak i kraj smene moraju biti različiti.");
       if (old && old.category !== input.category && (await entries(c)).some(s => s.shiftTypeId === old.id)) throw new HrError(409, "Kategorija korišćene smene se ne menja; napravite novu šifru.");
@@ -253,6 +283,7 @@ router.delete("/records/:kind/:id", async (req, res) => {
     const all = await records(c), schedule = await entries(c);
     const old = all.find(r => r.kind === kind && r.id === id);
     if (!old) throw new HrError(404, "Podatak nije pronađen.");
+    if (kind === "shiftTypes" && id === "shift-slava") throw new HrError(409, "Sistemski tip plaćene slave ne može da se obriše.");
       if (kind === "documents" || kind === "contracts") throw new HrError(409, "Dokumente i ugovore arhivirajte izmenom statusa; istorija se ne briše.");
     if (id === "bootstrap-owner") throw new HrError(409, "Glavni vlasnik se ne može obrisati.");
     const referenced = all.some(r => r.id !== id && (r.departmentId === id || r.positionId === id || r.employeeId === id)) ||

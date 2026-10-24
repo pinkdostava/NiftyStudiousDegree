@@ -9,6 +9,14 @@ const base = { id: z.string().optional(), version: z.number().int().positive().o
 export const recordSchemas: Record<string, z.ZodTypeAny> = {
   employees: z.object({ ...base, firstName: name, lastName: name, nickname: name,
     phone: z.string().max(80).default(""), email: z.string().max(250).refine(s => !s || z.string().email().safeParse(s).success, "Neispravan email").default(""),
+    address: z.string().trim().max(500).default(""),
+    slavaName: z.string().trim().max(160).default(""),
+    slavaMonthDay: z.string().max(5).default("").refine(value => {
+      if (!value) return true;
+      if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(value)) return false;
+      const date = new Date(`2000-${value}T12:00:00Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(5, 10) === value;
+    }, "Unesite ispravan datum slave.").default(""),
     bankAccount: z.string().trim().max(64).default(""),
     departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
@@ -19,11 +27,15 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     annualLeaveDays: z.coerce.number().min(0).max(366).nullable().default(null),
     leaveYear: z.coerce.number().int().min(2000).max(2200).default(new Date().getFullYear()),
     note: z.string().max(20000).default(""),
+  }).superRefine((employee, ctx) => {
+    if (Boolean(employee.slavaName) !== Boolean(employee.slavaMonthDay)) {
+      ctx.addIssue({ code: "custom", message: "Unesite i naziv slave i njen datum.", path: ["slavaMonthDay"] });
+    }
   }),
   departments: z.object({ ...base, name, color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6") }),
   positions: z.object({ ...base, name, departmentId: name, hourlyRate: money.default(0) }),
   shiftTypes: z.object({ ...base, name, code: z.string().trim().min(1).max(12), color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    category: z.enum(["work", "off", "vacation", "sick", "other"]), start: time, end: time }),
+    category: z.enum(["work", "off", "vacation", "sick", "other", "slava"]), start: time, end: time }),
   leaves: z.object({ ...base, employeeId: name, type: z.enum(["vacation", "sick", "other"]), startDate: day, endDate: day,
     status: z.enum(["pending", "approved", "rejected"]), note: z.string().max(20000).default("") }),
   adjustments: z.object({ ...base, employeeId: name, month, label: name,

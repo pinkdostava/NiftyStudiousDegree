@@ -78,6 +78,11 @@ export default function EmployeeProfile() {
             {e.note && <p className="mt-3 rounded-lg border px-2.5 py-2 text-xs text-muted-foreground">{e.note}</p>}
           </Panel>
 
+          {money && (e.address || e.slavaName || e.slavaMonthDay) && <Panel title="Lični podaci · samo vlasnik">
+            {e.address && <div className="text-sm"><div className="text-xs text-muted-foreground">Adresa</div><div>{e.address}</div></div>}
+            {e.slavaName && e.slavaMonthDay && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Krsna slava</div><div>{e.slavaName} · {e.slavaMonthDay.slice(3, 5)}.{e.slavaMonthDay.slice(0, 2)}. svake godine</div></div>}
+          </Panel>}
+
           <Panel title="Odsustva" bodyClass="p-0">
             {leaves.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Nema evidentiranih odsustava.</p> : (
               <ul className="divide-y">{leaves.map((l) => (
@@ -106,7 +111,7 @@ export default function EmployeeProfile() {
                 <Stat label="Obračunato" value={`${fmtNum(row?.actualHours ?? 0)} h`} hint={`plan ${fmtNum(row?.plannedHours ?? 0)} h`} />
                 <Stat label="Noćni rad · interno" value={`${fmtNum(row?.nightHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />referentno {fmtNum(row?.legalNightHours ?? 0)} h ({ws.settings.legalNightStart}–{ws.settings.legalNightEnd})</span>} />
                 <Stat label="Prekovremeno" value={`${fmtNum(row?.overtimeHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />{ws.settings.overtimeMode === 'daily' ? 'dnevno' : 'mesečno'}</span>} />
-                <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0)} d`} />
+                <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0) + (money ? (row?.slavaDays ?? 0) : 0)} d${money && row?.slavaDays ? ` · slava ${row.slavaDays} d, plaćeno ${fmtNum(row.slavaPaidHours)} h` : ''}`} />
               </div>
               <Panel title="Računica po danima">
                 {row ? <CalcTable row={row} currency={ws.settings.currency} showMoney={money} /> : <p className="text-xs text-muted-foreground">Nema podataka za ovaj mesec.</p>}
