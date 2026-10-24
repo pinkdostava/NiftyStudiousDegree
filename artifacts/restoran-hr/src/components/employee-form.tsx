@@ -24,7 +24,7 @@ function toForm(e?: Employee | null): FormState {
     bankAccount: e?.bankAccount ?? '',
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
-    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '', weeklyHours: String(e?.weeklyHours ?? 0),
+    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '221', weeklyHours: String(e?.weeklyHours ?? 0),
     payMode: e?.payMode ?? (e ? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly') : 'fixed_monthly'), contractType: e?.contractType ?? 'other',
     salary: e?.salary != null ? String(e.salary) : e ? '' : '65000', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
     salaryEffectiveMonth: currentMonth(),
@@ -160,7 +160,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
             </Field>
             <Field label="Datum zaposlenja"><Input type="date" value={f.hiredAt} onChange={(e) => set('hiredAt', e.target.value)} data-testid="input-hired-at" /></Field>
             <Field label="Datum odlaska"><Input type="date" value={f.leftAt} onChange={(e) => set('leftAt', e.target.value)} data-testid="input-left-at" /></Field>
-            <Field label="Mesečni fond sati"><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
+            <Field label="Mesečni fond sati" hint="Podrazumevano 221 h."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>

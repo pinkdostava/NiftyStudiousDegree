@@ -40,7 +40,7 @@ router.post("/demo", async (req, res) => {
       for (let i = 0; i < demoNames.length; i++) {
         const employee = await putRecord(c, "employees", { firstName: demoNames[i][0], lastName: `${demoNames[i][1]} (DEMO)`, nickname: `DEMO-${i + 1}`,
           departmentId: depts[i % 3].id, positionId: positions[i % 3].id, hiredAt: `${year}-01-01`, leftAt: "", phone: "", email: "",
-          status: "active", monthlyHours: 176, salary: 0, hourlyRate: 400, annualLeaveDays: 20, leaveYear: year,
+          status: "active", monthlyHours: 221, salary: 0, hourlyRate: 400, annualLeaveDays: 20, leaveYear: year,
           note: "Isključivo demonstracioni profil — nije stvarni zaposleni.", demo: true });
         for (let d = 1; d <= Math.min(14, new Date(year, Number(month.slice(5)), 0).getDate()); d++) {
           const off = d % 7 === 0;

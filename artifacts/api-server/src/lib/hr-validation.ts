@@ -12,7 +12,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     bankAccount: z.string().trim().max(64).default(""),
     departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
-    monthlyHours: z.coerce.number().min(0).max(744), salary: money.optional(), hourlyRate: money.optional(),
+     monthlyHours: z.coerce.number().min(0).max(744).default(221), salary: money.optional(), hourlyRate: money.optional(),
     weeklyHours: z.coerce.number().min(0).max(168).default(0),
     payMode: z.enum(["fixed_monthly", "hourly"]).optional(),
     contractType: z.enum(["indefinite", "fixed_term", "temporary", "student", "other"]).optional(),
