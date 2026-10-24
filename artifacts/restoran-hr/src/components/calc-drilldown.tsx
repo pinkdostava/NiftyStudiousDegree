@@ -110,10 +110,11 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Kazna</td><td>{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</td></tr>
             <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
             <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
+            <tr><td>Prevoz (odvojeno, dodat uz gotovinu)</td><td>{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
             {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
             <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
-            <tr><td>Preostalo za gotovinsku isplatu</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
-            <tr className="payslip-total"><td>Procena ukupno</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
+            <tr><td>Gotovinska isplata (zarada + prevoz)</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
+            <tr className="payslip-total"><td>Procena zarade (bez prevoza)</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
           </tbody></table>
           <p>U procenu nisu uključeni porezi i doprinosi. Proverite ugovor, pravila i korekcije pre bilo kakvog zvaničnog obračuna.</p>
         </div>
@@ -157,9 +158,10 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
                   <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
+                  <div>Prevoz (posebno, dodat uz gotovinu) <b className="block tnum">{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
                   <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
-                  <div>Preostalo za gotovinsku isplatu <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>
-                  <div>Procena ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
+                  <div>Gotovinska isplata (zarada + prevoz) <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>
+                  <div>Procena zarade (bez prevoza) <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
                 </div>
                 {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
               </div>}

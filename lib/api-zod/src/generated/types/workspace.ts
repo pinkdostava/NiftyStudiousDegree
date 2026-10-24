@@ -20,6 +20,7 @@ import type { SalaryChange } from './salaryChange';
 import type { Settings } from './settings';
 import type { SheetSyncConfig } from './sheetSyncConfig';
 import type { ShiftType } from './shiftType';
+import type { TransportChange } from './transportChange';
 import type { WorkspaceRole } from './workspaceRole';
 
 export interface Workspace {
@@ -38,6 +39,7 @@ export interface Workspace {
   alertAcknowledgements: AlertAcknowledgement[];
   sheetSyncConfigs: SheetSyncConfig[];
   salaryChanges: SalaryChange[];
+  transportChanges: TransportChange[];
   payrollRuns: PayrollRun[];
   audit: AuditEntry[];
 }

@@ -50,6 +50,8 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   }).refine(r => !r.endDate || r.endDate >= r.startDate, { message: "Datum završetka ne može biti pre početka.", path: ["endDate"] }),
   salaryChanges: z.object({ ...base, employeeId: name, effectiveMonth: month,
     payMode: z.enum(["fixed_monthly", "hourly"]), amount: money, note: z.string().max(20000).default("") }),
+  transportChanges: z.object({ ...base, employeeId: name, effectiveMonth: month,
+    amount: money, note: z.string().max(20000).default("") }),
   documents: z.object({ ...base, employeeId: name, name: z.string().trim().min(1).max(240),
     category: z.enum(["contract", "amendment", "identity", "registration", "sanitary", "certificate", "vacation_decision", "medical", "training", "other"]),
     mimeType: z.string().min(1).max(120), sizeBytes: z.coerce.number().int().min(1).max(26214400),

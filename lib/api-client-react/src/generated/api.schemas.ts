@@ -437,6 +437,17 @@ export interface SalaryChange {
   version: number;
 }
 
+export interface TransportChange {
+  id: string;
+  employeeId: string;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  effectiveMonth: string;
+  /** @minimum 0 */
+  amount: number;
+  note: string;
+  version: number;
+}
+
 /**
  * @nullable
  */
@@ -452,6 +463,9 @@ export type HourRowPayBreakdown = {
   fine: number;
   shortage: number;
   bankPayment: number;
+  transportAllowance?: number;
+  /** @nullable */
+  transportEffectiveMonth?: string | null;
   cashPayment: number;
   total: number;
   /** @nullable */
@@ -516,6 +530,7 @@ export interface Workspace {
   alertAcknowledgements: AlertAcknowledgement[];
   sheetSyncConfigs: SheetSyncConfig[];
   salaryChanges: SalaryChange[];
+  transportChanges: TransportChange[];
   payrollRuns: PayrollRun[];
   audit: AuditEntry[];
 }

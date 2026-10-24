@@ -115,6 +115,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
     const salaryChange = all.filter(r => r.kind === "salaryChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
       .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
+    const transportChange = all.filter(r => r.kind === "transportChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
+      .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
+    const transportAllowance = Math.max(0, Number(transportChange?.amount ?? 0));
     const actualWorkDates = new Set<string>();
     for (const s of employeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
@@ -197,15 +200,18 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const fine = employeeAdjustments.filter(r => r.adjustmentType === "fine").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const shortage = employeeAdjustments.filter(r => r.adjustmentType === "shortage").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const bankPayment = Number(all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month)?.accountAmount ?? 0);
-    const cashPayment = round((base + hoursAdjustment + nightExtra + overtimeExtra + adjustments) - bankPayment);
+    const salaryTotal = round(base + hoursAdjustment + nightExtra + overtimeExtra + adjustments);
+    const cashPayment = round(salaryTotal - bankPayment + transportAllowance);
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
-      ? round(base + hoursAdjustment + nightExtra + overtimeExtra + adjustments) : null;
+      ? salaryTotal : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
       payMode: fixedMonthly ? "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana" : "direktno uneta satnica",
       basePay: round(base), hoursAdjustment: round(hoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
       bonus: round(bonus), fine: round(fine), shortage: round(shortage),
-      bankPayment: round(bankPayment), cashPayment, total: row.estimatedPay,
+      bankPayment: round(bankPayment), transportAllowance: round(transportAllowance),
+      transportEffectiveMonth: transportChange?.effectiveMonth ?? null,
+      cashPayment, total: row.estimatedPay,
       salaryEffectiveMonth: salaryChange?.effectiveMonth ?? null,
       salarySource: salaryChange ? "istorija promena plate" : contract ? "ugovor" : "profil zaposlenog",
     };
@@ -226,7 +232,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
-        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Isplata preko računa ${round(bankPayment)}; preostalo za gotovinsku isplatu ${cashPayment}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Prevoz ${round(transportAllowance)} ${rules.currency} je odvojen od zarade i dodat uz gotovinsku isplatu. Preko računa ${round(bankPayment)}; gotovina ${cashPayment} (${row.estimatedPay} − ${round(bankPayment)} + ${round(transportAllowance)}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
