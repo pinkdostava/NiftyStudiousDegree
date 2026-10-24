@@ -4,9 +4,11 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { SalaryChangeInput } from './salaryChangeInput';
 
 export interface RecordInput {
   id?: string;
   version?: number;
+  salaryChange?: SalaryChangeInput;
   [key: string]: unknown;
  }

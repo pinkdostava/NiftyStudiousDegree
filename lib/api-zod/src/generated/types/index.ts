@@ -52,6 +52,8 @@ export * from './position';
 export * from './previewHrSheetsImportParams';
 export * from './recordInput';
 export * from './salaryChange';
+export * from './salaryChangeInput';
+export * from './salaryChangeInputPayMode';
 export * from './salaryChangePayMode';
 export * from './scheduleEntry';
 export * from './scheduleInput';

@@ -241,6 +241,7 @@ components:
       properties:
         id: {type: string}
         version: {type: integer}
+        salaryChange: {$ref: "#/components/schemas/SalaryChangeInput"}
     ActionResult:
       type: object
       required: [message]
@@ -593,6 +594,16 @@ components:
         amount: {type: number, minimum: 0}
         note: {type: string}
         version: {type: integer}
+    SalaryChangeInput:
+      type: object
+      required: [effectiveMonth, payMode, amount]
+      properties:
+        id: {type: string}
+        version: {type: integer}
+        effectiveMonth: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+        payMode: {type: string, enum: [fixed_monthly, hourly]}
+        amount: {type: number, minimum: 0}
+        note: {type: string}
     PayrollRunInput:
       type: object
       required: [month]

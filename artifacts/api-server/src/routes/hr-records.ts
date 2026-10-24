@@ -82,6 +82,10 @@ router.post("/records/:kind", async (req, res) => {
   const { kind } = SaveRecordParams.parse(req.params);
   SaveRecordBody.parse(req.body);
   if (["members", "adjustments", "shiftTypes", "contracts", "sheetSyncConfigs", "salaryChanges", "payrollRuns"].includes(kind)) owner(req);
+  const salaryChangeInput = kind === "employees" && req.body.salaryChange != null
+    ? validateRecord("salaryChanges", { ...req.body.salaryChange, employeeId: req.body.id })
+    : undefined;
+  if (salaryChangeInput && req.hr.role !== "owner") throw new HrError(403, "Samo vlasnik može da menja platu.");
   if (kind === "documents" && req.hr.role === "viewer") throw new HrError(403, "Dokumentima zaposlenih pristupaju samo vlasnik i menadžer.");
   if (kind === "alertAcknowledgements" && req.hr.role === "viewer") throw new HrError(403, "Samo vlasnik i menadžer mogu potvrditi upozorenje.");
   const storedDocument = kind === "documents" && req.body.id
@@ -121,6 +125,19 @@ router.post("/records/:kind", async (req, res) => {
       if (old && (input.hiredAt !== old.hiredAt || input.leftAt !== old.leftAt)) {
         const schedule = await entries(c);
         if (schedule.some(s => s.employeeId === input.id && (s.date < input.hiredAt || input.leftAt && s.date > input.leftAt))) throw new HrError(409, "Postoje smene van novog perioda zaposlenja; prvo ispravite raspored.");
+      }
+      if (salaryChangeInput) {
+        if (!input.id) throw new HrError(400, "Početnu platu unesite u profilu novog zaposlenog.");
+        const previousChange = salaryChangeInput.id
+          ? all.find(r => r.kind === "salaryChanges" && r.id === salaryChangeInput.id)
+          : undefined;
+        if (salaryChangeInput.id && (!previousChange || previousChange.employeeId !== input.id)) {
+          throw new HrError(404, "Promena plate nije pronađena za ovog zaposlenog.");
+        }
+        if (all.some(r => r.kind === "salaryChanges" && r.id !== salaryChangeInput.id &&
+          r.employeeId === input.id && r.effectiveMonth === salaryChangeInput.effectiveMonth)) {
+          throw new HrError(409, "Za ovog zaposlenog već postoji promena plate koja važi od izabranog meseca.");
+        }
       }
     }
     if (kind === "departments" && all.some(r => r.kind === kind && r.id !== input.id && r.name.toLowerCase() === input.name.toLowerCase())) throw new HrError(409, "Sektor sa ovim nazivom već postoji.");
@@ -170,6 +187,14 @@ router.post("/records/:kind", async (req, res) => {
       if (all.some(r => r.kind === "members" && r.id !== input.id && r.email === input.email)) throw new HrError(409, "Ova email adresa već ima pristup.");
     }
     const saved = await putRecord(c, kind, input);
+    if (salaryChangeInput) {
+      const salaryChange: Data = { ...salaryChangeInput, employeeId: saved.id };
+      const oldSalaryChange = salaryChange.id
+        ? all.find(r => r.kind === "salaryChanges" && r.id === salaryChange.id)
+        : undefined;
+      const savedSalaryChange = await putRecord(c, "salaryChanges", salaryChange);
+      await audit(c, req.hr.userId, oldSalaryChange ? "Izmena" : "Unos", "salaryChanges", savedSalaryChange.id, oldSalaryChange, savedSalaryChange);
+    }
     if (kind === "leaves") await applyLeave(c, saved, req.hr.userId, all, await settings(c));
     await audit(c, req.hr.userId, old ? "Izmena" : "Unos", kind, saved.id, old, saved);
     return saved;

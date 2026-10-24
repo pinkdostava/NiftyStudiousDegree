@@ -249,14 +249,40 @@ export const SaveRecordParams = zod.object({
   "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges'])
 })
 
+export const saveRecordBodySalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const saveRecordBodySalaryChangeAmountMin = 0;
+
+
+
 export const SaveRecordBody = zod.object({
   "id": zod.string().optional(),
-  "version": zod.number().int().optional()
+  "version": zod.number().int().optional(),
+  "salaryChange": zod.object({
+  "id": zod.string().optional(),
+  "version": zod.number().int().optional(),
+  "effectiveMonth": zod.string().regex(saveRecordBodySalaryChangeEffectiveMonthRegExp),
+  "payMode": zod.enum(['fixed_monthly', 'hourly']),
+  "amount": zod.number().min(saveRecordBodySalaryChangeAmountMin),
+  "note": zod.string().optional()
+}).optional()
 })
+
+export const saveRecordResponseSalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const saveRecordResponseSalaryChangeAmountMin = 0;
+
+
 
 export const SaveRecordResponse = zod.object({
   "id": zod.string().optional(),
-  "version": zod.number().int().optional()
+  "version": zod.number().int().optional(),
+  "salaryChange": zod.object({
+  "id": zod.string().optional(),
+  "version": zod.number().int().optional(),
+  "effectiveMonth": zod.string().regex(saveRecordResponseSalaryChangeEffectiveMonthRegExp),
+  "payMode": zod.enum(['fixed_monthly', 'hourly']),
+  "amount": zod.number().min(saveRecordResponseSalaryChangeAmountMin),
+  "note": zod.string().optional()
+}).optional()
 })
 
 

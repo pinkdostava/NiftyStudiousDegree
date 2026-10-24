@@ -8,9 +8,29 @@ export interface HealthStatus {
   status: string;
 }
 
+export type SalaryChangeInputPayMode = typeof SalaryChangeInputPayMode[keyof typeof SalaryChangeInputPayMode];
+
+
+export const SalaryChangeInputPayMode = {
+  fixed_monthly: 'fixed_monthly',
+  hourly: 'hourly',
+} as const;
+
+export interface SalaryChangeInput {
+  id?: string;
+  version?: number;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  effectiveMonth: string;
+  payMode: SalaryChangeInputPayMode;
+  /** @minimum 0 */
+  amount: number;
+  note?: string;
+}
+
 export interface RecordInput {
   id?: string;
   version?: number;
+  salaryChange?: SalaryChangeInput;
   [key: string]: unknown;
  }
 
