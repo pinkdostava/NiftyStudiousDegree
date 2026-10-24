@@ -31,7 +31,7 @@ export default function EmployeesPage() {
     const s = q.trim().toLowerCase();
     return ws.employees
       .filter((e) => status === 'all' || e.status === status)
-      .filter((e) => dep === 'all' || e.departmentId === dep)
+       .filter((e) => dep === 'all' || e.departmentId === dep || e.roleAssignments?.some((r) => r.departmentId === dep))
       .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname} ${e.phone ?? ''} ${e.email ?? ''}`.toLowerCase().includes(s))
       .sort((a, b) => a.lastName.localeCompare(b.lastName, 'sr'));
   }, [ws.employees, q, dep, status]);
@@ -87,10 +87,20 @@ export default function EmployeesPage() {
                       <div className="truncate text-xs text-muted-foreground">„{e.nickname}“ {e.status === 'inactive' && <span className="text-amber-700">· arhiviran</span>}</div>
                     </div>
                   </Link>
-                  <div className="hidden md:block min-w-0 text-sm"><div className="flex items-center gap-1.5 truncate"><Dot color={d?.color} />{d?.name ?? '—'}</div><div className="text-xs text-muted-foreground truncate">{posMap.get(e.positionId)?.name ?? 'Bez pozicije'}</div></div>
+                <div className="hidden md:block min-w-0 text-sm">
+                  {(e.roleAssignments?.length ? e.roleAssignments : [{ departmentId: e.departmentId, positionId: e.positionId }]).map((r, index) => {
+                    const roleDepartment = depMap.get(r.departmentId);
+                    return <div key={`${r.departmentId}-${r.positionId}-${index}`} className={index ? 'mt-1 border-t pt-1' : ''}>
+                      <div className="flex items-center gap-1.5 truncate"><Dot color={roleDepartment?.color} />{roleDepartment?.name ?? '—'}</div>
+                      <div className="text-xs text-muted-foreground truncate">{posMap.get(r.positionId)?.name ?? 'Bez pozicije'}</div>
+                    </div>;
+                  })}
+                </div>
                   <div className="hidden md:block min-w-0 text-xs text-muted-foreground"><div className="truncate">{e.phone || '—'}</div><div className="truncate">{e.email || ''}</div></div>
                   <div className="hidden md:block tnum text-xs">{fmtDate(e.hiredAt)}</div>
-                  <div className="hidden md:block tnum text-xs">{money ? fmtMoney(e.salary, ws.settings.currency) : `${e.monthlyHours} h`}</div>
+                   <div className="hidden md:block tnum text-xs">{money
+                     ? e.roleAssignments?.length > 1 ? `${e.roleAssignments.length} angažmana` : fmtMoney(e.salary, ws.settings.currency)
+                     : `${e.monthlyHours} h`}</div>
                   <div className="flex justify-end gap-0.5 w-[104px]">
                     {editable && <>
                       <Button size="icon" variant="ghost" className="h-8 w-8" title="Izmeni" onClick={() => { setEditing(e); setOpen(true); }} data-testid={`button-edit-employee-${e.id}`}><Pencil className="h-3.5 w-3.5" /></Button>

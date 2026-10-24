@@ -28,6 +28,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const { toast } = useToast();
   const [employeeId, setEmployeeId] = useState('');
   const [shiftTypeId, setShiftTypeId] = useState('');
+  const [roleAssignmentId, setRoleAssignmentId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
   const [brk, setBrk] = useState('0');
@@ -45,17 +46,22 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const en = target.entry;
     const initialTypeId = en?.shiftTypeId ?? target.shiftTypeId ?? '';
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
+    const initialEmployee = target.employee ?? ws.employees.find((e) => e.id === (target.entry?.employeeId ?? employeeId));
+    const sectorId = target.departmentId ?? en?.departmentId ?? target.employee?.departmentId ?? '';
     setEmployeeId(target.employee?.id ?? '');
     setShiftTypeId(initialTypeId);
+    setRoleAssignmentId(en?.roleAssignmentId ?? initialEmployee?.roleAssignments?.find((r) => r.departmentId === sectorId)?.id ?? '');
     setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? ''); setBrk(String(en?.breakMinutes ?? initialType?.breakMinutes ?? 0));
     setExtraPlannedHours(String((en?.extraPlannedMinutes ?? 0) / 60));
     setHasActual(!!(en?.actualStart || en?.actualEnd));
     setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? ''); setAbrk(en?.actualBreakMinutes != null ? String(en.actualBreakMinutes) : '');
     setNote(en?.note ?? ''); setErr(null); setConfirmMultiAssignment(false);
-  }, [target, ws.shiftTypes]);
+  }, [target, ws.shiftTypes, ws.employees]);
 
   const assignedEmployee = target?.employee ?? ws.employees.find((e) => e.id === employeeId);
   const targetDepartment = ws.departments.find((d) => d.id === (target?.departmentId ?? target?.entry?.departmentId ?? target?.employee?.departmentId));
+  const targetDepartmentId = target?.departmentId ?? target?.entry?.departmentId ?? target?.employee?.departmentId ?? '';
+  const roleOptions = (assignedEmployee?.roleAssignments ?? []).filter((r) => r.departmentId === targetDepartmentId);
   const today = currentDate();
   const employeeOptions = ws.employees.filter((e) =>
     (e.status === 'active' || !!target?.date && target.date < today) &&
@@ -65,6 +71,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
     const t = ws.shiftTypes.find((s) => s.id === id);
+    if (t?.category !== 'work') setRoleAssignmentId('');
+    else if (!roleAssignmentId && roleOptions.length === 1) setRoleAssignmentId(roleOptions[0].id);
     if (t) { setPs(t.start || ''); setPe(t.end || ''); setBrk(String(t.breakMinutes ?? 0)); }
     if (t?.category !== 'work') setExtraPlannedHours('0');
   };
@@ -85,6 +93,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     if (!target) return;
     if (!target.employee && !employeeId) return setErr({ msg: 'Izaberite zaposlenog.', conflict: false });
     if (!shiftTypeId) return setErr({ msg: 'Izaberite tip smene.', conflict: false });
+    if (st?.category === 'work' && !roleAssignmentId) return setErr({ msg: 'Izaberite poziciju za ovu smenu.', conflict: false });
     if (hasActual && (!as || !ae)) return setErr({ msg: 'Za ostvareno vreme unesite i početak i kraj, ili isključite evidenciju.', conflict: false });
     if (otherSameDayEntries.length && blockedByOtherCategory) {
       return setErr({ msg: 'Slobodan dan ili odsustvo ne može da postoji uz drugu dodelu istog dana.', conflict: true });
@@ -94,6 +103,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
         ...(target.entry ? { id: target.entry.id, version: target.entry.version } : {}),
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
+        ...(st?.category === 'work' ? { roleAssignmentId } : {}),
         plannedStart: ps || undefined, plannedEnd: pe || undefined, breakMinutes: Number(brk) || 0,
         extraPlannedMinutes: st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
         ...(confirmed ? { confirmMultiAssignment: true } : {}),
@@ -117,6 +127,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     if (!target) return;
     if (!target.employee && !employeeId) return setErr({ msg: 'Izaberite zaposlenog.', conflict: false });
     if (!shiftTypeId) return setErr({ msg: 'Izaberite tip smene.', conflict: false });
+    if (st?.category === 'work' && !roleAssignmentId) return setErr({ msg: 'Izaberite poziciju za ovu smenu.', conflict: false });
     if (hasActual && (!as || !ae)) return setErr({ msg: 'Za ostvareno vreme unesite i početak i kraj, ili isključite evidenciju.', conflict: false });
     if (otherSameDayEntries.length && blockedByOtherCategory) {
       return setErr({ msg: 'Slobodan dan ili odsustvo ne može da postoji uz drugu dodelu istog dana.', conflict: true });
@@ -145,16 +156,20 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
           <fieldset disabled={readOnly} className="space-y-4">
             {target && !target.employee && !target.entry && (
               <Field label="Zaposleni">
-                <Select value={employeeId} onValueChange={(value) => { setEmployeeId(value); setConfirmMultiAssignment(false); }}>
+                <Select value={employeeId} onValueChange={(value) => {
+                  setEmployeeId(value); setConfirmMultiAssignment(false);
+                  const selected = ws.employees.find((e) => e.id === value);
+                  setRoleAssignmentId(selected?.roleAssignments?.find((r) => r.departmentId === targetDepartmentId)?.id ?? '');
+                }}>
                   <SelectTrigger disabled={employeeOptions.length === 0} data-testid="select-schedule-employee"><SelectValue placeholder="Izaberite zaposlenog" /></SelectTrigger>
                   <SelectContent>
-                    {employeeOptions.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}{e.nickname ? ` · ${e.nickname}` : ''} · {ws.departments.find((d) => d.id === e.departmentId)?.name ?? 'bez sektora'}</SelectItem>)}
+                    {employeeOptions.filter((e) => e.roleAssignments?.some((r) => r.departmentId === targetDepartmentId)).map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}{e.nickname ? ` · ${e.nickname}` : ''} · {ws.departments.find((d) => d.id === e.departmentId)?.name ?? 'bez sektora'}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {employeeOptions.length === 0
-                    ? 'Nijedan profil nema period zaposlenja koji obuhvata ovaj datum. Proverite datume zaposlenja i odlaska.'
-                    : 'Za raniji datum možete izabrati i bivšeg zaposlenog koji je tada bio u periodu zaposlenja. Ako već ima drugu smenu tog dana, tražiće se potvrda.'}
+                    ? 'Nema zaposlenog sa angažmanom u ovom sektoru za izabrani datum. Dodajte sektor na profilu zaposlenog ili proverite datume zaposlenja.'
+                    : 'Lista prikazuje zaposlene koji imaju angažman u izabranom sektoru. Ako već imaju drugu smenu tog dana, tražiće se potvrda.'}
                 </span>
               </Field>
             )}
@@ -165,6 +180,18 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
               </Select>
             </Field>
             {ws.shiftTypes.length === 0 && <p className="text-xs text-amber-700">Nema definisanih tipova smena. Dodajte ih u Podešavanjima.</p>}
+            {st?.category === 'work' && (
+              <Field label="Pozicija u smeni *">
+                <Select value={roleAssignmentId} onValueChange={setRoleAssignmentId}>
+                  <SelectTrigger data-testid="select-schedule-position"><SelectValue placeholder="Izaberite poziciju" /></SelectTrigger>
+                  <SelectContent>{roleOptions.map((r) => {
+                    const pos = ws.positions.find((p) => p.id === r.positionId);
+                    return <SelectItem key={r.id} value={r.id}>{pos?.name ?? 'Bez pozicije'}{roleOptions.length > 1 ? ` · ${ws.departments.find((d) => d.id === r.departmentId)?.name ?? ''}` : ''}</SelectItem>;
+                  })}</SelectContent>
+                </Select>
+                {roleOptions.length === 0 && <span className="mt-1 block text-xs text-amber-700">Zaposlenom prvo dodajte ovaj sektor i poziciju u profilu.</span>}
+              </Field>
+            )}
             <div className="rounded-lg border p-3 space-y-3">
               <div className="text-xs font-semibold">Planirano</div>
               <div className="grid grid-cols-3 gap-2">

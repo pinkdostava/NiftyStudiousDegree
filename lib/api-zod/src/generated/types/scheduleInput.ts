@@ -11,6 +11,7 @@ export interface ScheduleInput {
   date: string;
   shiftTypeId: string;
   departmentId?: string;
+  roleAssignmentId?: string;
   plannedStart?: string;
   plannedEnd?: string;
   breakMinutes?: number;

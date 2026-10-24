@@ -105,12 +105,14 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Pauza min", "Stvarni početak", "Stvarni kraj", "Stvarna pauza min", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
+   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Pozicija", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Pauza min", "Stvarni početak", "Stvarni kraj", "Stvarna pauza min", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
-    const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
+     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
+     const assignedRole = e?.roleAssignments?.find((r: Data) => r.id === s.roleAssignmentId);
+     const position = all.find(p => p.kind === "positions" && p.id === assignedRole?.positionId);
     const calculated = shift?.category === "work" ? hours(s, shift, rules) : null;
-    detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", shift?.code ?? "", s.plannedStart, s.plannedEnd,
+     detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", position?.name ?? "", shift?.code ?? "", s.plannedStart, s.plannedEnd,
       s.extraPlannedMinutes ?? 0,
       s.breakMinutes, s.actualStart ?? "", s.actualEnd ?? "", s.actualBreakMinutes ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",

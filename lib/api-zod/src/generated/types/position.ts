@@ -9,6 +9,7 @@ export interface Position {
   id: string;
   name: string;
   departmentId: string;
+  roleAssignmentId?: string;
   hourlyRate: number;
   demo?: boolean;
   version: number;

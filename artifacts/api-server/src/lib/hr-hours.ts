@@ -67,9 +67,23 @@ function sum(rows: Data[]) {
   for (const key of metricKeys) out[key] = round(rows.reduce((a, r) => a + (r[key] ?? 0), 0));
   return out;
 }
+function employeeRoles(e: Data): Data[] {
+  return Array.isArray(e.roleAssignments) && e.roleAssignments.length
+    ? e.roleAssignments
+    : [{ id: `legacy:${e.departmentId}:${e.positionId ?? ""}`, departmentId: e.departmentId,
+        positionId: e.positionId ?? "", payMode: e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly"),
+        salary: e.salary ?? 0, hourlyRate: e.hourlyRate ?? 0 }];
+}
+function scheduleRoleId(s: Data, e: Data, roles: Data[]) {
+  if (s.roleAssignmentId && roles.some(r => r.id === s.roleAssignmentId)) return s.roleAssignmentId;
+  const departmentId = s.departmentId ?? e.departmentId;
+  return roles.find(r => r.departmentId === departmentId && r.positionId === (e.positionId ?? ""))?.id
+    ?? roles.find(r => r.departmentId === departmentId)?.id ?? roles[0]?.id;
+}
 function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, role: string, departmentId?: string, employeeId?: string) {
   const employees = all.filter(r => r.kind === "employees" &&
-    (!departmentId || r.departmentId === departmentId || schedule.some(s => s.employeeId === r.id && s.date.startsWith(month) && (s.departmentId ?? r.departmentId) === departmentId)) &&
+    (!departmentId || employeeRoles(r).some(a => a.departmentId === departmentId) ||
+      schedule.some(s => s.employeeId === r.id && s.date.startsWith(month) && (s.departmentId ?? r.departmentId) === departmentId)) &&
     (!employeeId || r.id === employeeId));
   const shifts = new Map(all.filter(r => r.kind === "shiftTypes").map(r => [r.id, r]));
   return employees.map(e => {
@@ -87,18 +101,24 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       effectiveQuota = Math.max(0, quota - previousExcess);
     }
     const days: Data[] = [];
-    let internalLegalOverlapHours = 0;
+    const roleAssignments = employeeRoles(e);
+    const roleStats = new Map<string, { actual: number; night: number; legalNight: number; nightOverlap: number; entries: number }>();
     const actualHoursByDate = new Map<string, number>();
-    const actualHoursByDateDepartment = new Map<string, number>();
+    const actualHoursByDateRole = new Map<string, number>();
     for (const s of allEmployeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
       if (shift?.category !== "work") continue;
       const h = hours(s, shift, rules);
-      if (!departmentId || (s.departmentId ?? e.departmentId) === departmentId) internalLegalOverlapHours += h.nightOverlap;
       actualHoursByDate.set(s.date, (actualHoursByDate.get(s.date) ?? 0) + h.actual);
-      const sectorId = s.departmentId ?? e.departmentId;
-      const key = `${s.date}|${sectorId}`;
-      actualHoursByDateDepartment.set(key, (actualHoursByDateDepartment.get(key) ?? 0) + h.actual);
+      const roleId = scheduleRoleId(s, e, roleAssignments);
+      if (roleId) {
+        const current = roleStats.get(roleId) ?? { actual: 0, night: 0, legalNight: 0, nightOverlap: 0, entries: 0 };
+        current.actual += h.actual; current.night += h.night; current.legalNight += h.legalNight;
+        current.nightOverlap += h.nightOverlap; current.entries++;
+        roleStats.set(roleId, current);
+        const key = `${s.date}|${roleId}`;
+        actualHoursByDateRole.set(key, (actualHoursByDateRole.get(key) ?? 0) + h.actual);
+      }
     }
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: departmentId ?? e.departmentId,
       plannedHours: 0, plannedExtraHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
@@ -124,9 +144,13 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         row[key[shift.category]]++;
       }
       const scheduleDepartmentId = s.departmentId ?? e.departmentId;
+      const roleId = scheduleRoleId(s, e, roleAssignments);
+      const assignedRole = roleAssignments.find(r => r.id === roleId);
       days.push({ date: s.date, code: shift.code, category: shift.category,
         department: all.find(r => r.kind === "departments" && r.id === scheduleDepartmentId)?.name ?? "",
         departmentId: scheduleDepartmentId,
+        position: all.find(r => r.kind === "positions" && r.id === assignedRole?.positionId)?.name ?? "",
+        roleAssignmentId: roleId ?? "",
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
         countedStart: h.countedStart, countedEnd: h.countedEnd, countedExtraMinutes: h.countedExtraMinutes,
@@ -136,9 +160,10 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     if (rules.overtimeMode === "daily") {
       row.overtimeHours = round([...actualHoursByDate.entries()].reduce((sum, [date, dailyHours]) => {
         const excess = Math.max(0, dailyHours - rules.dailyOvertimeHours);
-        if (!departmentId) return sum + excess;
-        const sectorHours = actualHoursByDateDepartment.get(`${date}|${departmentId}`) ?? 0;
-        return sum + (dailyHours ? excess * sectorHours / dailyHours : 0);
+        const eligibleRoleIds = new Set(roleAssignments.filter(r => !departmentId || r.departmentId === departmentId).map(r => r.id));
+        const eligibleHours = [...actualHoursByDateRole.entries()].filter(([key, hours]) => key.startsWith(`${date}|`) &&
+          eligibleRoleIds.has(key.slice(date.length + 1))).reduce((total, [, hours]) => total + hours, 0);
+        return sum + (dailyHours ? excess * eligibleHours / dailyHours : 0);
       }, 0));
     }
     row.offDayExcess = (!departmentId || departmentId === e.departmentId) ? Math.max(0, dayCount(month) - effectiveQuota) : 0;
@@ -150,35 +175,56 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     for (const k of metricKeys) if (row[k] != null) row[k] = round(row[k]);
     const vacationUsed = schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").length;
     row.leaveRemaining = e.annualLeaveDays == null || e.leaveYear !== Number(month.slice(0, 4)) ? null : e.annualLeaveDays - vacationUsed;
-    const pos = all.find(r => r.id === e.positionId && r.kind === "positions");
-    const payMode = contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
-    const fixedMonthly = payMode === "fixed_monthly";
-    const salaryAmount = contract ? (contract.payMode === "fixed_monthly" ? contract.agreedAmount : 0) : e.salary;
-    const hourlyAmount = contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
-    const rate = hourlyAmount > 0 ? hourlyAmount :
-      salaryAmount > 0 && e.monthlyHours > 0 ? salaryAmount / e.monthlyHours :
-      salaryAmount > 0 && contract?.weeklyHours > 0 ? salaryAmount / (contract.weeklyHours * 52 / 12) : pos?.hourlyRate || 0;
-    const base = fixedMonthly ? salaryAmount : row.actualHours * rate;
-    const internalPremium = Number(rules.nightPremiumPercent ?? 0);
-    const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
-    const legalOnlyHours = Math.max(0, row.legalNightHours - internalLegalOverlapHours);
-    const internalOnlyHours = Math.max(0, row.nightHours - internalLegalOverlapHours);
-    const overlapPremium = rules.applyLegalPremiumFloor ? Math.max(internalPremium, legalFloor) : internalPremium;
-    const legalOnlyPremium = rules.applyLegalPremiumFloor ? legalFloor : 0;
-    const nightExtra = contract?.nightPremiumIncludedInBase ? 0 : rate / 100 * (
-      internalOnlyHours * internalPremium +
-      internalLegalOverlapHours * overlapPremium +
-      legalOnlyHours * legalOnlyPremium
-    );
-    // Fixed salary covers the agreed fund; extra hours receive their base plus premium.
-    const overtimeExtra = row.overtimeHours * rate * ((fixedMonthly ? 1 : 0) + rules.overtimePremiumPercent / 100);
+    const overtimeByRole = new Map<string, number>();
+    if (rules.overtimeMode === "daily") {
+      for (const [key, roleHours] of actualHoursByDateRole) {
+        const splitAt = key.indexOf("|");
+        const date = key.slice(0, splitAt), roleId = key.slice(splitAt + 1);
+        const dailyHours = actualHoursByDate.get(date) ?? 0;
+        const excess = Math.max(0, dailyHours - rules.dailyOvertimeHours);
+        overtimeByRole.set(roleId, (overtimeByRole.get(roleId) ?? 0) + (dailyHours ? excess * roleHours / dailyHours : 0));
+      }
+    }
+    const payRoles = roleAssignments.filter(r => !departmentId || r.departmentId === departmentId)
+      .map(assignment => {
+        const stats = roleStats.get(assignment.id) ?? { actual: 0, night: 0, legalNight: 0, nightOverlap: 0, entries: 0 };
+        const position = all.find(r => r.kind === "positions" && r.id === assignment.positionId);
+        const hasRolePay = Array.isArray(e.roleAssignments) && e.roleAssignments.some((r: Data) => r.id === assignment.id);
+        const payMode = hasRolePay ? assignment.payMode ?? "hourly"
+          : contract?.payMode ?? assignment.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
+        const fixedMonthly = payMode === "fixed_monthly";
+        const salaryAmount = hasRolePay ? Number(assignment.salary ?? 0)
+          : contract ? (contract.payMode === "fixed_monthly" ? contract.agreedAmount : 0) : Number(assignment.salary ?? e.salary ?? 0);
+        const hourlyAmount = hasRolePay ? Number(assignment.hourlyRate ?? 0)
+          : contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : Number(assignment.hourlyRate ?? e.hourlyRate ?? 0);
+        const rate = hourlyAmount > 0 ? hourlyAmount :
+          salaryAmount > 0 && e.monthlyHours > 0 ? salaryAmount / e.monthlyHours :
+          salaryAmount > 0 && contract?.weeklyHours > 0 ? salaryAmount / (contract.weeklyHours * 52 / 12) : position?.hourlyRate || 0;
+        const base = fixedMonthly ? (stats.entries > 0 ? salaryAmount : 0) : stats.actual * rate;
+        const nightExtra = contract?.nightPremiumIncludedInBase && !hasRolePay ? 0 : rate / 100 * (
+          Math.max(0, stats.night - stats.nightOverlap) * Number(rules.nightPremiumPercent ?? 0) +
+          stats.nightOverlap * (rules.applyLegalPremiumFloor
+            ? Math.max(Number(rules.nightPremiumPercent ?? 0), Number(rules.legalNightPremiumFloorPercent ?? 0))
+            : Number(rules.nightPremiumPercent ?? 0)) +
+          Math.max(0, stats.legalNight - stats.nightOverlap) * (rules.applyLegalPremiumFloor ? Number(rules.legalNightPremiumFloorPercent ?? 0) : 0)
+        );
+        const overtimeHours = overtimeByRole.get(assignment.id) ?? 0;
+        const overtimePay = overtimeHours * rate * ((fixedMonthly ? 1 : 0) + rules.overtimePremiumPercent / 100);
+        return { assignment, stats, payMode, fixedMonthly, salaryAmount, rate, base, nightExtra, overtimeHours, overtimePay };
+      });
+    const base = round(payRoles.reduce((total, r) => total + r.base, 0));
+    const rateWeight = payRoles.reduce((total, r) => total + r.stats.actual, 0);
+    const rate = rateWeight ? round(payRoles.reduce((total, r) => total + r.rate * r.stats.actual, 0) / rateWeight) : 0;
+    const nightExtra = round(payRoles.reduce((total, r) => total + r.nightExtra, 0));
+    const overtimeExtra = round(payRoles.reduce((total, r) => total + r.overtimePay, 0));
     const adjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month).reduce((a, r) => a + r.amount, 0);
-    row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
-      ? round(base + nightExtra + overtimeExtra + adjustments) : null;
+    const roleAdjustments = !departmentId || departmentId === e.departmentId ? adjustments : 0;
+    row.estimatedPay = role === "owner" && (!departmentId || payRoles.length > 0)
+      ? round(base + nightExtra + overtimeExtra + roleAdjustments) : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
-      payMode: fixedMonthly ? "fiksna mesečna zarada" : "satnica",
+      payMode: "obračun po angažmanu",
       basePay: round(base), hourlyRate: round(rate), nightPremium: round(nightExtra),
-      overtimePay: round(overtimeExtra), adjustments: round(adjustments), total: row.estimatedPay,
+      overtimePay: round(overtimeExtra), adjustments: round(roleAdjustments), total: row.estimatedPay,
     };
     row.calculation = [
       `Plan: trajanje smena umanjeno za pauze i uvećano za ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
@@ -190,7 +236,11 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
-      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni ${round(overtimeExtra)} + dodaci/odbici ${round(adjustments)} = ${row.estimatedPay} ${rules.currency}. Satnica ${round(rate)}. Model: ${fixedMonthly ? "fiksna mesečna zarada" : "satnica × ostvareni sati"}. Fiksna osnovica se ne umanjuje automatski za odsustva; korekciju unesite kao odbitak. Nisu uključeni porezi/doprinosi.` : "",
+      role === "owner" ? `PROCENA po pozicijama, nije zvaničan obračun: ${payRoles.map(r => {
+        const department = all.find(x => x.kind === "departments" && x.id === r.assignment.departmentId)?.name ?? "Sektor";
+        const position = all.find(x => x.kind === "positions" && x.id === r.assignment.positionId)?.name ?? "Bez pozicije";
+        return `${department} / ${position}: ${r.fixedMonthly ? `puna mesečna plata ${round(r.base)} za odrađenu poziciju` : `${round(r.stats.actual)} h × ${round(r.rate)} = ${round(r.base)}`}; noćni dodatak ${round(r.nightExtra)}; prekovremeni ${round(r.overtimePay)}`;
+      }).join(" · ")}. Pravilo fiksne plate: puna plata za svaku poziciju na kojoj je zaposleni radio u mesecu. Dodaci/odbitci ${round(roleAdjustments)} = ukupno ${row.estimatedPay} ${rules.currency}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
