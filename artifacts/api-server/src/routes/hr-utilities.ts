@@ -81,7 +81,7 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Bolovanje dani", "Druga odsustva"];
   if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
@@ -94,7 +94,7 @@ router.get("/export", async (req, res) => {
   );
   const values = report.rows.map(r => {
     const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.plannedExtraHours, r.reducedWorkHours, r.actualHours, r.nightHours, r.overtimeHours,
-      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays];
+      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.vacationPaidHours, r.sickDays, r.otherDays];
     if (req.hr.role === "owner") row.push(r.slavaDays, r.slavaPaidHours);
     row.push(r.leaveRemaining ?? "Nije podešeno");
     if (req.hr.role === "owner") {

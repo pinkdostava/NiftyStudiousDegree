@@ -503,6 +503,8 @@ export type HourRowPayBreakdown = {
   /** @nullable */
   salaryEffectiveMonth?: string | null;
   salarySource?: string;
+  vacationDays: number;
+  vacationPaidHours: number;
   slavaDays: number;
   slavaPaidHours: number;
 } | null;
@@ -525,6 +527,7 @@ export interface HourRow {
   offDayExcess: number;
   offDayQuota: number;
   vacationDays: number;
+  vacationPaidHours: number;
   sickDays: number;
   otherDays: number;
   slavaDays: number;

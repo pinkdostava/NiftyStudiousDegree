@@ -23,6 +23,7 @@ export interface HourRow {
   offDayExcess: number;
   offDayQuota: number;
   vacationDays: number;
+  vacationPaidHours: number;
   sickDays: number;
   otherDays: number;
   slavaDays: number;
