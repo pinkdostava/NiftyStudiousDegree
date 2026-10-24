@@ -12,6 +12,11 @@ export interface PayrollPayment {
   month: string;
   /** @minimum 0 */
   accountAmount: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  actualCashPaid?: number | null;
   note: string;
   version: number;
 }

@@ -224,12 +224,19 @@ router.post("/records/:kind", async (req, res) => {
     if (kind === "payrollPayments") {
       const employee = all.find(r => r.kind === "employees" && r.id === input.employeeId);
       if (!employee) throw new HrError(400, "Zaposleni ne postoji.");
-      const existingPayment = all.find(r => r.kind === "payrollPayments" && r.id !== input.id &&
+      const existingPayment = all.find(r => r.kind === kind && r.id !== input.id &&
         r.employeeId === input.employeeId && r.month === input.month);
       if (existingPayment) throw new HrError(409, "Isplata preko računa za ovog zaposlenog i mesec već postoji.");
+      if (!Object.hasOwn(req.body, "actualCashPaid") && old?.actualCashPaid != null) {
+        input.actualCashPaid = old.actualCashPaid;
+      }
       const report = analytics(input.month, all, await entries(c), await settings(c), "owner");
-      const employeePay = report.rows.find(r => r.employeeId === input.employeeId)?.estimatedPay ?? 0;
+      const payRow = report.rows.find(r => r.employeeId === input.employeeId);
+      const employeePay = payRow?.estimatedPay ?? 0;
       if (input.accountAmount > employeePay) throw new HrError(400, "Iznos isplaćen preko računa ne može biti veći od ukupne procene zarade.");
+      input.cashBaseDue = input.actualCashPaid == null
+        ? null
+        : Math.round((employeePay - input.accountAmount + Number(payRow?.payBreakdown?.transportAllowance ?? 0) + Number.EPSILON) * 100) / 100;
     }
     if (kind === "documents" && old) input.objectPath = old.objectPath;
     if (kind === "alertAcknowledgements") {

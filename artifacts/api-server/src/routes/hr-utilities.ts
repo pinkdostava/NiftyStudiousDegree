@@ -91,7 +91,9 @@ router.get("/export", async (req, res) => {
     `Nagrada (${rules.currency})`, `Kazna (${rules.currency})`, `Manjak (${rules.currency})`,
     "Taksi vožnje — noćni dani", `Cena jedne vožnje (${rules.currency})`, `Prevoz ukupno (${rules.currency})`,
     `Korekcije neto (${rules.currency})`, `Isplaćeno preko računa (${rules.currency})`,
-    `Preostalo za gotovinsku isplatu (${rules.currency})`, `PROCENA ukupno (${rules.currency}) — nije zvanični obračun`
+    `Prenos iz prethodnog meseca (${rules.currency})`, `Gotovina za isplatu (${rules.currency})`,
+    `Stvarno dato na ruke (${rules.currency})`, `Prenos za sledeći mesec (${rules.currency})`,
+    `PROCENA ukupno (${rules.currency}) — nije zvanični obračun`
   );
   const values = report.rows.map(r => {
     const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.plannedExtraHours, r.reducedWorkHours, r.actualHours, r.nightHours, r.overtimeHours,
@@ -104,7 +106,8 @@ router.get("/export", async (req, res) => {
         pay?.basePay ?? "", pay?.hoursAdjustment ?? 0, pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
         pay?.overtimePay ?? "", pay?.bonus ?? "", pay?.fine ?? "", pay?.shortage ?? "",
         pay?.transportEligibleDays ?? 0, pay?.transportRate ?? 0, pay?.transportAllowance ?? 0,
-        pay?.adjustments ?? "", pay?.bankPayment ?? "", pay?.cashPayment ?? "", r.estimatedPay);
+        pay?.adjustments ?? "", pay?.bankPayment ?? "", pay?.cashCarryIn ?? 0, pay?.cashPayment ?? "",
+        pay?.actualCashPaid ?? "", pay?.cashCarryOut ?? "", r.estimatedPay);
     }
     return row;
   });

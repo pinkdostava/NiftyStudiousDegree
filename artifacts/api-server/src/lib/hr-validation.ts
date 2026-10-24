@@ -46,7 +46,9 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     amount: r.adjustmentType === "bonus" ? Math.abs(r.amount)
       : r.adjustmentType === "fine" || r.adjustmentType === "shortage" ? -Math.abs(r.amount) : r.amount,
   })),
-  payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money, note: z.string().max(20000).default("") }),
+  payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money,
+    actualCashPaid: z.preprocess(value => value === "" ? null : value, z.union([z.null(), money]).optional()),
+    note: z.string().max(20000).default("") }),
   members: z.object({ ...base, email: z.string().trim().toLowerCase().email(), role: z.enum(["owner", "manager", "viewer"]) }),
   contracts: z.object({ ...base, employeeId: name,
     type: z.enum(["indefinite", "fixed_term", "temporary", "student", "other"]),

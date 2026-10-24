@@ -28,6 +28,12 @@ export type HourRowPayBreakdown = {
   transportAllowance?: number;
   /** @nullable */
   transportEffectiveMonth?: string | null;
+  cashBaseDue: number;
+  cashCarryIn: number;
+  /** @nullable */
+  actualCashPaid: number | null;
+  /** @nullable */
+  cashCarryOut: number | null;
   cashPayment: number;
   total: number;
   /** @nullable */

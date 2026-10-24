@@ -214,6 +214,11 @@ export interface PayrollPayment {
   month: string;
   /** @minimum 0 */
   accountAmount: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  actualCashPaid?: number | null;
   note: string;
   version: number;
 }
@@ -501,6 +506,12 @@ export type HourRowPayBreakdown = {
   transportAllowance?: number;
   /** @nullable */
   transportEffectiveMonth?: string | null;
+  cashBaseDue: number;
+  cashCarryIn: number;
+  /** @nullable */
+  actualCashPaid: number | null;
+  /** @nullable */
+  cashCarryOut: number | null;
   cashPayment: number;
   total: number;
   /** @nullable */

@@ -32,6 +32,8 @@ export const getWorkspaceResponseEmployeesItemBankAccountMax = 64;
 export const getWorkspaceResponsePayrollPaymentsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponsePayrollPaymentsItemAccountAmountMin = 0;
 
+export const getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin = 0;
+
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
 export const getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -141,6 +143,7 @@ export const GetWorkspaceResponse = zod.object({
   "employeeId": zod.string(),
   "month": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemMonthRegExp),
   "accountAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemAccountAmountMin),
+  "actualCashPaid": zod.number().min(getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin).nullish(),
   "note": zod.string(),
   "version": zod.number().int()
 })),
@@ -270,6 +273,10 @@ export const GetWorkspaceResponse = zod.object({
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
+  "cashBaseDue": zod.number(),
+  "cashCarryIn": zod.number(),
+  "actualCashPaid": zod.number().nullable(),
+  "cashCarryOut": zod.number().nullable(),
   "cashPayment": zod.number(),
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
@@ -678,6 +685,10 @@ export const GetAnalyticsResponse = zod.object({
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
+  "cashBaseDue": zod.number(),
+  "cashCarryIn": zod.number(),
+  "actualCashPaid": zod.number().nullable(),
+  "cashCarryOut": zod.number().nullable(),
   "cashPayment": zod.number(),
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
@@ -754,6 +765,10 @@ export const SavePayrollRunResponse = zod.object({
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
+  "cashBaseDue": zod.number(),
+  "cashCarryIn": zod.number(),
+  "actualCashPaid": zod.number().nullable(),
+  "cashCarryOut": zod.number().nullable(),
   "cashPayment": zod.number(),
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),

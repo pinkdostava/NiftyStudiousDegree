@@ -342,6 +342,7 @@ components:
         employeeId: {type: string}
         month: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
         accountAmount: {type: number, minimum: 0}
+        actualCashPaid: {type: ["number", "null"], minimum: 0}
         note: {type: string}
         version: {type: integer}
     Member:
@@ -590,7 +591,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, bankPayment, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -610,6 +611,10 @@ components:
             transportEligibleDays: {type: integer}
             transportAllowance: {type: number}
             transportEffectiveMonth: {type: ["string", "null"]}
+            cashBaseDue: {type: number}
+            cashCarryIn: {type: number}
+            actualCashPaid: {type: ["number", "null"]}
+            cashCarryOut: {type: ["number", "null"]}
             cashPayment: {type: number}
             total: {type: number}
             salaryEffectiveMonth: {type: ["string", "null"]}
