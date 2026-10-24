@@ -20,6 +20,8 @@ export type HourRowPayBreakdown = {
   fine: number;
   shortage: number;
   bankPayment: number;
+  transportRate?: number;
+  transportEligibleDays?: number;
   transportAllowance?: number;
   /** @nullable */
   transportEffectiveMonth?: string | null;

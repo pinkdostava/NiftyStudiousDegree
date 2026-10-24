@@ -216,10 +216,10 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                     <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD. Pokriva ceo mesec i 4 plaćena slobodna dana; satnica za dodatke = plata ÷ 221 h." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
                     <Field label={`Početna satnica (${ws.settings.currency}/h)`} hint="Unesite direktnu satnicu ako se zaposleni obračunava samo po satu. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
                   </>}
-              <Field label={`Mesečni iznos za prevoz (${ws.settings.currency})`} hint="Odvojena stavka koja se dodaje uz gotovinsku isplatu; ne ulazi u platu." className="sm:col-span-2">
+              <Field label={`Cena jedne vožnje taksijem (${ws.settings.currency})`} hint="Sistem je množi sa brojem dana kada se smena završava posle 22:00 ili do 06:00 sledećeg jutra. Računa se jedna vožnja po zaposlenom i danu." className="sm:col-span-2">
                 <Input type="number" min={0} step="0.01" value={f.transportAmount} onChange={(e) => set('transportAmount', e.target.value)} data-testid="input-transport-amount" />
               </Field>
-              <Field label="Prevoz važi od meseca" hint="Iznos se prenosi u naredne mesece dok ga ne promenite." className="sm:col-span-2">
+              <Field label="Cena važi od meseca" hint="Cena po vožnji se prenosi u naredne mesece dok je ne promenite." className="sm:col-span-2">
                 <Input type="month" required value={f.transportEffectiveMonth} onChange={(e) => setTransportMonth(e.target.value)} data-testid="input-transport-effective-month" />
               </Field>
               {employeeTransportHistory.length > 0 && <div className="sm:col-span-4 rounded-md border px-3 py-2">
@@ -228,7 +228,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                   <ul className="mt-2 max-h-28 divide-y overflow-y-auto">
                     {employeeTransportHistory.map(change => <li key={change.id} className="flex items-center gap-2 py-1.5 text-xs">
                       <span className="flex-1">Važi od {change.effectiveMonth}</span>
-                      <span className="tnum font-medium">{change.amount.toLocaleString('sr-RS')} {ws.settings.currency}</span>
+                      <span className="tnum font-medium">{change.amount.toLocaleString('sr-RS')} {ws.settings.currency}/vožnja</span>
                       <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[11px]"
                         onClick={() => setF(p => ({ ...p, transportEffectiveMonth: change.effectiveMonth, transportAmount: String(change.amount) }))}>
                         Učitaj

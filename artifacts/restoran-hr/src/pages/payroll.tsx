@@ -85,7 +85,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
@@ -93,7 +93,12 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
-            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.transportAllowance ?? 0, run.currency)}</td>
+            <td className="px-2 py-2 text-right tnum">
+              {fmtMoney(row.payBreakdown?.transportAllowance ?? 0, run.currency)}
+              {row.payBreakdown?.transportRate != null && <div className="text-[10px] font-normal text-muted-foreground">
+                {fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} × {fmtMoney(row.payBreakdown.transportRate, run.currency)}/vožnja
+              </div>}
+            </td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bankPayment ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.cashPayment ?? row.estimatedPay, run.currency)}</td>
             <td className="px-3 py-2 text-right tnum font-medium">{fmtMoney(row.estimatedPay, run.currency)}</td>
@@ -264,7 +269,12 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
                           <td className="px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
                           <td className="px-2 py-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, cur)}</td>
-                          <td className="px-2 py-2 text-right tnum">{fmtMoney(transport, cur)}</td>
+                          <td className="px-2 py-2 text-right tnum">
+                            {fmtMoney(transport, cur)}
+                            {r.payBreakdown && <div className="text-[10px] text-muted-foreground">
+                              {fmtNum(r.payBreakdown.transportEligibleDays ?? 0, 0)} × {fmtMoney(r.payBreakdown.transportRate ?? 0, cur)}/vožnja
+                            </div>}
+                          </td>
                           <td className="px-2 py-2 text-right">
                             <div className="flex min-w-40 items-center justify-end gap-1">
                               <Input aria-label={`Isplata preko računa za ${r.name}`} className="h-8 w-28 text-right tnum" type="number" min={0} step="0.01" value={value}

@@ -12,6 +12,10 @@ export function duration(start: string, end: string): number {
   const a = minutes(start), b = minutes(end);
   return b > a ? b - a : b + 1440 - a;
 }
+function taxiRideQualifiesByEnd(end: string, extraMinutes = 0): boolean {
+  const endMinute = (minutes(end) + extraMinutes) % 1440;
+  return endMinute > minutes("22:00") || endMinute <= minutes("06:00");
+}
 export function interval(e: Data, actual = false): [number, number] | null {
   const a = actual ? e.actualStart : e.plannedStart;
   const b = actual ? e.actualEnd : e.plannedEnd;
@@ -45,7 +49,7 @@ function nightWindowOverlapMinutes(start: string, span: number, aStart: string, 
   return total;
 }
 export function hours(e: Data, shift: Data, rules: Data) {
-  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, actualEntered: false };
+  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, taxiRideEligible: false, actualEntered: false };
   const extraPlannedMinutes = Number(e.extraPlannedMinutes ?? 0);
   const planned = (duration(e.plannedStart, e.plannedEnd) + extraPlannedMinutes) / 60;
   const actualEntered = Boolean(e.actualStart && e.actualEnd);
@@ -56,10 +60,11 @@ export function hours(e: Data, shift: Data, rules: Data) {
   const nightMinutes = nightMinutesInSpan(countedStart, span, rules.nightStart, rules.nightEnd);
   const legalNightMinutes = nightMinutesInSpan(countedStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
   const overlapMinutes = nightWindowOverlapMinutes(countedStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+  const taxiRideEligible = taxiRideQualifiesByEnd(countedEnd, countedExtraMinutes);
   return { planned: round(planned), actual: round(span / 60),
     night: round(nightMinutes / 60),
     legalNight: round(legalNightMinutes / 60),
-    nightOverlap: round(overlapMinutes / 60), actualEntered,
+    nightOverlap: round(overlapMinutes / 60), taxiRideEligible, actualEntered,
     countedStart, countedEnd, countedExtraMinutes, hoursSource: actualEntered ? "stvarno" : "plan" };
 }
 const metricKeys = ["plannedHours", "plannedExtraHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
@@ -117,13 +122,15 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
     const transportChange = all.filter(r => r.kind === "transportChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
       .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
-    const transportAllowance = Math.max(0, Number(transportChange?.amount ?? 0));
+    const transportRate = Math.max(0, Number(transportChange?.amount ?? 0));
+    const transportEligibleDates = new Set<string>();
     const actualWorkDates = new Set<string>();
     for (const s of employeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
       if (!shift) continue;
       const h = hours(s, shift, rules);
       const extraPlannedHours = shift.category === "work" ? Number(s.extraPlannedMinutes ?? 0) / 60 : 0;
+      if (h.taxiRideEligible) transportEligibleDates.add(s.date);
       row.plannedHours += h.planned; row.plannedExtraHours += extraPlannedHours; row.actualHours += h.actual; row.nightHours += h.night; row.legalNightHours += h.legalNight;
       if (shift.category === "work") {
         actualWorkDates.add(s.date);
@@ -137,10 +144,13 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         departmentId: scheduleDepartmentId,
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
+        taxiRideEligible: h.taxiRideEligible,
         countedStart: h.countedStart, countedEnd: h.countedEnd, countedExtraMinutes: h.countedExtraMinutes,
         hoursSource: h.hoursSource, actualEntered: h.actualEntered });
     }
     row.workDays = actualWorkDates.size;
+    const transportEligibleDays = transportEligibleDates.size;
+    const transportAllowance = round(transportRate * transportEligibleDays);
     const monthlyFundHours = Number(e.monthlyHours) > 0
       ? Number(e.monthlyHours)
       : FIXED_SALARY_HOUR_BASIS;
@@ -209,7 +219,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       basePay: round(base), hoursAdjustment: round(hoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
       bonus: round(bonus), fine: round(fine), shortage: round(shortage),
-      bankPayment: round(bankPayment), transportAllowance: round(transportAllowance),
+      bankPayment: round(bankPayment), transportRate: round(transportRate),
+      transportEligibleDays, transportAllowance: round(transportAllowance),
       transportEffectiveMonth: transportChange?.effectiveMonth ?? null,
       cashPayment, total: row.estimatedPay,
       salaryEffectiveMonth: salaryChange?.effectiveMonth ?? null,
@@ -232,7 +243,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
-        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Prevoz ${round(transportAllowance)} ${rules.currency} je odvojen od zarade i dodat uz gotovinsku isplatu. Preko računa ${round(bankPayment)}; gotovina ${cashPayment} (${row.estimatedPay} − ${round(bankPayment)} + ${round(transportAllowance)}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+      role === "owner" ? `Broj taksi vožnji: jedna po zaposlenom i danu kada se smena završava posle 22:00 ili do 06:00 narednog dana, uključujući smenu 22:00–06:00. U obračunskom listu su označeni dani koji ispunjavaju pravilo.` : "",
+        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}; dodat je uz gotovinu, odvojeno od zarade. Preko računa ${round(bankPayment)}; gotovina ${cashPayment} (${row.estimatedPay} − ${round(bankPayment)} + ${round(transportAllowance)}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;

@@ -12,7 +12,7 @@ const KEY_LABELS: Record<string, string> = {
   actual: 'Obračunato h', actualHours: 'Obračunato h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
   countedStart: 'Obračun od', countedEnd: 'Obračun do', countedExtraMinutes: 'Dodatno obračunato min',
-  hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto',
+  hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto', taxiRideEligible: 'Taksi vožnja se računa',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',
 };
 
@@ -110,7 +110,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Kazna</td><td>{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</td></tr>
             <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
             <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
-            <tr><td>Prevoz (odvojeno, dodat uz gotovinu)</td><td>{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
+            <tr><td>Taksi prevoz (dani × cena po vožnji)</td><td>{fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} dana × {fmtMoney(row.payBreakdown.transportRate ?? 0, currency)}/vožnja = {fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
             {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
             <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
             <tr><td>Gotovinska isplata (zarada + prevoz)</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
@@ -158,7 +158,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
                   <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
-                  <div>Prevoz (posebno, dodat uz gotovinu) <b className="block tnum">{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
+                  <div>Taksi prevoz (noćni dani × cena po vožnji) <b className="block tnum">{fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} dana × {fmtMoney(row.payBreakdown.transportRate ?? 0, currency)}/vožnja = {fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
                   <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
                   <div>Gotovinska isplata (zarada + prevoz) <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>
                   <div>Procena zarade (bez prevoza) <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>

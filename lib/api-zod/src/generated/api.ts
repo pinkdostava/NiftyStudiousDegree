@@ -210,10 +210,10 @@ export const GetWorkspaceResponse = zod.object({
   "id": zod.string(),
   "employeeId": zod.string(),
   "effectiveMonth": zod.string().regex(getWorkspaceResponseTransportChangesItemEffectiveMonthRegExp),
-  "amount": zod.number().min(getWorkspaceResponseTransportChangesItemAmountMin),
+  "amount": zod.number().min(getWorkspaceResponseTransportChangesItemAmountMin).describe('Cena jedne vožnje'),
   "note": zod.string(),
   "version": zod.number().int()
-})),
+}).describe('Cena jedne vožnje taksijem za zaposlenog, važeća od izabranog meseca.')),
   "payrollRuns": zod.array(zod.object({
   "id": zod.string(),
   "month": zod.string(),
@@ -251,6 +251,8 @@ export const GetWorkspaceResponse = zod.object({
   "fine": zod.number(),
   "shortage": zod.number(),
   "bankPayment": zod.number(),
+  "transportRate": zod.number().optional(),
+  "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
   "cashPayment": zod.number(),
@@ -302,9 +304,9 @@ export const SaveRecordBody = zod.object({
   "id": zod.string().optional(),
   "version": zod.number().int().optional(),
   "effectiveMonth": zod.string().regex(saveRecordBodyTransportChangeEffectiveMonthRegExp),
-  "amount": zod.number().min(saveRecordBodyTransportChangeAmountMin),
+  "amount": zod.number().min(saveRecordBodyTransportChangeAmountMin).describe('Cena jedne vožnje'),
   "note": zod.string().optional()
-}).optional()
+}).optional().describe('Promena cene jedne vožnje taksijem.')
 })
 
 export const saveRecordResponseSalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -330,9 +332,9 @@ export const SaveRecordResponse = zod.object({
   "id": zod.string().optional(),
   "version": zod.number().int().optional(),
   "effectiveMonth": zod.string().regex(saveRecordResponseTransportChangeEffectiveMonthRegExp),
-  "amount": zod.number().min(saveRecordResponseTransportChangeAmountMin),
+  "amount": zod.number().min(saveRecordResponseTransportChangeAmountMin).describe('Cena jedne vožnje'),
   "note": zod.string().optional()
-}).optional()
+}).optional().describe('Promena cene jedne vožnje taksijem.')
 })
 
 
@@ -631,6 +633,8 @@ export const GetAnalyticsResponse = zod.object({
   "fine": zod.number(),
   "shortage": zod.number(),
   "bankPayment": zod.number(),
+  "transportRate": zod.number().optional(),
+  "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
   "cashPayment": zod.number(),
@@ -693,6 +697,8 @@ export const SavePayrollRunResponse = zod.object({
   "fine": zod.number(),
   "shortage": zod.number(),
   "bankPayment": zod.number(),
+  "transportRate": zod.number().optional(),
+  "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
   "cashPayment": zod.number(),

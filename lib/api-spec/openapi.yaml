@@ -594,6 +594,8 @@ components:
             fine: {type: number}
             shortage: {type: number}
             bankPayment: {type: number}
+            transportRate: {type: number}
+            transportEligibleDays: {type: integer}
             transportAllowance: {type: number}
             transportEffectiveMonth: {type: ["string", "null"]}
             cashPayment: {type: number}
@@ -625,22 +627,24 @@ components:
         note: {type: string}
     TransportChange:
       type: object
+      description: Cena jedne vožnje taksijem za zaposlenog, važeća od izabranog meseca.
       required: [id, employeeId, effectiveMonth, amount, note, version]
       properties:
         id: {type: string}
         employeeId: {type: string}
         effectiveMonth: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
-        amount: {type: number, minimum: 0}
+        amount: {type: number, minimum: 0, description: Cena jedne vožnje}
         note: {type: string}
         version: {type: integer}
     TransportChangeInput:
       type: object
+      description: Promena cene jedne vožnje taksijem.
       required: [effectiveMonth, amount]
       properties:
         id: {type: string}
         version: {type: integer}
         effectiveMonth: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
-        amount: {type: number, minimum: 0}
+        amount: {type: number, minimum: 0, description: Cena jedne vožnje}
         note: {type: string}
     PayrollRunInput:
       type: object

@@ -5,12 +5,18 @@
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * Promena cene jedne vožnje taksijem.
+ */
 export interface TransportChangeInput {
   id?: string;
   version?: number;
   /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
   effectiveMonth: string;
-  /** @minimum 0 */
+  /**
+     * Cena jedne vožnje
+     * @minimum 0
+     */
   amount: number;
   note?: string;
 }

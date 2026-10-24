@@ -27,12 +27,18 @@ export interface SalaryChangeInput {
   note?: string;
 }
 
+/**
+ * Promena cene jedne vožnje taksijem.
+ */
 export interface TransportChangeInput {
   id?: string;
   version?: number;
   /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
   effectiveMonth: string;
-  /** @minimum 0 */
+  /**
+     * Cena jedne vožnje
+     * @minimum 0
+     */
   amount: number;
   note?: string;
 }
@@ -448,12 +454,18 @@ export interface SalaryChange {
   version: number;
 }
 
+/**
+ * Cena jedne vožnje taksijem za zaposlenog, važeća od izabranog meseca.
+ */
 export interface TransportChange {
   id: string;
   employeeId: string;
   /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
   effectiveMonth: string;
-  /** @minimum 0 */
+  /**
+     * Cena jedne vožnje
+     * @minimum 0
+     */
   amount: number;
   note: string;
   version: number;
@@ -474,6 +486,8 @@ export type HourRowPayBreakdown = {
   fine: number;
   shortage: number;
   bankPayment: number;
+  transportRate?: number;
+  transportEligibleDays?: number;
   transportAllowance?: number;
   /** @nullable */
   transportEffectiveMonth?: string | null;
