@@ -13,7 +13,7 @@ export function duration(start: string, end: string): number {
   return b > a ? b - a : b + 1440 - a;
 }
 function taxiRideQualifiesByEnd(end: string, extraMinutes = 0): boolean {
-  const endMinute = (minutes(end) + extraMinutes) % 1440;
+  const endMinute = ((minutes(end) + extraMinutes) % 1440 + 1440) % 1440;
   return endMinute > minutes("22:00") || endMinute <= minutes("06:00");
 }
 export function interval(e: Data, actual = false): [number, number] | null {
@@ -49,25 +49,29 @@ function nightWindowOverlapMinutes(start: string, span: number, aStart: string, 
   return total;
 }
 export function hours(e: Data, shift: Data, rules: Data) {
-  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, taxiRideEligible: false, actualEntered: false };
+  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, reducedWorkHours: 0, reducedWorkMinutes: 0, countedReductionMinutes: 0, taxiRideEligible: false, actualEntered: false };
   const extraPlannedMinutes = Number(e.extraPlannedMinutes ?? 0);
+  const reducedWorkMinutes = Number(e.reducedWorkMinutes ?? 0);
   const planned = (duration(e.plannedStart, e.plannedEnd) + extraPlannedMinutes) / 60;
   const actualEntered = Boolean(e.actualStart && e.actualEnd);
   const countedStart = actualEntered ? e.actualStart : e.plannedStart;
   const countedEnd = actualEntered ? e.actualEnd : e.plannedEnd;
   const countedExtraMinutes = actualEntered ? 0 : extraPlannedMinutes;
-  const span = duration(countedStart, countedEnd) + countedExtraMinutes;
+  const countedReductionMinutes = actualEntered ? 0 : reducedWorkMinutes;
+  const span = duration(countedStart, countedEnd) + countedExtraMinutes - countedReductionMinutes;
   const nightMinutes = nightMinutesInSpan(countedStart, span, rules.nightStart, rules.nightEnd);
   const legalNightMinutes = nightMinutesInSpan(countedStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
   const overlapMinutes = nightWindowOverlapMinutes(countedStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
-  const taxiRideEligible = taxiRideQualifiesByEnd(countedEnd, countedExtraMinutes);
+  const taxiRideEligible = taxiRideQualifiesByEnd(countedEnd, countedExtraMinutes - countedReductionMinutes);
   return { planned: round(planned), actual: round(span / 60),
     night: round(nightMinutes / 60),
     legalNight: round(legalNightMinutes / 60),
-    nightOverlap: round(overlapMinutes / 60), taxiRideEligible, actualEntered,
-    countedStart, countedEnd, countedExtraMinutes, hoursSource: actualEntered ? "stvarno" : "plan" };
+    nightOverlap: round(overlapMinutes / 60), reducedWorkHours: round(countedReductionMinutes / 60),
+    reducedWorkMinutes, countedReductionMinutes, taxiRideEligible, actualEntered,
+    countedStart, countedEnd, countedExtraMinutes,
+    hoursSource: actualEntered ? "stvarno" : countedExtraMinutes || countedReductionMinutes ? "plan sa korekcijom" : "plan" };
 }
-const metricKeys = ["plannedHours", "plannedExtraHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
+const metricKeys = ["plannedHours", "plannedExtraHours", "reducedWorkHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
 function sum(rows: Data[]) {
   const out: Data = { employees: rows.length };
   for (const key of metricKeys) out[key] = round(rows.reduce((a, r) => a + (r[key] ?? 0), 0));
@@ -109,7 +113,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       actualHoursByDateDepartment.set(key, (actualHoursByDateDepartment.get(key) ?? 0) + h.actual);
     }
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: departmentId ?? e.departmentId,
-      plannedHours: 0, plannedExtraHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
+      plannedHours: 0, plannedExtraHours: 0, reducedWorkHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
       offDayQuota: effectiveQuota, vacationDays: 0, sickDays: 0, otherDays: 0 };
     const [yearNumber, monthNumber] = month.split("-").map(Number);
     const monthStart = `${month}-01`;
@@ -131,7 +135,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       const h = hours(s, shift, rules);
       const extraPlannedHours = shift.category === "work" ? Number(s.extraPlannedMinutes ?? 0) / 60 : 0;
       if (h.taxiRideEligible) transportEligibleDates.add(s.date);
-      row.plannedHours += h.planned; row.plannedExtraHours += extraPlannedHours; row.actualHours += h.actual; row.nightHours += h.night; row.legalNightHours += h.legalNight;
+      row.plannedHours += h.planned; row.plannedExtraHours += extraPlannedHours; row.reducedWorkHours += h.reducedWorkHours;
+      row.actualHours += h.actual; row.nightHours += h.night; row.legalNightHours += h.legalNight;
       if (shift.category === "work") {
         actualWorkDates.add(s.date);
       } else {
@@ -144,6 +149,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         departmentId: scheduleDepartmentId,
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
+        reducedWorkHours: Number(s.reducedWorkMinutes ?? 0) / 60, countedReductionHours: h.reducedWorkHours,
         taxiRideEligible: h.taxiRideEligible,
         countedStart: h.countedStart, countedEnd: h.countedEnd, countedExtraMinutes: h.countedExtraMinutes,
         hoursSource: h.hoursSource, actualEntered: h.actualEntered });
@@ -228,7 +234,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     };
     row.calculation = [
       `Plan: trajanje smena plus ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
-      `Obračunato: uneto stvarno vreme ako postoji; u suprotnom planirano vreme i dodatni minuti. Svaka uneta radna smena računa se kao radni dan.`,
+      `Obračunato: uneto stvarno vreme ako postoji; u suprotnom planirano vreme, dodatni minuti i umanjenje ranijeg odlaska. Svaka uneta radna smena računa se kao radni dan.`,
+      `Umanjenje rada: ${row.reducedWorkHours} h ukupno je oduzeto samo kada stvarno vreme nije uneto; ako su uneti stvarni početak i kraj, oni imaju prednost.`,
       `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h.`,
       rules.overtimeMode === "monthly"
         ? `Prekovremeno: max(0, ukupni sati zaposlenog − ugovoreni fond ${monthlyFundHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}.`
@@ -268,5 +275,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-     rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto. Ako postoje stvarna vremena, ona zamenjuju plan. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
+     rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
 }

@@ -226,6 +226,7 @@ export const GetWorkspaceResponse = zod.object({
   "departmentId": zod.string(),
   "plannedHours": zod.number(),
   "plannedExtraHours": zod.number(),
+  "reducedWorkHours": zod.number(),
   "actualHours": zod.number(),
   "nightHours": zod.number(),
   "legalNightHours": zod.number(),
@@ -500,6 +501,9 @@ export const GetScheduleQueryParams = zod.object({
 export const getScheduleResponseOneExtraPlannedMinutesMin = 0;
 export const getScheduleResponseOneExtraPlannedMinutesMax = 1440;
 
+export const getScheduleResponseOneReducedWorkMinutesMin = 0;
+export const getScheduleResponseOneReducedWorkMinutesMax = 1440;
+
 
 
 export const GetScheduleResponseItem = zod.object({
@@ -511,6 +515,7 @@ export const GetScheduleResponseItem = zod.object({
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
   "extraPlannedMinutes": zod.number().int().min(getScheduleResponseOneExtraPlannedMinutesMin).max(getScheduleResponseOneExtraPlannedMinutesMax).optional(),
+  "reducedWorkMinutes": zod.number().int().min(getScheduleResponseOneReducedWorkMinutesMin).max(getScheduleResponseOneReducedWorkMinutesMax).optional(),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
@@ -526,6 +531,9 @@ export const GetScheduleResponse = zod.array(GetScheduleResponseItem)
 export const saveScheduleBodyExtraPlannedMinutesMin = 0;
 export const saveScheduleBodyExtraPlannedMinutesMax = 1440;
 
+export const saveScheduleBodyReducedWorkMinutesMin = 0;
+export const saveScheduleBodyReducedWorkMinutesMax = 1440;
+
 
 
 export const SaveScheduleBody = zod.object({
@@ -537,6 +545,7 @@ export const SaveScheduleBody = zod.object({
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
   "extraPlannedMinutes": zod.number().int().min(saveScheduleBodyExtraPlannedMinutesMin).max(saveScheduleBodyExtraPlannedMinutesMax).optional(),
+  "reducedWorkMinutes": zod.number().int().min(saveScheduleBodyReducedWorkMinutesMin).max(saveScheduleBodyReducedWorkMinutesMax).optional(),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
@@ -546,6 +555,9 @@ export const SaveScheduleBody = zod.object({
 
 export const saveScheduleResponseOneExtraPlannedMinutesMin = 0;
 export const saveScheduleResponseOneExtraPlannedMinutesMax = 1440;
+
+export const saveScheduleResponseOneReducedWorkMinutesMin = 0;
+export const saveScheduleResponseOneReducedWorkMinutesMax = 1440;
 
 
 
@@ -558,6 +570,7 @@ export const SaveScheduleResponse = zod.object({
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
   "extraPlannedMinutes": zod.number().int().min(saveScheduleResponseOneExtraPlannedMinutesMin).max(saveScheduleResponseOneExtraPlannedMinutesMax).optional(),
+  "reducedWorkMinutes": zod.number().int().min(saveScheduleResponseOneReducedWorkMinutesMin).max(saveScheduleResponseOneReducedWorkMinutesMax).optional(),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
@@ -608,6 +621,7 @@ export const GetAnalyticsResponse = zod.object({
   "departmentId": zod.string(),
   "plannedHours": zod.number(),
   "plannedExtraHours": zod.number(),
+  "reducedWorkHours": zod.number(),
   "actualHours": zod.number(),
   "nightHours": zod.number(),
   "legalNightHours": zod.number(),
@@ -672,6 +686,7 @@ export const SavePayrollRunResponse = zod.object({
   "departmentId": zod.string(),
   "plannedHours": zod.number(),
   "plannedExtraHours": zod.number(),
+  "reducedWorkHours": zod.number(),
   "actualHours": zod.number(),
   "nightHours": zod.number(),
   "legalNightHours": zod.number(),

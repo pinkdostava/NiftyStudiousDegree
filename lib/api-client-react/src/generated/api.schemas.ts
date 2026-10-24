@@ -506,6 +506,7 @@ export interface HourRow {
   departmentId: string;
   plannedHours: number;
   plannedExtraHours: number;
+  reducedWorkHours: number;
   actualHours: number;
   nightHours: number;
   legalNightHours: number;
@@ -619,6 +620,11 @@ export interface ScheduleInput {
      * @maximum 1440
      */
   extraPlannedMinutes?: number;
+  /**
+     * @minimum 0
+     * @maximum 1440
+     */
+  reducedWorkMinutes?: number;
   confirmMultiAssignment?: boolean;
   /** @nullable */
   actualStart?: string | null;

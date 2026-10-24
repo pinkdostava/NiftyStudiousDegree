@@ -77,7 +77,7 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva", "Preostalo odmora"];
   if (req.hr.role === "owner") headers.push(
     "Model zarade", `Osnovica (${rules.currency})`, `Korekcija sati prema fondu (${rules.currency})`, `Satnica (${rules.currency})`,
     `Noćni dodatak (${rules.currency})`, `Dodatak za prekovremene (${rules.currency})`,
@@ -87,7 +87,7 @@ router.get("/export", async (req, res) => {
     `Preostalo za gotovinsku isplatu (${rules.currency})`, `PROCENA ukupno (${rules.currency}) — nije zvanični obračun`
   );
   const values = report.rows.map(r => {
-    const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.plannedExtraHours, r.actualHours, r.nightHours, r.overtimeHours,
+    const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.plannedExtraHours, r.reducedWorkHours, r.actualHours, r.nightHours, r.overtimeHours,
       r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays, r.leaveRemaining ?? "Nije podešeno"];
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
@@ -110,13 +110,14 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
+  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Umanjenje rada min", "Umanjenje primenjeno min", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
     const calculated = shift?.category === "work" ? hours(s, shift, rules) : null;
     detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", shift?.code ?? "", s.plannedStart, s.plannedEnd,
-      s.extraPlannedMinutes ?? 0, s.actualStart ?? "", s.actualEnd ?? "",
+      s.extraPlannedMinutes ?? 0, s.reducedWorkMinutes ?? 0, calculated?.countedReductionMinutes ?? 0,
+      s.actualStart ?? "", s.actualEnd ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
       calculated?.actual ?? "", calculated?.night ?? ""].map(v => typeof v === "number" ? v : cleanText(v)));
   });

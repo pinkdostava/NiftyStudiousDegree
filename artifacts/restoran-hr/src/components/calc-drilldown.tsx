@@ -12,6 +12,7 @@ const KEY_LABELS: Record<string, string> = {
   actual: 'Obračunato h', actualHours: 'Obračunato h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
   countedStart: 'Obračun od', countedEnd: 'Obračun do', countedExtraMinutes: 'Dodatno obračunato min',
+  reducedWorkHours: 'Umanjenje uneto h', countedReductionHours: 'Umanjenje primenjeno h',
   hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto', taxiRideEligible: 'Taksi vožnja se računa',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',
 };

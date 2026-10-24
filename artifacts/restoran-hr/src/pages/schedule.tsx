@@ -104,7 +104,7 @@ function YearView({ month, onPick }: { month: string; onPick: (m: string) => voi
                 <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary/30" style={{ width: `${(p / max) * 100}%` }} /></div>
                 <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${(a / max) * 100}%` }} /></div>
               </div>
-              <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)} · dodatno {fmtNum(num(y?.plannedExtraHours))}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
+               <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)} · dodatno {fmtNum(num(y?.plannedExtraHours))} · umanjeno {fmtNum(num(y?.reducedWorkHours))}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
             </button>
           );
         })}
@@ -151,7 +151,7 @@ export default function SchedulePage() {
       return `"${text.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Dodatni minuti', 'Stvarno od', 'Stvarno do', 'Napomena'],
+      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Dodatni minuti', 'Umanjenje rada minuti', 'Stvarno od', 'Stvarno do', 'Napomena'],
       ...scheduleLines.map(({ entry, employee, department, shift }) => [
         entry.date.slice(0, 10),
         weekdayShort[weekday(entry.date.slice(0, 10))],
@@ -163,6 +163,7 @@ export default function SchedulePage() {
         entry.plannedStart ?? '',
         entry.plannedEnd ?? '',
         entry.extraPlannedMinutes ?? 0,
+        entry.reducedWorkMinutes ?? 0,
         entry.actualStart ?? '',
         entry.actualEnd ?? '',
         entry.note ?? '',
@@ -242,6 +243,7 @@ export default function SchedulePage() {
                   {an.data && <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground tnum" data-testid="sector-schedule-summary">
                     <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} obrač. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
                     <span>Dodatno planirano {fmtNum(num(an.data.totals.plannedExtraHours))} h</span>
+                    <span>Umanjenje rada {fmtNum(num(an.data.totals.reducedWorkHours))} h</span>
                     <span>Noćno {fmtNum(num(an.data.totals.nightHours))} h</span>
                     <span>Prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h</span>
                     <span>Slobodni {fmtNum(num(an.data.totals.offDays), 0)}</span>
@@ -305,12 +307,13 @@ export default function SchedulePage() {
                                     <button key={en.id} type="button" onClick={() => setTarget({
                                       employee: e, date: day, entry: en, departmentId: en.departmentId ?? e.departmentId, entriesForDay,
                                     })}
-                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h planirano` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
+                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h planirano` : ''}${en.reducedWorkMinutes ? ` · −${en.reducedWorkMinutes / 60} h umanjenje${hasActual ? ' (stvarno vreme ima prednost)' : ''}` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
                                       className="relative h-7 w-full rounded-md text-[10px] font-semibold tnum transition-all hover:shadow focus:outline-none focus:ring-2 focus:ring-primary"
                                       style={{ background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` }}
                                       data-testid={index === 0 ? `cell-${e.id}-${day}` : `cell-${e.id}-${day}-${en.id}`}>
                                       {t?.code ?? '?'}
                                       {en.extraPlannedMinutes ? <span className="ml-0.5 text-[8px]">+{en.extraPlannedMinutes / 60}</span> : null}
+                                       {en.reducedWorkMinutes ? <span className="ml-0.5 text-[8px]">−{en.reducedWorkMinutes / 60}</span> : null}
                                       {hasActual && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />}
                                       {en.note && <span className="absolute left-0.5 bottom-0.5 h-1 w-1 rounded-full bg-amber-500" />}
                                     </button>
@@ -339,7 +342,7 @@ export default function SchedulePage() {
                 <tfoot className="sticky bottom-0 z-20">
                   <tr><td className="sticky left-0 z-30 bg-muted border-t border-r px-3 py-2 font-semibold">Ukupno</td>
                     <td colSpan={days.length} className="bg-muted border-t px-3 py-2 text-[11px] text-muted-foreground tnum">
-                    {an.data && <>noćno {fmtNum(num(an.data.totals.nightHours))} h · prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h · godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} d · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)} d · zelena tačka = uneto stvarno vreme (u suprotnom se obračunava plan)</>}
+                    {an.data && <>noćno {fmtNum(num(an.data.totals.nightHours))} h · prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h · umanjenje rada {fmtNum(num(an.data.totals.reducedWorkHours))} h · godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} d · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)} d · zelena tačka = uneto stvarno vreme (u suprotnom se obračunava plan)</>}
                     </td>
                     <td className="sticky right-0 z-30 bg-muted border-t border-l px-2 py-2 text-right tnum font-semibold">{an.data ? `${fmtNum(num(an.data.totals.actualHours))} / ${fmtNum(num(an.data.totals.plannedHours))}` : '…'}</td>
                   </tr>
@@ -357,7 +360,7 @@ export default function SchedulePage() {
         <p>{monthLabel(month)} · {dep === 'all' ? 'Svi sektori' : ws.departments.find((d) => d.id === dep)?.name ?? 'Sektor'}</p>
         {scheduleLines.length === 0 ? <p>Nema unosa za izabrani period i sektor.</p> : (
           <table>
-            <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Dodatno</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
+          <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Dodatno</th><th>Umanjenje</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
             <tbody>{scheduleLines.map(({ entry, employee, department, shift }) => {
               const date = entry.date.slice(0, 10);
               return <tr key={entry.id}>
@@ -366,6 +369,7 @@ export default function SchedulePage() {
                 <td>{shift?.name ?? shift?.code ?? '—'}</td>
                 <td>{entry.plannedStart ?? '—'}–{entry.plannedEnd ?? '—'}</td>
                 <td>{entry.extraPlannedMinutes ? `+${fmtNum(entry.extraPlannedMinutes / 60)} h` : '—'}</td>
+                <td>{entry.reducedWorkMinutes ? `−${fmtNum(entry.reducedWorkMinutes / 60)} h${entry.actualStart && entry.actualEnd ? ' (stvarno vreme ima prednost)' : ''}` : '—'}</td>
                 <td>{entry.actualStart && entry.actualEnd ? `${entry.actualStart}–${entry.actualEnd}` : 'Nije posebno uneto'}</td>
                 <td>{entry.note ?? ''}</td>
               </tr>;

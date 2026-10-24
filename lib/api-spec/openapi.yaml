@@ -536,6 +536,7 @@ components:
         plannedStart: {type: string}
         plannedEnd: {type: string}
         extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440}
+        reducedWorkMinutes: {type: integer, minimum: 0, maximum: 1440}
         confirmMultiAssignment: {type: boolean}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
@@ -559,13 +560,14 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, reducedWorkHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
         departmentId: {type: string}
         plannedHours: {type: number}
         plannedExtraHours: {type: number}
+        reducedWorkHours: {type: number}
         actualHours: {type: number}
         nightHours: {type: number}
         legalNightHours: {type: number}
