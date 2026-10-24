@@ -262,67 +262,6 @@ export const GetWorkspaceResponse = zod.object({
 })
 
 
-export const planHrAssistantBodyMessagesItemContentMax = 2000;
-
-export const planHrAssistantBodyMessagesMax = 12;
-
-
-
-export const PlanHrAssistantBody = zod.object({
-  "messages": zod.array(zod.object({
-  "role": zod.enum(['user', 'assistant']),
-  "content": zod.string().max(planHrAssistantBodyMessagesItemContentMax)
-})).min(1).max(planHrAssistantBodyMessagesMax)
-})
-
-export const planHrAssistantResponseReplyMax = 4000;
-
-export const planHrAssistantResponseActionsItemEmployeeNicknameMax = 160;
-
-export const planHrAssistantResponseActionsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const planHrAssistantResponseActionsItemDepartmentNameMax = 160;
-
-export const planHrAssistantResponseActionsItemShiftCodeMax = 12;
-
-export const planHrAssistantResponseActionsItemPlannedStartRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
-export const planHrAssistantResponseActionsItemPlannedEndRegExp = new RegExp('^([01]\\d|2[0-3]):[0-5]\\d$');
-export const planHrAssistantResponseActionsItemExtraPlannedMinutesMin = 0;
-export const planHrAssistantResponseActionsItemExtraPlannedMinutesMax = 1440;
-
-export const planHrAssistantResponseActionsItemFirstNameMax = 160;
-
-export const planHrAssistantResponseActionsItemLastNameMax = 160;
-
-export const planHrAssistantResponseActionsItemNicknameMax = 160;
-
-export const planHrAssistantResponseActionsItemHiredAtRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-export const planHrAssistantResponseActionsItemPositionNameMax = 160;
-
-export const planHrAssistantResponseActionsMax = 20;
-
-
-
-export const PlanHrAssistantResponse = zod.object({
-  "reply": zod.string().max(planHrAssistantResponseReplyMax),
-  "actions": zod.array(zod.object({
-  "type": zod.enum(['schedule', 'employee']),
-  "employeeNickname": zod.string().max(planHrAssistantResponseActionsItemEmployeeNicknameMax).optional(),
-  "date": zod.string().regex(planHrAssistantResponseActionsItemDateRegExp).optional(),
-  "departmentName": zod.string().max(planHrAssistantResponseActionsItemDepartmentNameMax).optional(),
-  "category": zod.enum(['work', 'off', 'vacation', 'sick', 'other']).optional(),
-  "shiftCode": zod.string().max(planHrAssistantResponseActionsItemShiftCodeMax).optional(),
-  "plannedStart": zod.string().regex(planHrAssistantResponseActionsItemPlannedStartRegExp).optional(),
-  "plannedEnd": zod.string().regex(planHrAssistantResponseActionsItemPlannedEndRegExp).optional(),
-  "extraPlannedMinutes": zod.number().int().min(planHrAssistantResponseActionsItemExtraPlannedMinutesMin).max(planHrAssistantResponseActionsItemExtraPlannedMinutesMax).optional(),
-  "firstName": zod.string().max(planHrAssistantResponseActionsItemFirstNameMax).optional(),
-  "lastName": zod.string().max(planHrAssistantResponseActionsItemLastNameMax).optional(),
-  "nickname": zod.string().max(planHrAssistantResponseActionsItemNicknameMax).optional(),
-  "hiredAt": zod.string().regex(planHrAssistantResponseActionsItemHiredAtRegExp).optional(),
-  "positionName": zod.string().max(planHrAssistantResponseActionsItemPositionNameMax).optional()
-})).max(planHrAssistantResponseActionsMax)
-})
-
-
 export const SaveRecordParams = zod.object({
   "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'payrollPayments'])
 })

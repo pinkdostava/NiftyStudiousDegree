@@ -35,8 +35,6 @@ import type {
   GetHrSheetsMetadataParams,
   GetScheduleParams,
   HealthStatus,
-  HrAssistantInput,
-  HrAssistantPlan,
   PayrollRun,
   PayrollRunInput,
   PreviewHrSheetsImportParams,
@@ -267,88 +265,6 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
 
 
 
-
-export const getPlanHrAssistantUrl = () => {
-
-
-
-
-  return `/api/hr/assistant/plan`
-}
-
-export const planHrAssistant = async (hrAssistantInput: HrAssistantInput, options?: Parameters<typeof customFetch>[1]): Promise<HrAssistantPlan> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<HrAssistantPlan>(getPlanHrAssistantUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(hrAssistantInput)
-  }
-);}
-
-
-
-
-
-export const getPlanHrAssistantMutationKey = () => ['planHrAssistant'] as const;
-
-export const getPlanHrAssistantMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planHrAssistant>>, TError,PlanHrAssistantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof planHrAssistant>>, TError,PlanHrAssistantMutationVariables, TContext> => {
-
-const mutationKey = getPlanHrAssistantMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof planHrAssistant>>, PlanHrAssistantMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  planHrAssistant(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PlanHrAssistantMutationResult = NonNullable<Awaited<ReturnType<typeof planHrAssistant>>>
-    export type PlanHrAssistantMutationBody = BodyType<HrAssistantInput>
-    export type PlanHrAssistantMutationError = ErrorType<unknown>
-    export type PlanHrAssistantMutationVariables = {data: BodyType<HrAssistantInput>}
-
-    export const usePlanHrAssistant = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planHrAssistant>>, TError,PlanHrAssistantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof planHrAssistant>>,
-        TError,
-        PlanHrAssistantMutationVariables,
-        TContext
-      > => {
-      return useMutation(getPlanHrAssistantMutationOptions(options), queryClient);
-    }
 
 export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs' | 'salaryChanges' | 'payrollPayments',) => {
 

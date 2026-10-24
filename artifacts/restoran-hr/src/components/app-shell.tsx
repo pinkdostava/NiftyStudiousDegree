@@ -13,7 +13,6 @@ import { roleLabel, errorStatus } from '@/lib/hr';
 import { ErrorBlock } from '@/components/common';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { HrAssistant } from '@/components/hr-assistant';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -156,7 +155,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </SheetContent>
         </Sheet>
         <main className="md:pl-60">
-          <HrAssistant workspace={data} />
           {!data.settings.setupComplete && loc !== '/setup' && (
             <div className="border-b bg-accent/70 px-4 md:px-8 py-2 text-xs text-accent-foreground flex items-center justify-between gap-3 no-print">
               <span>Početno podešavanje nije završeno. Unesite naziv restorana, pravila obračuna i sektore.</span>

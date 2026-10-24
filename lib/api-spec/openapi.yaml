@@ -23,20 +23,6 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workspace"}
-  /hr/assistant/plan:
-    post:
-      operationId: planHrAssistant
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/HrAssistantInput"}
-      responses:
-        "200":
-          description: AI-generated suggestions; no HR records are changed by this endpoint
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/HrAssistantPlan"}
   /hr/records/{kind}:
     post:
       operationId: saveRecord
@@ -414,48 +400,6 @@ components:
       properties:
         uploadURL: {type: string}
         objectPath: {type: string}
-    HrAssistantMessage:
-      type: object
-      required: [role, content]
-      properties:
-        role: {type: string, enum: [user, assistant]}
-        content: {type: string, maxLength: 2000}
-    HrAssistantInput:
-      type: object
-      required: [messages]
-      properties:
-        messages:
-          type: array
-          minItems: 1
-          maxItems: 12
-          items: {$ref: "#/components/schemas/HrAssistantMessage"}
-    HrAssistantAction:
-      type: object
-      required: [type]
-      properties:
-        type: {type: string, enum: [schedule, employee]}
-        employeeNickname: {type: string, maxLength: 160}
-        date: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
-        departmentName: {type: string, maxLength: 160}
-        category: {type: string, enum: [work, off, vacation, sick, other]}
-        shiftCode: {type: string, maxLength: 12}
-        plannedStart: {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$'}
-        plannedEnd: {type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$'}
-        extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440}
-        firstName: {type: string, maxLength: 160}
-        lastName: {type: string, maxLength: 160}
-        nickname: {type: string, maxLength: 160}
-        hiredAt: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
-        positionName: {type: string, maxLength: 160}
-    HrAssistantPlan:
-      type: object
-      required: [reply, actions]
-      properties:
-        reply: {type: string, maxLength: 4000}
-        actions:
-          type: array
-          maxItems: 20
-          items: {$ref: "#/components/schemas/HrAssistantAction"}
     Settings:
       type: object
       required: [restaurantName, setupComplete, nightStart, nightEnd, legalNightStart, legalNightEnd, legalNightPremiumFloorPercent, applyLegalPremiumFloor, overtimeApprovalRequired, contractAlertDays, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency, monthlyOffDayQuota, extraOffDayPolicy]
