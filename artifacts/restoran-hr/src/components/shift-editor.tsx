@@ -30,12 +30,10 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
-  const [brk, setBrk] = useState('0');
   const [extraPlannedHours, setExtraPlannedHours] = useState('0');
   const [hasActual, setHasActual] = useState(false);
   const [as, setAs] = useState('');
   const [ae, setAe] = useState('');
-  const [abrk, setAbrk] = useState('');
   const [note, setNote] = useState('');
   const [err, setErr] = useState<{ msg: string; conflict: boolean } | null>(null);
   const [confirmMultiAssignment, setConfirmMultiAssignment] = useState(false);
@@ -47,10 +45,10 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
     setEmployeeId(target.employee?.id ?? '');
     setShiftTypeId(initialTypeId);
-    setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? ''); setBrk(String(en?.breakMinutes ?? initialType?.breakMinutes ?? 0));
+    setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? '');
     setExtraPlannedHours(String((en?.extraPlannedMinutes ?? 0) / 60));
     setHasActual(!!(en?.actualStart || en?.actualEnd));
-    setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? ''); setAbrk(en?.actualBreakMinutes != null ? String(en.actualBreakMinutes) : '');
+    setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? '');
     setNote(en?.note ?? ''); setErr(null); setConfirmMultiAssignment(false);
   }, [target, ws.shiftTypes]);
 
@@ -65,7 +63,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
     const t = ws.shiftTypes.find((s) => s.id === id);
-    if (t) { setPs(t.start || ''); setPe(t.end || ''); setBrk(String(t.breakMinutes ?? 0)); }
+    if (t) { setPs(t.start || ''); setPe(t.end || ''); }
     if (t?.category !== 'work') setExtraPlannedHours('0');
   };
   const currentEmployeeId = target?.employee?.id ?? employeeId;
@@ -94,11 +92,16 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
         ...(target.entry ? { id: target.entry.id, version: target.entry.version } : {}),
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
-        plannedStart: ps || undefined, plannedEnd: pe || undefined, breakMinutes: Number(brk) || 0,
+        plannedStart: ps || undefined, plannedEnd: pe || undefined,
+        breakMinutes: target.entry?.shiftTypeId === shiftTypeId
+          ? target.entry.breakMinutes ?? st?.breakMinutes ?? 0
+          : st?.breakMinutes ?? 0,
         extraPlannedMinutes: st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
         ...(confirmed ? { confirmMultiAssignment: true } : {}),
         actualStart: hasActual ? as : null, actualEnd: hasActual ? ae : null,
-        actualBreakMinutes: hasActual && abrk !== '' ? Number(abrk) : null,
+        actualBreakMinutes: hasActual && target.entry?.shiftTypeId === shiftTypeId
+          ? target.entry.actualBreakMinutes ?? null
+          : null,
         note,
       },
     }, {
@@ -167,10 +170,9 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
             {ws.shiftTypes.length === 0 && <p className="text-xs text-amber-700">Nema definisanih tipova smena. Dodajte ih u Podešavanjima.</p>}
             <div className="rounded-lg border p-3 space-y-3">
               <div className="text-xs font-semibold">Planirano</div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <Field label="Od"><Input type="time" value={ps} onChange={(e) => setPs(e.target.value)} data-testid="input-planned-start" /></Field>
                 <Field label="Do"><Input type="time" value={pe} onChange={(e) => setPe(e.target.value)} data-testid="input-planned-end" /></Field>
-                <Field label="Pauza (min)"><Input type="number" min={0} value={brk} onChange={(e) => setBrk(e.target.value)} data-testid="input-break" /></Field>
               </div>
               {st?.category === 'work' && (
                 <div>
@@ -189,10 +191,9 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <Switch checked={hasActual} onCheckedChange={setHasActual} data-testid="switch-actual" />
               </div>
               {hasActual && (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <Field label="Od"><Input type="time" value={as} onChange={(e) => setAs(e.target.value)} data-testid="input-actual-start" /></Field>
                   <Field label="Do"><Input type="time" value={ae} onChange={(e) => setAe(e.target.value)} data-testid="input-actual-end" /></Field>
-                  <Field label="Pauza (min)"><Input type="number" min={0} value={abrk} onChange={(e) => setAbrk(e.target.value)} placeholder="kao plan" data-testid="input-actual-break" /></Field>
                 </div>
               )}
               {actualOvernight && <p className="text-[11px] text-primary">Ostvareno vreme prelazi ponoć.</p>}
