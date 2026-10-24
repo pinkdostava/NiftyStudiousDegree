@@ -34,6 +34,11 @@ export const getWorkspaceResponsePayrollPaymentsItemAccountAmountMin = 0;
 
 export const getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin = 0;
 
+export const getWorkspaceResponseEmployeeLoansItemPrincipalMin = 0.01;
+
+export const getWorkspaceResponseEmployeeLoansItemStartMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const getWorkspaceResponseEmployeeLoansItemMonthsMax = 120;
+
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
 export const getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -144,6 +149,15 @@ export const GetWorkspaceResponse = zod.object({
   "month": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemMonthRegExp),
   "accountAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemAccountAmountMin),
   "actualCashPaid": zod.number().min(getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin).nullish(),
+  "note": zod.string(),
+  "version": zod.number().int()
+})),
+  "employeeLoans": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "principal": zod.number().min(getWorkspaceResponseEmployeeLoansItemPrincipalMin),
+  "startMonth": zod.string().regex(getWorkspaceResponseEmployeeLoansItemStartMonthRegExp),
+  "months": zod.number().int().min(1).max(getWorkspaceResponseEmployeeLoansItemMonthsMax),
   "note": zod.string(),
   "version": zod.number().int()
 })),
@@ -265,6 +279,18 @@ export const GetWorkspaceResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "loanDeduction": zod.number(),
+  "loanDetails": zod.array(zod.object({
+  "loanId": zod.string(),
+  "principal": zod.number(),
+  "startMonth": zod.string(),
+  "months": zod.number().int(),
+  "installmentNumber": zod.number().int(),
+  "scheduledInstallment": zod.number(),
+  "remainingBalance": zod.number(),
+  "note": zod.string()
+})),
+  "netPay": zod.number(),
   "sickPaidDays": zod.number().int().optional(),
   "sickDailyRate": zod.number().optional(),
   "sickPaidAmount": zod.number().optional(),
@@ -305,7 +331,7 @@ export const GetWorkspaceResponse = zod.object({
 
 
 export const SaveRecordParams = zod.object({
-  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'transportChanges', 'payrollPayments'])
+  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'transportChanges', 'payrollPayments', 'employeeLoans'])
 })
 
 export const saveRecordBodySalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -677,6 +703,18 @@ export const GetAnalyticsResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "loanDeduction": zod.number(),
+  "loanDetails": zod.array(zod.object({
+  "loanId": zod.string(),
+  "principal": zod.number(),
+  "startMonth": zod.string(),
+  "months": zod.number().int(),
+  "installmentNumber": zod.number().int(),
+  "scheduledInstallment": zod.number(),
+  "remainingBalance": zod.number(),
+  "note": zod.string()
+})),
+  "netPay": zod.number(),
   "sickPaidDays": zod.number().int().optional(),
   "sickDailyRate": zod.number().optional(),
   "sickPaidAmount": zod.number().optional(),
@@ -757,6 +795,18 @@ export const SavePayrollRunResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "loanDeduction": zod.number(),
+  "loanDetails": zod.array(zod.object({
+  "loanId": zod.string(),
+  "principal": zod.number(),
+  "startMonth": zod.string(),
+  "months": zod.number().int(),
+  "installmentNumber": zod.number().int(),
+  "scheduledInstallment": zod.number(),
+  "remainingBalance": zod.number(),
+  "note": zod.string()
+})),
+  "netPay": zod.number(),
   "sickPaidDays": zod.number().int().optional(),
   "sickDailyRate": zod.number().optional(),
   "sickPaidAmount": zod.number().optional(),

@@ -114,6 +114,12 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Kazna</td><td>{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</td></tr>
             <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
             <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
+            <tr><td>Odbitak rate pozajmice po planu</td><td>{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</td></tr>
+            <tr className="payslip-total"><td>Neto zarada nakon rate</td><td>{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</td></tr>
+            {(row.payBreakdown.loanDetails ?? []).map(loan => <tr key={loan.loanId}>
+              <td>Pozajmica · rata {loan.installmentNumber}/{loan.months}</td>
+              <td>{fmtMoney(loan.scheduledInstallment, currency)} · preostalo po planu {fmtMoney(loan.remainingBalance, currency)}</td>
+            </tr>)}
             <tr><td>Taksi prevoz (dani × cena po vožnji)</td><td>{fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} dana × {fmtMoney(row.payBreakdown.transportRate ?? 0, currency)}/vožnja = {fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
             {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
             <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
@@ -168,6 +174,12 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
                   <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
+                   <div>Odbitak rate pozajmice po planu <b className="block tnum">{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</b></div>
+                   <div>Neto zarada nakon rate <b className="block tnum">{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</b></div>
+                   {(row.payBreakdown.loanDetails ?? []).map(loan => <div key={loan.loanId}>
+                     Pozajmica · rata {loan.installmentNumber}/{loan.months}
+                     <b className="block tnum">{fmtMoney(loan.scheduledInstallment, currency)} · preostalo po planu {fmtMoney(loan.remainingBalance, currency)}</b>
+                   </div>)}
                   <div>Taksi prevoz (noćni dani × cena po vožnji) <b className="block tnum">{fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} dana × {fmtMoney(row.payBreakdown.transportRate ?? 0, currency)}/vožnja = {fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
                    <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
                    <div>Prenos iz prethodnog meseca <b className="block tnum">{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</b></div>

@@ -27,7 +27,7 @@ paths:
     post:
       operationId: saveRecord
       parameters:
-        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollPayments]}}
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollPayments, employeeLoans]}}
       requestBody:
         required: true
         content:
@@ -345,6 +345,17 @@ components:
         actualCashPaid: {type: ["number", "null"], minimum: 0}
         note: {type: string}
         version: {type: integer}
+    EmployeeLoan:
+      type: object
+      required: [id, employeeId, principal, startMonth, months, note, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        principal: {type: number, minimum: 0.01}
+        startMonth: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+        months: {type: integer, minimum: 1, maximum: 120}
+        note: {type: string}
+        version: {type: integer}
     Member:
       type: object
       required: [id, email, role, version]
@@ -440,7 +451,7 @@ components:
         detail: {type: string}
     Workspace:
       type: object
-      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, payrollPayments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollRuns, audit]
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, payrollPayments, employeeLoans, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollRuns, audit]
       properties:
         role: {type: string, enum: [owner, manager, viewer]}
         settings: {$ref: "#/components/schemas/Settings"}
@@ -451,6 +462,7 @@ components:
         leaves: {type: array, items: {$ref: "#/components/schemas/Leave"}}
         adjustments: {type: array, items: {$ref: "#/components/schemas/Adjustment"}}
         payrollPayments: {type: array, items: {$ref: "#/components/schemas/PayrollPayment"}}
+        employeeLoans: {type: array, items: {$ref: "#/components/schemas/EmployeeLoan"}}
         members: {type: array, items: {$ref: "#/components/schemas/Member"}}
         contracts: {type: array, items: {$ref: "#/components/schemas/Contract"}}
         documents: {type: array, items: {$ref: "#/components/schemas/EmployeeDocument"}}
@@ -591,7 +603,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, loanDeduction, loanDetails, netPay, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -603,6 +615,22 @@ components:
             bonus: {type: number}
             fine: {type: number}
             shortage: {type: number}
+            loanDeduction: {type: number}
+            loanDetails:
+              type: array
+              items:
+                type: object
+                required: [loanId, principal, startMonth, months, installmentNumber, scheduledInstallment, remainingBalance, note]
+                properties:
+                  loanId: {type: string}
+                  principal: {type: number}
+                  startMonth: {type: string}
+                  months: {type: integer}
+                  installmentNumber: {type: integer}
+                  scheduledInstallment: {type: number}
+                  remainingBalance: {type: number}
+                  note: {type: string}
+            netPay: {type: number}
             sickPaidDays: {type: integer}
             sickDailyRate: {type: number}
             sickPaidAmount: {type: number}

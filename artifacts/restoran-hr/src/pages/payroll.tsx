@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Stat, ConfirmButton, Field } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
+import { LoanManager } from '@/components/loan-manager';
 import { useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
@@ -85,7 +86,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
@@ -93,6 +94,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.loanDeduction ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">
               {fmtMoney(row.payBreakdown?.transportAllowance ?? 0, run.currency)}
               {row.payBreakdown?.transportRate != null && <div className="text-[10px] font-normal text-muted-foreground">
@@ -200,6 +202,8 @@ export default function PayrollPage() {
   const totalBank = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.bankPayment ?? 0), 0) ?? 0;
   const totalCash = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.cashPayment ?? 0), 0) ?? 0;
   const totalTransport = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.transportAllowance ?? 0), 0) ?? 0;
+  const totalLoanDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.loanDeduction ?? 0), 0) ?? 0;
+  const totalNetPay = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.netPay ?? r.estimatedPay ?? 0), 0) ?? 0;
   const reconciledCashRows = an.data?.rows.filter(r => r.payBreakdown?.actualCashPaid != null) ?? [];
   const totalActualCash = reconciledCashRows.reduce((sum, r) => sum + Number(r.payBreakdown?.actualCashPaid ?? 0), 0);
   const totalCarryOut = reconciledCashRows.reduce((sum, r) => sum + Number(r.payBreakdown?.cashCarryOut ?? 0), 0);
@@ -209,13 +213,13 @@ export default function PayrollPage() {
     const amount = Number(raw);
     const cashRaw = cashAmounts[cashFieldKey(row.employeeId)] ?? (existing?.actualCashPaid == null ? '' : String(existing.actualCashPaid));
     const actualCashPaid = cashRaw.trim() === '' ? null : Number(cashRaw);
-    const total = Number(row.estimatedPay ?? 0);
+    const total = Number(row.payBreakdown?.netPay ?? row.estimatedPay ?? 0);
     if (!Number.isFinite(amount) || amount < 0) {
       toast({ title: 'Unesite važeći iznos isplate preko računa.', variant: 'destructive' });
       return;
     }
     if (amount > total) {
-      toast({ title: 'Iznos preko računa ne može biti veći od ukupne procene.', variant: 'destructive' });
+      toast({ title: 'Iznos preko računa ne može biti veći od procene nakon odbitka rate pozajmice.', variant: 'destructive' });
       return;
     }
     if (actualCashPaid !== null && (!Number.isFinite(actualCashPaid) || actualCashPaid < 0)) {
@@ -253,11 +257,13 @@ export default function PayrollPage() {
             <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
-          <div className="mb-4 grid grid-cols-2 gap-3">
+        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="Stvarno dato na ruke" value={reconciledCashRows.length ? fmtMoney(totalActualCash, cur) : '—'}
               hint={`${reconciledCashRows.length} zaposlenih sa unetom isplatom`} />
             <Stat label="Prenos za sledeći mesec" value={reconciledCashRows.length ? fmtMoney(totalCarryOut, cur) : '—'}
               hint="Pozitivno: dug zaposlenom · negativno: preplata" />
+            <Stat label="Rate pozajmica po planu" value={fmtMoney(totalLoanDeduction, cur)} />
+            <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa i prevoza" />
           </div>
           {ws.settings.extraOffDayPolicy === 'unpaid' && num(an.data?.totals.offDayExcess) > 0 && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
           <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
@@ -266,7 +272,7 @@ export default function PayrollPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
+                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {an.data?.rows.map((r) => {
@@ -278,7 +284,7 @@ export default function PayrollPage() {
                         const bank = Number(value);
                         const transport = Number(r.payBreakdown?.transportAllowance ?? 0);
                         const carryIn = Number(r.payBreakdown?.cashCarryIn ?? 0);
-                        const currentBaseCash = Number(r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) + transport;
+                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) + transport;
                         const cashBeforeFloor = bankAmounts[fieldKey] === undefined
                           ? Number(r.payBreakdown?.cashBaseDue ?? currentBaseCash) + carryIn
                           : currentBaseCash + carryIn;
@@ -299,7 +305,12 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtNum(r.nightHours)} / {fmtNum(r.legalNightHours)}</td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
                           <td className="px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
-                          <td className="px-2 py-2 text-right tnum font-semibold">{fmtMoney(r.estimatedPay, cur)}</td>
+                          <td className="px-2 py-2 text-right tnum font-semibold">
+                            {fmtMoney(r.estimatedPay, cur)}
+                            <div className={`text-[10px] font-normal ${Number(r.payBreakdown?.loanDeduction ?? 0) > Number(r.estimatedPay ?? 0) ? 'text-amber-700' : 'text-muted-foreground'}`}>
+                              rata po planu {fmtMoney(r.payBreakdown?.loanDeduction ?? 0, cur)} · neto {fmtMoney(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0, cur)}
+                            </div>
+                          </td>
                           <td className="px-2 py-2 text-right tnum">
                             {fmtMoney(transport, cur)}
                             {r.payBreakdown && <div className="text-[10px] text-muted-foreground">
@@ -348,6 +359,10 @@ export default function PayrollPage() {
                 ))}</ul>
               )}
             </Panel>
+          </div>
+          <div className="mt-4">
+            <LoanManager month={month} loans={ws.employeeLoans ?? []} employees={ws.employees}
+              rows={an.data?.rows ?? []} currency={cur} />
           </div>
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             <Panel title="Istorija promena plata" bodyClass="p-0" actions={<Button size="sm" variant="outline" onClick={() => { setSalaryEdit(null); setSalaryDialogOpen(true); }} data-testid="button-add-salary-change"><Plus className="mr-1 h-3.5 w-3.5" />Promena plate</Button>}>

@@ -223,6 +223,22 @@ export interface PayrollPayment {
   version: number;
 }
 
+export interface EmployeeLoan {
+  id: string;
+  employeeId: string;
+  /** @minimum 0.01 */
+  principal: number;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  startMonth: string;
+  /**
+     * @minimum 1
+     * @maximum 120
+     */
+  months: number;
+  note: string;
+  version: number;
+}
+
 export type MemberRole = typeof MemberRole[keyof typeof MemberRole];
 
 
@@ -483,6 +499,17 @@ export interface TransportChange {
   version: number;
 }
 
+export type HourRowPayBreakdownLoanDetailsItem = {
+  loanId: string;
+  principal: number;
+  startMonth: string;
+  months: number;
+  installmentNumber: number;
+  scheduledInstallment: number;
+  remainingBalance: number;
+  note: string;
+};
+
 /**
  * @nullable
  */
@@ -497,6 +524,9 @@ export type HourRowPayBreakdown = {
   bonus: number;
   fine: number;
   shortage: number;
+  loanDeduction: number;
+  loanDetails: HourRowPayBreakdownLoanDetailsItem[];
+  netPay: number;
   sickPaidDays?: number;
   sickDailyRate?: number;
   sickPaidAmount?: number;
@@ -579,6 +609,7 @@ export interface Workspace {
   leaves: Leave[];
   adjustments: Adjustment[];
   payrollPayments: PayrollPayment[];
+  employeeLoans: EmployeeLoan[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

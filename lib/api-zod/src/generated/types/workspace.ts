@@ -11,6 +11,7 @@ import type { Contract } from './contract';
 import type { Department } from './department';
 import type { Employee } from './employee';
 import type { EmployeeDocument } from './employeeDocument';
+import type { EmployeeLoan } from './employeeLoan';
 import type { Leave } from './leave';
 import type { Member } from './member';
 import type { PayrollPayment } from './payrollPayment';
@@ -33,6 +34,7 @@ export interface Workspace {
   leaves: Leave[];
   adjustments: Adjustment[];
   payrollPayments: PayrollPayment[];
+  employeeLoans: EmployeeLoan[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];
