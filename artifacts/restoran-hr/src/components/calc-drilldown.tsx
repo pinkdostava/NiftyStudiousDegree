@@ -102,7 +102,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
           <h2>Procena zarade · {row.payBreakdown.payMode}</h2>
           <table><tbody>
             <tr><td>Osnovica</td><td>{fmtMoney(row.payBreakdown.basePay, currency)}</td></tr>
-            <tr><td>Korekcija sati (stvarno − planirano)</td><td>{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</td></tr>
+            <tr><td>Korekcija sati (ostvareno − fond)</td><td>{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</td></tr>
             <tr><td>Satnica za obračun</td><td>{fmtMoney(row.payBreakdown.hourlyRate, currency)}</td></tr>
             <tr><td>Noćni dodatak</td><td>{fmtMoney(row.payBreakdown.nightPremium, currency)}</td></tr>
             <tr><td>Dodatak za prekovremeni rad</td><td>{fmtMoney(row.payBreakdown.overtimePay, currency)}</td></tr>
@@ -149,7 +149,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                 <div className="mb-2 font-semibold">Procena zarade · {row.payBreakdown.payMode}</div>
                 <div className="grid gap-2 sm:grid-cols-3">
                   <div>Osnovica <b className="block tnum">{fmtMoney(row.payBreakdown.basePay, currency)}</b></div>
-                  <div>Korekcija sati (stvarno − planirano) <b className="block tnum">{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</b></div>
+                  <div>Korekcija sati (ostvareno − fond) <b className="block tnum">{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</b></div>
                   <div>Satnica <b className="block tnum">{fmtMoney(row.payBreakdown.hourlyRate, currency)}</b></div>
                   <div>Noćni dodatak <b className="block tnum">{fmtMoney(row.payBreakdown.nightPremium, currency)}</b></div>
                   <div>Dodatak za prekovremene <b className="block tnum">{fmtMoney(row.payBreakdown.overtimePay, currency)}</b></div>
