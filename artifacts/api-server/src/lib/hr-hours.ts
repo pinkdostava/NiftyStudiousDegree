@@ -255,6 +255,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       transportEffectiveMonth: transportChange?.effectiveMonth ?? null,
       vacationDays: employeeVacationDays, vacationPaidHours: round(employeeVacationPaidHours),
       slavaDays: employeeSlavaDays, slavaPaidHours: round(employeeSlavaPaidHours),
+      slavaPaidAmount: round(employeeSlavaPaidHours * rate),
       cashPayment, total: row.estimatedPay,
       salaryEffectiveMonth: salaryChange?.effectiveMonth ?? null,
       salarySource: salaryChange ? "istorija promena plate" : contract ? "ugovor" : "profil zaposlenog",

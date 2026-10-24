@@ -564,7 +564,7 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, reducedWorkHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, vacationPaidHours, sickDays, otherDays, slavaDays, slavaPaidHours, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, reducedWorkHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
@@ -590,7 +590,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, bankPayment, cashPayment, total, vacationDays, vacationPaidHours, slavaDays, slavaPaidHours]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, bankPayment, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -615,6 +615,7 @@ components:
             vacationPaidHours: {type: number}
             slavaDays: {type: integer}
             slavaPaidHours: {type: number}
+            slavaPaidAmount: {type: number}
         calculation: {type: string}
         days: {type: array, items: {type: object, additionalProperties: true}}
     SalaryChange:

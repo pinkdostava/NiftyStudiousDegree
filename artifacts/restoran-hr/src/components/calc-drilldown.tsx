@@ -95,6 +95,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
           ['Prekovremeni sati', row.overtimeHours], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
+          ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana · ${fmtNum(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)} plaćenih sati`]] as [string, string][]) : []),
           ['Druga odsustva', row.otherDays], ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
         ].map(([label, value]) => <div key={String(label)}><span>{label}</span><b>{typeof value === 'number' ? fmtNum(value, 2) : value}</b></div>)}
       </div>
@@ -105,6 +106,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Osnovica</td><td>{fmtMoney(row.payBreakdown.basePay, currency)}</td></tr>
             <tr><td>Korekcija sati (ostvareno − fond)</td><td>{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</td></tr>
             <tr><td>Satnica za obračun</td><td>{fmtMoney(row.payBreakdown.hourlyRate, currency)}</td></tr>
+            <tr><td>Plaćena slava (već uključena u obračun, informativno)</td><td>{fmtNum(row.payBreakdown.slavaDays ?? 0, 0)} dana × {fmtNum(row.payBreakdown.slavaPaidHours ?? 0)} h × {fmtMoney(row.payBreakdown.hourlyRate, currency)}/h = {fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}; ne sabira se ponovo</td></tr>
             <tr><td>Noćni dodatak</td><td>{fmtMoney(row.payBreakdown.nightPremium, currency)}</td></tr>
             <tr><td>Dodatak za prekovremeni rad</td><td>{fmtMoney(row.payBreakdown.overtimePay, currency)}</td></tr>
             <tr><td>Nagrada</td><td>{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</td></tr>
@@ -142,6 +144,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   ['Plan', row.plannedHours], ['Obračunato', row.actualHours], ['Noćno', row.nightHours],
                   ['Prekovremeno', row.overtimeHours], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
+                  ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d · ${fmtNum(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)} h`]] as [string, string][]) : []),
                   ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="rounded-lg border px-2.5 py-1.5"><div className="text-muted-foreground">{label}</div><div className="tnum text-sm font-semibold">{typeof value === 'number' ? fmtNum(value, 2) : value}</div></div>
@@ -153,6 +156,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Osnovica <b className="block tnum">{fmtMoney(row.payBreakdown.basePay, currency)}</b></div>
                   <div>Korekcija sati (ostvareno − fond) <b className="block tnum">{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</b></div>
                   <div>Satnica <b className="block tnum">{fmtMoney(row.payBreakdown.hourlyRate, currency)}</b></div>
+                  <div>Plaćena slava · informativno, već uključena <b className="block tnum">{fmtNum(row.payBreakdown.slavaDays ?? 0, 0)} dana × {fmtNum(row.payBreakdown.slavaPaidHours ?? 0)} h = {fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}</b></div>
                   <div>Noćni dodatak <b className="block tnum">{fmtMoney(row.payBreakdown.nightPremium, currency)}</b></div>
                   <div>Dodatak za prekovremene <b className="block tnum">{fmtMoney(row.payBreakdown.overtimePay, currency)}</b></div>
                   <div>Nagrada <b className="block tnum">{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</b></div>

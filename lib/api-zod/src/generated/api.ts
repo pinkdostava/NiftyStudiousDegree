@@ -244,11 +244,11 @@ export const GetWorkspaceResponse = zod.object({
   "offDayExcess": zod.number().int(),
   "offDayQuota": zod.number().int(),
   "vacationDays": zod.number().int(),
-  "vacationPaidHours": zod.number(),
+  "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
-  "slavaDays": zod.number().int(),
-  "slavaPaidHours": zod.number(),
+  "slavaDays": zod.number().int().optional(),
+  "slavaPaidHours": zod.number().optional(),
   "leaveRemaining": zod.number().nullable(),
   "estimatedPay": zod.number().nullable(),
   "payBreakdown": zod.object({
@@ -271,10 +271,11 @@ export const GetWorkspaceResponse = zod.object({
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
   "salarySource": zod.string().optional(),
-  "vacationDays": zod.number().int(),
-  "vacationPaidHours": zod.number(),
-  "slavaDays": zod.number().int(),
-  "slavaPaidHours": zod.number()
+  "vacationDays": zod.number().int().optional(),
+  "vacationPaidHours": zod.number().optional(),
+  "slavaDays": zod.number().int().optional(),
+  "slavaPaidHours": zod.number().optional(),
+  "slavaPaidAmount": zod.number().optional()
 }).nullable(),
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
@@ -648,11 +649,11 @@ export const GetAnalyticsResponse = zod.object({
   "offDayExcess": zod.number().int(),
   "offDayQuota": zod.number().int(),
   "vacationDays": zod.number().int(),
-  "vacationPaidHours": zod.number(),
+  "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
-  "slavaDays": zod.number().int(),
-  "slavaPaidHours": zod.number(),
+  "slavaDays": zod.number().int().optional(),
+  "slavaPaidHours": zod.number().optional(),
   "leaveRemaining": zod.number().nullable(),
   "estimatedPay": zod.number().nullable(),
   "payBreakdown": zod.object({
@@ -675,10 +676,11 @@ export const GetAnalyticsResponse = zod.object({
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
   "salarySource": zod.string().optional(),
-  "vacationDays": zod.number().int(),
-  "vacationPaidHours": zod.number(),
-  "slavaDays": zod.number().int(),
-  "slavaPaidHours": zod.number()
+  "vacationDays": zod.number().int().optional(),
+  "vacationPaidHours": zod.number().optional(),
+  "slavaDays": zod.number().int().optional(),
+  "slavaPaidHours": zod.number().optional(),
+  "slavaPaidAmount": zod.number().optional()
 }).nullable(),
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
@@ -720,11 +722,11 @@ export const SavePayrollRunResponse = zod.object({
   "offDayExcess": zod.number().int(),
   "offDayQuota": zod.number().int(),
   "vacationDays": zod.number().int(),
-  "vacationPaidHours": zod.number(),
+  "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
-  "slavaDays": zod.number().int(),
-  "slavaPaidHours": zod.number(),
+  "slavaDays": zod.number().int().optional(),
+  "slavaPaidHours": zod.number().optional(),
   "leaveRemaining": zod.number().nullable(),
   "estimatedPay": zod.number().nullable(),
   "payBreakdown": zod.object({
@@ -747,10 +749,11 @@ export const SavePayrollRunResponse = zod.object({
   "total": zod.number(),
   "salaryEffectiveMonth": zod.string().nullish(),
   "salarySource": zod.string().optional(),
-  "vacationDays": zod.number().int(),
-  "vacationPaidHours": zod.number(),
-  "slavaDays": zod.number().int(),
-  "slavaPaidHours": zod.number()
+  "vacationDays": zod.number().int().optional(),
+  "vacationPaidHours": zod.number().optional(),
+  "slavaDays": zod.number().int().optional(),
+  "slavaPaidHours": zod.number().optional(),
+  "slavaPaidAmount": zod.number().optional()
 }).nullable(),
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
