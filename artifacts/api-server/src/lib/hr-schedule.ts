@@ -11,7 +11,9 @@ function belgradeDate() {
   }).format(new Date());
 }
 
-export async function saveCell(c: Client, input: Data, actor: string, opts: { leaveId?: string; importOnly?: boolean } = {}) {
+export async function saveCell(c: Client, input: Data, actor: string, opts: {
+  leaveId?: string; importOnly?: boolean; allowHistoricalBeforeHireDate?: boolean;
+} = {}) {
   const parsed = SaveScheduleBody.safeParse(input);
   if (!parsed.success) throw new HrError(400, "Neispravni podaci smene.");
   const values = parsed.data as Data;
@@ -19,7 +21,10 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
   const e = all.find(r => r.kind === "employees" && r.id === values.employeeId);
   const shift = all.find(r => r.kind === "shiftTypes" && r.id === values.shiftTypeId);
   if (!e || !shift || !dateValid(values.date)) throw new HrError(400, "Zaposleni, smena ili datum nisu validni.");
-  if (values.date < e.hiredAt || (e.leftAt && values.date > e.leftAt)) throw new HrError(409, "Datum je van perioda zaposlenja.");
+  const historicalBeforeHireDate = opts.allowHistoricalBeforeHireDate && values.date < belgradeDate();
+  if ((values.date < e.hiredAt && !historicalBeforeHireDate) || (e.leftAt && values.date > e.leftAt)) {
+    throw new HrError(409, "Datum je van perioda zaposlenja.");
+  }
   if (e.status === "inactive" && !e.leftAt && values.date >= belgradeDate()) {
     throw new HrError(409, "Neaktivan zaposleni bez datuma odlaska može se rasporediti samo za raniji datum.");
   }
