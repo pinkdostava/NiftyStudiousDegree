@@ -242,6 +242,7 @@ components:
         id: {type: string}
         version: {type: integer}
         salaryChange: {$ref: "#/components/schemas/SalaryChangeInput"}
+        transportChange: {$ref: "#/components/schemas/TransportChangeInput"}
     ActionResult:
       type: object
       required: [message]
@@ -632,6 +633,15 @@ components:
         amount: {type: number, minimum: 0}
         note: {type: string}
         version: {type: integer}
+    TransportChangeInput:
+      type: object
+      required: [effectiveMonth, amount]
+      properties:
+        id: {type: string}
+        version: {type: integer}
+        effectiveMonth: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+        amount: {type: number, minimum: 0}
+        note: {type: string}
     PayrollRunInput:
       type: object
       required: [month]

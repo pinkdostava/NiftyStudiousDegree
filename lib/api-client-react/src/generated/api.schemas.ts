@@ -27,10 +27,21 @@ export interface SalaryChangeInput {
   note?: string;
 }
 
+export interface TransportChangeInput {
+  id?: string;
+  version?: number;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  effectiveMonth: string;
+  /** @minimum 0 */
+  amount: number;
+  note?: string;
+}
+
 export interface RecordInput {
   id?: string;
   version?: number;
   salaryChange?: SalaryChangeInput;
+  transportChange?: TransportChangeInput;
   [key: string]: unknown;
  }
 

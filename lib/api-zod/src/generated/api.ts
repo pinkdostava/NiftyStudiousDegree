@@ -282,6 +282,9 @@ export const SaveRecordParams = zod.object({
 export const saveRecordBodySalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const saveRecordBodySalaryChangeAmountMin = 0;
 
+export const saveRecordBodyTransportChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const saveRecordBodyTransportChangeAmountMin = 0;
+
 
 
 export const SaveRecordBody = zod.object({
@@ -294,11 +297,21 @@ export const SaveRecordBody = zod.object({
   "payMode": zod.enum(['fixed_monthly', 'hourly']),
   "amount": zod.number().min(saveRecordBodySalaryChangeAmountMin),
   "note": zod.string().optional()
+}).optional(),
+  "transportChange": zod.object({
+  "id": zod.string().optional(),
+  "version": zod.number().int().optional(),
+  "effectiveMonth": zod.string().regex(saveRecordBodyTransportChangeEffectiveMonthRegExp),
+  "amount": zod.number().min(saveRecordBodyTransportChangeAmountMin),
+  "note": zod.string().optional()
 }).optional()
 })
 
 export const saveRecordResponseSalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const saveRecordResponseSalaryChangeAmountMin = 0;
+
+export const saveRecordResponseTransportChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const saveRecordResponseTransportChangeAmountMin = 0;
 
 
 
@@ -311,6 +324,13 @@ export const SaveRecordResponse = zod.object({
   "effectiveMonth": zod.string().regex(saveRecordResponseSalaryChangeEffectiveMonthRegExp),
   "payMode": zod.enum(['fixed_monthly', 'hourly']),
   "amount": zod.number().min(saveRecordResponseSalaryChangeAmountMin),
+  "note": zod.string().optional()
+}).optional(),
+  "transportChange": zod.object({
+  "id": zod.string().optional(),
+  "version": zod.number().int().optional(),
+  "effectiveMonth": zod.string().regex(saveRecordResponseTransportChangeEffectiveMonthRegExp),
+  "amount": zod.number().min(saveRecordResponseTransportChangeAmountMin),
   "note": zod.string().optional()
 }).optional()
 })

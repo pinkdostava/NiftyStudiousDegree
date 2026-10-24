@@ -77,5 +77,6 @@ export * from './sheetSyncConfigNicknameMappings';
 export * from './shiftType';
 export * from './shiftTypeCategory';
 export * from './transportChange';
+export * from './transportChangeInput';
 export * from './workspace';
 export * from './workspaceRole';

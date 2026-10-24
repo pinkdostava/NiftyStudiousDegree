@@ -15,7 +15,8 @@ type FormState = {
   firstName: string; lastName: string; nickname: string; phone: string; email: string; bankAccount: string;
   departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
   monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
-  salary: string; hourlyRate: string; salaryEffectiveMonth: string; annualLeaveDays: string; leaveYear: string; note: string;
+  salary: string; hourlyRate: string; salaryEffectiveMonth: string; transportAmount: string; transportEffectiveMonth: string;
+  annualLeaveDays: string; leaveYear: string; note: string;
 };
 
 function toForm(e?: Employee | null): FormState {
@@ -27,7 +28,7 @@ function toForm(e?: Employee | null): FormState {
     monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '221', weeklyHours: String(e?.weeklyHours ?? 0),
     payMode: e?.payMode ?? (e ? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly') : 'fixed_monthly'), contractType: e?.contractType ?? 'other',
     salary: e?.salary != null ? String(e.salary) : e ? '' : '65000', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
-    salaryEffectiveMonth: currentMonth(),
+    salaryEffectiveMonth: currentMonth(), transportAmount: '0', transportEffectiveMonth: currentMonth(),
     annualLeaveDays: e?.annualLeaveDays != null ? String(e.annualLeaveDays) : '', leaveYear: String(e?.leaveYear ?? new Date().getFullYear()), note: e?.note ?? '',
   };
 }
@@ -57,9 +58,14 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       const positionRate = ws.positions.find(position => position.id === employee.positionId)?.hourlyRate ?? 0;
       const amount = latestChange?.amount ?? contract?.agreedAmount ??
         (payMode === 'fixed_monthly' ? Number(employee.salary ?? 0) : Number(employee.hourlyRate ?? 0) || Number(positionRate));
+      const transportChange = ws.transportChanges
+        .filter(change => change.employeeId === employee.id && change.effectiveMonth <= period)
+        .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
       form.payMode = payMode;
       form.salary = String(amount);
       form.salaryEffectiveMonth = period;
+      form.transportAmount = String(transportChange?.amount ?? 0);
+      form.transportEffectiveMonth = period;
       setPayBaseline({ payMode, amount });
     } else {
       form.salaryEffectiveMonth = period;
@@ -67,8 +73,15 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     }
     setF(form);
     setErr(null);
-  }, [open, employee, ws.positions]);
+  }, [open, employee, ws.positions, ws.salaryChanges, ws.contracts, ws.transportChanges]);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((p) => ({ ...p, [k]: v }));
+  const setTransportMonth = (effectiveMonth: string) => {
+    const transportChange = employee
+      ? ws.transportChanges.filter(change => change.employeeId === employee.id && change.effectiveMonth <= effectiveMonth)
+        .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0]
+      : undefined;
+    setF(p => ({ ...p, transportEffectiveMonth: effectiveMonth, transportAmount: String(transportChange?.amount ?? 0) }));
+  };
   const setPayMode = (mode: PayMode) => {
     if (mode === f.payMode) return;
     if (employee) set('salary', convertPayAmount(f.salary, f.payMode, mode));
@@ -76,6 +89,9 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     set('payMode', mode);
   };
   const positions = ws.positions.filter((p) => !f.departmentId || p.departmentId === f.departmentId);
+  const employeeTransportHistory = employee
+    ? ws.transportChanges.filter(change => change.employeeId === employee.id).sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))
+    : [];
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
@@ -86,6 +102,11 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     if (employee && money && (f.salary.trim() === '' || !Number.isFinite(Number(f.salary)) || Number(f.salary) < 0)) {
       return setErr('Unesite važeću platu ili satnicu.');
     }
+    const transportAmount = f.transportAmount.trim() === '' ? 0 : Number(f.transportAmount);
+    if (money && (!Number.isFinite(transportAmount) || transportAmount < 0 ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(f.transportEffectiveMonth))) {
+      return setErr('Unesite ispravan mesečni iznos prevoza i mesec od kog važi.');
+    }
     const data: Record<string, unknown> = {
       firstName: f.firstName.trim(), lastName: f.lastName.trim(), nickname: f.nickname.trim(), phone: f.phone.trim(), email: f.email.trim(),
       departmentId: f.departmentId, positionId: f.positionId, status: f.status, hiredAt: f.hiredAt, leftAt: f.leftAt,
@@ -94,6 +115,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       leaveYear: Number(f.leaveYear) || new Date().getFullYear(), note: f.note,
     };
     let salaryChange: Record<string, unknown> | undefined;
+    let transportChange: Record<string, unknown> | undefined;
     if (money) {
       data.contractType = f.contractType;
       data.weeklyHours = Number(f.weeklyHours) || 0;
@@ -115,9 +137,25 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
         data.salary = f.salary.trim() === '' ? 0 : Number(f.salary);
         data.hourlyRate = f.hourlyRate.trim() === '' ? 0 : Number(f.hourlyRate);
       }
+      if (employee) {
+        const activeTransport = ws.transportChanges
+          .filter(change => change.employeeId === employee.id && change.effectiveMonth <= f.transportEffectiveMonth)
+          .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
+        if (transportAmount !== Number(activeTransport?.amount ?? 0)) {
+          const existingTransportChange = ws.transportChanges.find(change =>
+            change.employeeId === employee.id && change.effectiveMonth === f.transportEffectiveMonth);
+          transportChange = {
+            effectiveMonth: f.transportEffectiveMonth, amount: transportAmount, note: '',
+            ...(existingTransportChange ? { id: existingTransportChange.id, version: existingTransportChange.version } : {}),
+          };
+        }
+      } else if (transportAmount > 0) {
+        transportChange = { effectiveMonth: f.transportEffectiveMonth, amount: transportAmount, note: '' };
+      }
     }
     if (employee) { data.id = employee.id; data.version = employee.version; }
     if (salaryChange) data.salaryChange = salaryChange;
+    if (transportChange) data.transportChange = transportChange;
     saveRecord.mutate({ kind: 'employees', data }, {
       onSuccess: () => { toast({ title: employee ? 'Zaposleni ažuriran' : 'Zaposleni dodat' }); onOpenChange(false); },
       onError: (e) => setErr(errorMessage(e)),
@@ -178,6 +216,27 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
                     <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD. Pokriva ceo mesec i 4 plaćena slobodna dana; satnica za dodatke = plata ÷ 221 h." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
                     <Field label={`Početna satnica (${ws.settings.currency}/h)`} hint="Unesite direktnu satnicu ako se zaposleni obračunava samo po satu. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
                   </>}
+              <Field label={`Mesečni iznos za prevoz (${ws.settings.currency})`} hint="Odvojena stavka koja se dodaje uz gotovinsku isplatu; ne ulazi u platu." className="sm:col-span-2">
+                <Input type="number" min={0} step="0.01" value={f.transportAmount} onChange={(e) => set('transportAmount', e.target.value)} data-testid="input-transport-amount" />
+              </Field>
+              <Field label="Prevoz važi od meseca" hint="Iznos se prenosi u naredne mesece dok ga ne promenite." className="sm:col-span-2">
+                <Input type="month" required value={f.transportEffectiveMonth} onChange={(e) => setTransportMonth(e.target.value)} data-testid="input-transport-effective-month" />
+              </Field>
+              {employeeTransportHistory.length > 0 && <div className="sm:col-span-4 rounded-md border px-3 py-2">
+                <details>
+                  <summary className="cursor-pointer text-xs font-medium">Istorija prevoza ({employeeTransportHistory.length})</summary>
+                  <ul className="mt-2 max-h-28 divide-y overflow-y-auto">
+                    {employeeTransportHistory.map(change => <li key={change.id} className="flex items-center gap-2 py-1.5 text-xs">
+                      <span className="flex-1">Važi od {change.effectiveMonth}</span>
+                      <span className="tnum font-medium">{change.amount.toLocaleString('sr-RS')} {ws.settings.currency}</span>
+                      <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[11px]"
+                        onClick={() => setF(p => ({ ...p, transportEffectiveMonth: change.effectiveMonth, transportAmount: String(change.amount) }))}>
+                        Učitaj
+                      </Button>
+                    </li>)}
+                  </ul>
+                </details>
+              </div>}
               <Field label="Broj računa u banci" hint="Poverljiv podatak, vidljiv samo vlasniku. Unesite kao tekst; početne nule se čuvaju." className="sm:col-span-4">
                 <Input type="text" inputMode="text" autoComplete="off" spellCheck={false} maxLength={64} value={f.bankAccount} onChange={(e) => set('bankAccount', e.target.value)} data-testid="input-bank-account" />
               </Field>

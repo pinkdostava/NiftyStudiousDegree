@@ -88,7 +88,11 @@ router.post("/records/:kind", async (req, res) => {
   const salaryChangeInput = kind === "employees" && req.body.salaryChange != null
     ? validateRecord("salaryChanges", { ...req.body.salaryChange, employeeId: req.body.id })
     : undefined;
+  const transportChangeInput = kind === "employees" && req.body.transportChange != null
+    ? validateRecord("transportChanges", { ...req.body.transportChange, employeeId: req.body.id ?? "__new_employee__" })
+    : undefined;
   if (salaryChangeInput && req.hr.role !== "owner") throw new HrError(403, "Samo vlasnik može da menja platu.");
+  if (transportChangeInput && req.hr.role !== "owner") throw new HrError(403, "Samo vlasnik može da menja iznos prevoza.");
   if (kind === "documents" && req.hr.role === "viewer") throw new HrError(403, "Dokumentima zaposlenih pristupaju samo vlasnik i menadžer.");
   if (kind === "alertAcknowledgements" && req.hr.role === "viewer") throw new HrError(403, "Samo vlasnik i menadžer mogu potvrditi upozorenje.");
   const storedDocument = kind === "documents" && req.body.id
@@ -140,6 +144,18 @@ router.post("/records/:kind", async (req, res) => {
         if (all.some(r => r.kind === "salaryChanges" && r.id !== salaryChangeInput.id &&
           r.employeeId === input.id && r.effectiveMonth === salaryChangeInput.effectiveMonth)) {
           throw new HrError(409, "Za ovog zaposlenog već postoji promena plate koja važi od izabranog meseca.");
+        }
+      }
+      if (transportChangeInput) {
+        const previousChange = transportChangeInput.id
+          ? all.find(r => r.kind === "transportChanges" && r.id === transportChangeInput.id)
+          : undefined;
+        if (transportChangeInput.id && (!previousChange || previousChange.employeeId !== input.id)) {
+          throw new HrError(404, "Promena iznosa prevoza nije pronađena za ovog zaposlenog.");
+        }
+        if (all.some(r => r.kind === "transportChanges" && r.id !== transportChangeInput.id &&
+          r.employeeId === input.id && r.effectiveMonth === transportChangeInput.effectiveMonth)) {
+          throw new HrError(409, "Za ovog zaposlenog već postoji promena prevoza koja važi od izabranog meseca.");
         }
       }
     }
@@ -211,6 +227,14 @@ router.post("/records/:kind", async (req, res) => {
         : undefined;
       const savedSalaryChange = await putRecord(c, "salaryChanges", salaryChange);
       await audit(c, req.hr.userId, oldSalaryChange ? "Izmena" : "Unos", "salaryChanges", savedSalaryChange.id, oldSalaryChange, savedSalaryChange);
+    }
+    if (transportChangeInput) {
+      const transportChange: Data = { ...transportChangeInput, employeeId: saved.id };
+      const oldTransportChange = transportChange.id
+        ? all.find(r => r.kind === "transportChanges" && r.id === transportChange.id)
+        : undefined;
+      const savedTransportChange = await putRecord(c, "transportChanges", transportChange);
+      await audit(c, req.hr.userId, oldTransportChange ? "Izmena" : "Unos", "transportChanges", savedTransportChange.id, oldTransportChange, savedTransportChange);
     }
     if (kind === "leaves") await applyLeave(c, saved, req.hr.userId, all, await settings(c));
     await audit(c, req.hr.userId, old ? "Izmena" : "Unos", kind, saved.id, old, saved);

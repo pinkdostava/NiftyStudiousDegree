@@ -5,10 +5,12 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { SalaryChangeInput } from './salaryChangeInput';
+import type { TransportChangeInput } from './transportChangeInput';
 
 export interface RecordInput {
   id?: string;
   version?: number;
   salaryChange?: SalaryChangeInput;
+  transportChange?: TransportChangeInput;
   [key: string]: unknown;
  }
