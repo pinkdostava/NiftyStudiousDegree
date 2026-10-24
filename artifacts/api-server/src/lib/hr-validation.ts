@@ -5,6 +5,11 @@ const day = z.string().refine(dateValid, "Neispravan datum");
 const month = z.string().refine(monthValid, "Neispravan mesec");
 const name = z.string().trim().min(1).max(160);
 const money = z.coerce.number().finite().min(0).max(1e10);
+export function supportsDepartmentDailyRate(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const normalized = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("sr-Latn");
+  return normalized === "lozaci" || normalized === "ciscenje lokala";
+}
 const base = { id: z.string().optional(), version: z.number().int().positive().optional() };
 export const recordSchemas: Record<string, z.ZodTypeAny> = {
   employees: z.object({ ...base, firstName: name, lastName: name, nickname: name,

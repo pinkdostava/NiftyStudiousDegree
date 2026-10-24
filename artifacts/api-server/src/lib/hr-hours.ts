@@ -1,5 +1,6 @@
 import type { Data } from "./hr-store";
 import { SLAVA_PAID_HOURS, withSlavaSchedule } from "./hr-slava";
+import { supportsDepartmentDailyRate } from "./hr-validation";
 
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const FIXED_SALARY_WORK_DAYS = 26;
@@ -137,7 +138,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         if (shifts.get(entry.shiftTypeId)?.category !== "work") continue;
         const sectorId = entry.departmentId ?? e.departmentId;
         const sector = departmentById.get(sectorId);
-        if (Number(sector?.dailyRate ?? 0) <= 0) continue;
+        if (!supportsDepartmentDailyRate(sector?.name) || Number(sector?.dailyRate ?? 0) <= 0) continue;
         const dates = dailyWageDatesByDepartment.get(sectorId) ?? new Set<string>();
         dates.add(entry.date);
         dailyWageDatesByDepartment.set(sectorId, dates);

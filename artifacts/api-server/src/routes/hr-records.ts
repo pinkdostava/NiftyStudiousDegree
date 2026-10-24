@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { GetWorkspaceResponse, SaveRecordBody, SaveRecordParams, SaveSettingsBody } from "@workspace/api-zod";
 import { pool } from "@workspace/db";
 import { atomic, records, entries, settings, putRecord, audit, unseal, HrError, type Data } from "../lib/hr-store";
-import { validateRecord, ruleSchema } from "../lib/hr-validation";
+import { validateRecord, ruleSchema, supportsDepartmentDailyRate } from "../lib/hr-validation";
 import { analytics } from "../lib/hr-hours";
 import { applyLeave } from "../lib/hr-schedule";
 import { belgradeToday, employeeHasSlavaOn } from "../lib/hr-slava";
@@ -195,11 +195,18 @@ router.post("/records/:kind", async (req, res) => {
     }
     if (kind === "departments" && all.some(r => r.kind === kind && r.id !== input.id && r.name.toLowerCase() === input.name.toLowerCase())) throw new HrError(409, "Sektor sa ovim nazivom već postoji.");
     if (kind === "departments") {
+      const dailyRateAllowed = supportsDepartmentDailyRate(input.name);
       if (req.hr.role !== "owner") {
         if (Object.hasOwn(req.body, "dailyRate")) throw new HrError(403, "Samo vlasnik može da podešava dnevnicu sektora.");
-        input.dailyRate = old?.dailyRate ?? 0;
+        if (supportsDepartmentDailyRate(old?.name) !== dailyRateAllowed) {
+          throw new HrError(403, "Samo vlasnik može da menja naziv sektora sa dnevnicom.");
+        }
+        input.dailyRate = dailyRateAllowed ? old?.dailyRate ?? 0 : 0;
       } else {
-        input.dailyRate = Number(input.dailyRate ?? old?.dailyRate ?? 0);
+        if (!dailyRateAllowed && Object.hasOwn(req.body, "dailyRate") && Number(req.body.dailyRate ?? 0) > 0) {
+          throw new HrError(400, "Dnevnica može da se podesi samo za sektore Ložači i Čišćenje lokala.");
+        }
+        input.dailyRate = dailyRateAllowed ? Number(input.dailyRate ?? old?.dailyRate ?? 0) : 0;
       }
     }
     if (kind === "positions") {
