@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { HourRowPayBreakdownDailySectorWagesItem } from './hourRowPayBreakdownDailySectorWagesItem';
 import type { HourRowPayBreakdownLoanDetailsItem } from './hourRowPayBreakdownLoanDetailsItem';
 
 /**
@@ -20,6 +21,8 @@ export type HourRowPayBreakdown = {
   bonus: number;
   fine: number;
   shortage: number;
+  dailySectorWageTotal: number;
+  dailySectorWages: HourRowPayBreakdownDailySectorWagesItem[];
   loanDeduction: number;
   loanDetails: HourRowPayBreakdownLoanDetailsItem[];
   netPay: number;

@@ -12,17 +12,22 @@ import { useToast } from '@/hooks/use-toast';
 import { can, errorMessage, fmtMoney } from '@/lib/hr';
 
 const SWATCHES = ['#1f56d6', '#0e8fb8', '#14866d', '#c27c0e', '#c2410c', '#9d3b8f', '#5b5bd6', '#4b5563'];
+const isLozaciSector = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn') === 'lozaci';
 
 function DeptDialog({ open, onOpenChange, dept }: { open: boolean; onOpenChange: (o: boolean) => void; dept: Department | null }) {
+  const ws = useWs();
   const { saveRecord } = useHrMutations();
+  const money = can.money(ws.role);
   const [name, setName] = useState('');
   const [color, setColor] = useState(SWATCHES[0]);
+  const [dailyRate, setDailyRate] = useState('0');
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { if (open) { setName(dept?.name ?? ''); setColor(dept?.color ?? SWATCHES[0]); setErr(null); } }, [open, dept]);
+  useEffect(() => { if (open) { setName(dept?.name ?? ''); setColor(dept?.color ?? SWATCHES[0]); setDailyRate(String(dept?.dailyRate ?? 0)); setErr(null); } }, [open, dept]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setErr('Naziv je obavezan.');
     const data: Record<string, unknown> = { name: name.trim(), color };
+    if (money) data.dailyRate = Number(dailyRate) || 0;
     if (dept) { data.id = dept.id; data.version = dept.version; }
     saveRecord.mutate({ kind: 'departments', data }, { onSuccess: () => onOpenChange(false), onError: (x) => setErr(errorMessage(x)) });
   };
@@ -38,6 +43,10 @@ function DeptDialog({ open, onOpenChange, dept }: { open: boolean; onOpenChange:
               <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-7 w-10 rounded border bg-transparent" data-testid="input-department-color" />
             </div>
           </Field>
+          {money && <Field label={`Dnevnica po radnom danu (${ws.settings.currency})`}>
+            <Input type="number" min={0} step="0.01" value={dailyRate} onChange={(e) => setDailyRate(e.target.value)} data-testid="input-department-daily-rate" />
+            <p className="mt-1 text-xs text-muted-foreground">Za svaki kalendarski dan sa radnom smenom u ovom sektoru računa se jedna dnevnica po zaposlenom. Dodaje se uz redovnu platu.</p>
+          </Field>}
           {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}
           <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending} data-testid="button-save-department">Sačuvaj</Button></DialogFooter>
         </form>
@@ -112,7 +121,9 @@ export default function DepartmentsPage() {
               <section key={d.id} className="rounded-xl border bg-card shadow-sm overflow-hidden rise" style={{ animationDelay: `${i * 40}ms` }} data-testid={`card-department-${d.id}`}>
                 <div className="h-1" style={{ background: d.color }} />
                 <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2">
-                  <div><h3 className="font-display text-lg font-semibold">{d.name}</h3><p className="text-xs text-muted-foreground tnum">{staff} aktivnih · {positions.length} pozicija</p></div>
+                   <div><h3 className="font-display text-lg font-semibold">{d.name}</h3><p className="text-xs text-muted-foreground tnum">{staff} aktivnih · {positions.length} pozicija</p>
+                     {money && (Number(d.dailyRate ?? 0) > 0 || isLozaciSector(d.name)) && <p className="mt-1 text-xs font-medium text-orange-800">Dnevnica: {fmtMoney(d.dailyRate ?? 0, ws.settings.currency)} / dan</p>}
+                   </div>
                   {editable && <div className="flex">
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setDEdit(d); setDOpen(true); }} data-testid={`button-edit-department-${d.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
                     <ConfirmButton title={`Obrisati sektor ${d.name}?`} description="Sektor koji ima zaposlene ili pozicije ne može se obrisati. Prvo ih premestite." onConfirm={() => del('departments', d.id)}

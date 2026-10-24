@@ -114,6 +114,11 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Kazna</td><td>{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</td></tr>
             <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
             <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
+            <tr><td>Dnevnice po sektorima · ukupno</td><td>{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</td></tr>
+            {(row.payBreakdown.dailySectorWages ?? []).map(item => <tr key={item.departmentId}>
+              <td>Dnevnica · {item.departmentName}</td>
+              <td>{item.days} dana × {fmtMoney(item.dailyRate, currency)} = {fmtMoney(item.amount, currency)} · {item.dates.map(date => fmtDate(date)).join(', ')}</td>
+            </tr>)}
             <tr><td>Odbitak rate pozajmice po planu</td><td>{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</td></tr>
             <tr className="payslip-total"><td>Neto zarada nakon rate</td><td>{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</td></tr>
             {(row.payBreakdown.loanDetails ?? []).map(loan => <tr key={loan.loanId}>
@@ -174,6 +179,11 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
                   <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
+                   <div>Dnevnice po sektorima · ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</b></div>
+                   {(row.payBreakdown.dailySectorWages ?? []).map(item => <div key={item.departmentId}>
+                     Dnevnica · {item.departmentName}
+                     <b className="block tnum">{item.days} dana × {fmtMoney(item.dailyRate, currency)} = {fmtMoney(item.amount, currency)} · {item.dates.map(date => fmtDate(date)).join(', ')}</b>
+                   </div>)}
                    <div>Odbitak rate pozajmice po planu <b className="block tnum">{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</b></div>
                    <div>Neto zarada nakon rate <b className="block tnum">{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</b></div>
                    {(row.payBreakdown.loanDetails ?? []).map(loan => <div key={loan.loanId}>

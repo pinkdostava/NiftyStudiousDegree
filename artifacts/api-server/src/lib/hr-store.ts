@@ -159,6 +159,16 @@ export async function initializeHr() {
       }
       await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-monthly-hours-221',$1)", [{ updatedEmployees }]);
     }
+    const lozaciSectorMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-lozaci-sector-daily-rate'");
+    if (!lozaciSectorMigration.rowCount) {
+      const departments = await records(c, "departments");
+      const normalizedName = (value: unknown) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+      if (!departments.some(department => normalizedName(department.name) === "lozaci")) {
+        const department = await putRecord(c, "departments", { name: "Ložači", color: "#c2410c", dailyRate: 0 });
+        await audit(c, "system", "Dodavanje sektora", "departments", department.id, null, department);
+      }
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-lozaci-sector-daily-rate',$1)", [{}]);
+    }
     const ownerEmail = process.env.HR_OWNER_EMAIL?.trim().toLowerCase();
     if (!ownerEmail) throw new Error("HR_OWNER_EMAIL is required");
     await c.query("INSERT INTO hr_records(id,kind,payload,version) VALUES($1,'members',$2,1) ON CONFLICT(id) DO NOTHING",

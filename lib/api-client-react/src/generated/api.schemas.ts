@@ -122,6 +122,8 @@ export interface Department {
   id: string;
   name: string;
   color: string;
+  /** @minimum 0 */
+  dailyRate?: number;
   demo?: boolean;
   version: number;
 }
@@ -499,6 +501,15 @@ export interface TransportChange {
   version: number;
 }
 
+export type HourRowPayBreakdownDailySectorWagesItem = {
+  departmentId: string;
+  departmentName: string;
+  days: number;
+  dailyRate: number;
+  amount: number;
+  dates: string[];
+};
+
 export type HourRowPayBreakdownLoanDetailsItem = {
   loanId: string;
   principal: number;
@@ -524,6 +535,8 @@ export type HourRowPayBreakdown = {
   bonus: number;
   fine: number;
   shortage: number;
+  dailySectorWageTotal: number;
+  dailySectorWages: HourRowPayBreakdownDailySectorWagesItem[];
   loanDeduction: number;
   loanDetails: HourRowPayBreakdownLoanDetailsItem[];
   netPay: number;
@@ -575,6 +588,7 @@ export interface HourRow {
   vacationPaidHours?: number;
   sickDays: number;
   otherDays: number;
+  dailySectorWageTotal: number;
   slavaDays?: number;
   slavaPaidHours?: number;
   /** @nullable */

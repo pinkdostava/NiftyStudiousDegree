@@ -287,6 +287,7 @@ components:
         id: {type: string}
         name: {type: string}
         color: {type: string}
+        dailyRate: {type: number, minimum: 0}
         demo: {type: boolean}
         version: {type: integer}
     Position:
@@ -577,7 +578,7 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, reducedWorkHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, plannedExtraHours, reducedWorkHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, dailySectorWageTotal, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
@@ -597,13 +598,14 @@ components:
         vacationPaidHours: {type: number}
         sickDays: {type: integer}
         otherDays: {type: integer}
+        dailySectorWageTotal: {type: number}
         slavaDays: {type: integer}
         slavaPaidHours: {type: number}
         leaveRemaining: {type: ["number", "null"]}
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, loanDeduction, loanDetails, netPay, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -615,6 +617,19 @@ components:
             bonus: {type: number}
             fine: {type: number}
             shortage: {type: number}
+            dailySectorWageTotal: {type: number}
+            dailySectorWages:
+              type: array
+              items:
+                type: object
+                required: [departmentId, departmentName, days, dailyRate, amount, dates]
+                properties:
+                  departmentId: {type: string}
+                  departmentName: {type: string}
+                  days: {type: integer}
+                  dailyRate: {type: number}
+                  amount: {type: number}
+                  dates: {type: array, items: {type: string}}
             loanDeduction: {type: number}
             loanDetails:
               type: array

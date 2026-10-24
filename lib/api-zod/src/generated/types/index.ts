@@ -42,6 +42,7 @@ export * from './healthStatus';
 export * from './hourRow';
 export * from './hourRowDaysItem';
 export * from './hourRowPayBreakdown';
+export * from './hourRowPayBreakdownDailySectorWagesItem';
 export * from './hourRowPayBreakdownLoanDetailsItem';
 export * from './leave';
 export * from './leaveStatus';

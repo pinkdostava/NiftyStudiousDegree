@@ -32,7 +32,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
       ctx.addIssue({ code: "custom", message: "Unesite i naziv slave i njen datum.", path: ["slavaMonthDay"] });
     }
   }),
-  departments: z.object({ ...base, name, color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6") }),
+  departments: z.object({ ...base, name, color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6"), dailyRate: money.default(0) }),
   positions: z.object({ ...base, name, departmentId: name, hourlyRate: money.default(0) }),
   shiftTypes: z.object({ ...base, name, code: z.string().trim().min(1).max(12), color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     category: z.enum(["work", "off", "vacation", "sick", "other", "slava"]), start: time, end: time }),

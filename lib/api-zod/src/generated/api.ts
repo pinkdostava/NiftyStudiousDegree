@@ -29,6 +29,8 @@ export const getWorkspaceResponseEmployeesItemSlavaNameMax = 160;
 export const getWorkspaceResponseEmployeesItemSlavaMonthDayRegExp = new RegExp('^(?:|(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))$');
 export const getWorkspaceResponseEmployeesItemBankAccountMax = 64;
 
+export const getWorkspaceResponseDepartmentsItemDailyRateMin = 0;
+
 export const getWorkspaceResponsePayrollPaymentsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponsePayrollPaymentsItemAccountAmountMin = 0;
 
@@ -103,6 +105,7 @@ export const GetWorkspaceResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "color": zod.string(),
+  "dailyRate": zod.number().min(getWorkspaceResponseDepartmentsItemDailyRateMin).optional(),
   "demo": zod.boolean().optional(),
   "version": zod.number().int()
 })),
@@ -264,6 +267,7 @@ export const GetWorkspaceResponse = zod.object({
   "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
+  "dailySectorWageTotal": zod.number(),
   "slavaDays": zod.number().int().optional(),
   "slavaPaidHours": zod.number().optional(),
   "leaveRemaining": zod.number().nullable(),
@@ -279,6 +283,15 @@ export const GetWorkspaceResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "dailySectorWageTotal": zod.number(),
+  "dailySectorWages": zod.array(zod.object({
+  "departmentId": zod.string(),
+  "departmentName": zod.string(),
+  "days": zod.number().int(),
+  "dailyRate": zod.number(),
+  "amount": zod.number(),
+  "dates": zod.array(zod.string())
+})),
   "loanDeduction": zod.number(),
   "loanDetails": zod.array(zod.object({
   "loanId": zod.string(),
@@ -688,6 +701,7 @@ export const GetAnalyticsResponse = zod.object({
   "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
+  "dailySectorWageTotal": zod.number(),
   "slavaDays": zod.number().int().optional(),
   "slavaPaidHours": zod.number().optional(),
   "leaveRemaining": zod.number().nullable(),
@@ -703,6 +717,15 @@ export const GetAnalyticsResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "dailySectorWageTotal": zod.number(),
+  "dailySectorWages": zod.array(zod.object({
+  "departmentId": zod.string(),
+  "departmentName": zod.string(),
+  "days": zod.number().int(),
+  "dailyRate": zod.number(),
+  "amount": zod.number(),
+  "dates": zod.array(zod.string())
+})),
   "loanDeduction": zod.number(),
   "loanDetails": zod.array(zod.object({
   "loanId": zod.string(),
@@ -780,6 +803,7 @@ export const SavePayrollRunResponse = zod.object({
   "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
   "otherDays": zod.number().int(),
+  "dailySectorWageTotal": zod.number(),
   "slavaDays": zod.number().int().optional(),
   "slavaPaidHours": zod.number().optional(),
   "leaveRemaining": zod.number().nullable(),
@@ -795,6 +819,15 @@ export const SavePayrollRunResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "dailySectorWageTotal": zod.number(),
+  "dailySectorWages": zod.array(zod.object({
+  "departmentId": zod.string(),
+  "departmentName": zod.string(),
+  "days": zod.number().int(),
+  "dailyRate": zod.number(),
+  "amount": zod.number(),
+  "dates": zod.array(zod.string())
+})),
   "loanDeduction": zod.number(),
   "loanDetails": zod.array(zod.object({
   "loanId": zod.string(),

@@ -9,6 +9,8 @@ export interface Department {
   id: string;
   name: string;
   color: string;
+  /** @minimum 0 */
+  dailyRate?: number;
   demo?: boolean;
   version: number;
 }

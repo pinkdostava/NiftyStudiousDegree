@@ -25,7 +25,11 @@ function workspaceDefaults(record: Data): Data {
     documentId: "", note: "", weeklyHours: 0,
   });
   if (record.kind === "documents") Object.assign(base, { archived: false, expiresAt: "", notes: "" });
+  if (record.kind === "departments") Object.assign(base, { dailyRate: 0 });
   const normalized = { ...base, ...record };
+  if (record.kind === "departments") {
+    normalized.dailyRate = Number.isFinite(Number(record.dailyRate)) ? Number(record.dailyRate) : 0;
+  }
   if (record.kind === "employees") {
     normalized.phone = record.phone ?? "";
     normalized.email = record.email ?? "";
@@ -52,6 +56,7 @@ export function redact(all: Data[], role: string): Data[] {
     if (role !== "owner") {
       delete out.salary; delete out.hourlyRate; delete out.bankAccount;
       delete out.address; delete out.slavaName; delete out.slavaMonthDay;
+      delete out.dailyRate;
       delete out.agreedAmount;
       if (r.kind === "positions") out.hourlyRate = 0;
       if (r.kind === "shiftTypes" && r.category === "slava") {
@@ -189,6 +194,14 @@ router.post("/records/:kind", async (req, res) => {
       }
     }
     if (kind === "departments" && all.some(r => r.kind === kind && r.id !== input.id && r.name.toLowerCase() === input.name.toLowerCase())) throw new HrError(409, "Sektor sa ovim nazivom već postoji.");
+    if (kind === "departments") {
+      if (req.hr.role !== "owner") {
+        if (Object.hasOwn(req.body, "dailyRate")) throw new HrError(403, "Samo vlasnik može da podešava dnevnicu sektora.");
+        input.dailyRate = old?.dailyRate ?? 0;
+      } else {
+        input.dailyRate = Number(input.dailyRate ?? old?.dailyRate ?? 0);
+      }
+    }
     if (kind === "positions") {
       if (!all.some(r => r.kind === "departments" && r.id === input.departmentId)) throw new HrError(400, "Sektor ne postoji.");
       if (req.hr.role !== "owner") input.hourlyRate = old?.hourlyRate ?? 0;

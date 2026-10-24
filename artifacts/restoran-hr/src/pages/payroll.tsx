@@ -310,6 +310,9 @@ export default function PayrollPage() {
                             <div className={`text-[10px] font-normal ${Number(r.payBreakdown?.loanDeduction ?? 0) > Number(r.estimatedPay ?? 0) ? 'text-amber-700' : 'text-muted-foreground'}`}>
                               rata po planu {fmtMoney(r.payBreakdown?.loanDeduction ?? 0, cur)} · neto {fmtMoney(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0, cur)}
                             </div>
+                            {!!r.payBreakdown?.dailySectorWages?.length && <div className="text-[10px] font-normal text-orange-800">
+                              Dnevnice {r.payBreakdown.dailySectorWages.map(item => `${item.departmentName}: ${item.days} × ${fmtMoney(item.dailyRate, cur)}`).join(' · ')} · ukupno {fmtMoney(r.payBreakdown.dailySectorWageTotal, cur)}
+                            </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum">
                             {fmtMoney(transport, cur)}
