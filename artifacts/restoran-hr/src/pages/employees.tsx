@@ -11,7 +11,7 @@ import { PageHeader, EmptyBlock, ConfirmButton, Dot, ReadOnlyNote } from '@/comp
 import { EmployeeForm } from '@/components/employee-form';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, fullName, initials, fmtDate, fmtMoney } from '@/lib/hr';
+import { can, currentMonth, fullName, initials, fmtDate, fmtMoney } from '@/lib/hr';
 
 export default function EmployeesPage() {
   const ws = useWs();
@@ -24,9 +24,16 @@ export default function EmployeesPage() {
   const [open, setOpen] = useState(false);
   const editable = can.edit(ws.role);
   const money = can.money(ws.role);
+  const payrollMonth = currentMonth();
 
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
   const posMap = useMemo(() => new Map(ws.positions.map((p) => [p.id, p])), [ws.positions]);
+  const currentPayMap = useMemo(() => {
+    const changes = ws.salaryChanges
+      .filter((change) => change.effectiveMonth <= payrollMonth)
+      .sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
+    return new Map(changes.map((change) => [change.employeeId, change]));
+  }, [ws.salaryChanges, payrollMonth]);
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return ws.employees
@@ -78,10 +85,11 @@ export default function EmployeesPage() {
           <ul className="divide-y">
             {list.map((e) => {
               const d = depMap.get(e.departmentId);
-              const payMode = e.payMode ?? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly');
+              const payChange = currentPayMap.get(e.id);
+              const payMode = payChange?.payMode ?? e.payMode ?? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly');
               const payAmount = payMode === 'fixed_monthly'
-                ? Number(e.salary ?? 0)
-                : Number(e.hourlyRate ?? 0) || Number(posMap.get(e.positionId)?.hourlyRate ?? 0);
+                ? Number(payChange?.amount ?? e.salary ?? 0)
+                : Number(payChange?.amount ?? e.hourlyRate ?? 0) || Number(posMap.get(e.positionId)?.hourlyRate ?? 0);
               return (
                 <li key={e.id} className="group grid grid-cols-[1fr_auto] md:grid-cols-[2fr_1.2fr_1.2fr_1fr_0.9fr_auto] items-center gap-3 px-4 py-2.5 hover:bg-accent/30 transition-colors" data-testid={`row-employee-${e.id}`}>
                   <Link href={`/employees/${e.id}`} className="flex items-center gap-3 min-w-0" data-testid={`link-employee-${e.id}`}>
