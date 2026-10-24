@@ -41,6 +41,29 @@ export default function ReportsPage() {
     }
     return { amount, days, byDepartment };
   }, [an.data?.rows, ws.employees]);
+  const sectorWageSummary = useMemo(() => {
+    const byDepartment = new Map<string, { name: string; days: number; amount: number; dailyRate: number }>();
+    let amount = 0;
+    for (const row of an.data?.rows ?? []) {
+      for (const item of row.payBreakdown?.dailySectorWages ?? []) {
+        const current = byDepartment.get(item.departmentId) ?? {
+          name: item.departmentName,
+          days: 0,
+          amount: 0,
+          dailyRate: num(item.dailyRate),
+        };
+        current.days += num(item.days);
+        current.amount += num(item.amount);
+        current.dailyRate = num(item.dailyRate);
+        byDepartment.set(item.departmentId, current);
+        amount += num(item.amount);
+      }
+    }
+    const hint = [...byDepartment.values()]
+      .map((item) => `${item.name}: ${fmtNum(item.days, 0)} dana × ${fmtMoney(item.dailyRate, ws.settings.currency)} = ${fmtMoney(item.amount, ws.settings.currency)}`)
+      .join(' · ') || 'Nema dnevnica u izabranom mesecu.';
+    return { amount, hint };
+  }, [an.data?.rows, ws.settings.currency]);
   const compare = [
     { name: 'Plan', Prethodni: num(p.plannedHours), Tekući: num(t.plannedHours) },
     { name: 'Dodatno planirano', Prethodni: num(p.plannedExtraHours), Tekući: num(t.plannedExtraHours) },
@@ -70,7 +93,7 @@ export default function ReportsPage() {
 
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
-          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-9' : 'xl:grid-cols-8'} gap-3 mb-4`}>
+          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-10' : 'xl:grid-cols-8'} gap-3 mb-4`}>
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
             <Stat label="Dodatno planirano h" value={fmtNum(num(t.plannedExtraHours))} delta={delta(num(t.plannedExtraHours), num(p.plannedExtraHours))} hint="Ulazi u obračun kada stvarno vreme nije posebno uneto" />
@@ -80,6 +103,7 @@ export default function ReportsPage() {
             <Stat label="Odsustva d" value={fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays) + (money ? num(t.slavaDays) : 0), 0)} hint={money ? `GO ${fmtNum(num(t.vacationDays), 0)} d / ${fmtNum(num(t.vacationPaidHours))} h plaćeno · bol. ${fmtNum(num(t.sickDays), 0)} · slava ${fmtNum(num(t.slavaDays), 0)} d / ${fmtNum(num(t.slavaPaidHours))} h plaćeno` : `GO ${fmtNum(num(t.vacationDays), 0)} · bol. ${fmtNum(num(t.sickDays), 0)}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(t.offDays), 0)} / ${fmtNum(num(t.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} po zaposlenom`} />
             {money && <Stat label="Taksi prevoz" value={fmtMoney(transportSummary.amount, ws.settings.currency)} hint={`${fmtNum(transportSummary.days, 0)} kvalifikujućih dana / vožnji`} />}
+            {money && <Stat label="Dnevnice po sektorima" value={fmtMoney(sectorWageSummary.amount, ws.settings.currency)} hint={sectorWageSummary.hint} />}
           </div>
           <div className="grid gap-4 lg:grid-cols-2 mb-4">
             <Panel title="Mesec prema prethodnom">

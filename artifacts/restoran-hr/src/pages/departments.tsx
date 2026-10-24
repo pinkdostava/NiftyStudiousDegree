@@ -12,7 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { can, errorMessage, fmtMoney } from '@/lib/hr';
 
 const SWATCHES = ['#1f56d6', '#0e8fb8', '#14866d', '#c27c0e', '#c2410c', '#9d3b8f', '#5b5bd6', '#4b5563'];
-const isLozaciSector = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn') === 'lozaci';
 
 function DeptDialog({ open, onOpenChange, dept }: { open: boolean; onOpenChange: (o: boolean) => void; dept: Department | null }) {
   const ws = useWs();
@@ -122,7 +121,7 @@ export default function DepartmentsPage() {
                 <div className="h-1" style={{ background: d.color }} />
                 <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-2">
                    <div><h3 className="font-display text-lg font-semibold">{d.name}</h3><p className="text-xs text-muted-foreground tnum">{staff} aktivnih · {positions.length} pozicija</p>
-                     {money && (Number(d.dailyRate ?? 0) > 0 || isLozaciSector(d.name)) && <p className="mt-1 text-xs font-medium text-orange-800">Dnevnica: {fmtMoney(d.dailyRate ?? 0, ws.settings.currency)} / dan</p>}
+                      {money && <p className="mt-1 text-xs font-medium text-orange-800">Dnevnica: {fmtMoney(d.dailyRate ?? 0, ws.settings.currency)} / dan</p>}
                    </div>
                   {editable && <div className="flex">
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setDEdit(d); setDOpen(true); }} data-testid={`button-edit-department-${d.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
