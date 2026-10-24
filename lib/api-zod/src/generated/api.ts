@@ -99,7 +99,8 @@ export const GetWorkspaceResponse = zod.object({
   "leaveYear": zod.number().int().optional(),
   "note": zod.string().optional(),
   "demo": zod.boolean(),
-  "version": zod.number().int()
+  "version": zod.number().int(),
+  "hasProfilePhoto": zod.boolean().optional()
 })),
   "departments": zod.array(zod.object({
   "id": zod.string(),
@@ -506,6 +507,13 @@ export const DownloadHrDocumentParams = zod.object({
 })
 
 export const DownloadHrDocumentResponse = zod.unknown()
+
+
+export const GetEmployeeProfilePhotoParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetEmployeeProfilePhotoResponse = zod.unknown()
 
 
 export const GetHrSheetsMetadataQueryParams = zod.object({

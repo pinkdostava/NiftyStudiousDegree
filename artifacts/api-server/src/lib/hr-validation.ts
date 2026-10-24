@@ -23,6 +23,12 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
       return !Number.isNaN(date.getTime()) && date.toISOString().slice(5, 10) === value;
     }, "Unesite ispravan datum slave.").default(""),
     bankAccount: z.string().trim().max(64).default(""),
+    profilePhotoObjectPath: z.union([
+      z.string().regex(/^\/objects\/uploads\/[a-f0-9-]{36}$/i),
+      z.literal(""),
+    ]).default(""),
+    profilePhotoMimeType: z.union([z.enum(["image/jpeg", "image/png"]), z.literal("")]).default(""),
+    profilePhotoSizeBytes: z.coerce.number().int().min(0).max(5 * 1024 * 1024).default(0),
     departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
      monthlyHours: z.coerce.number().min(0).max(744).default(221), salary: money.optional(), hourlyRate: money.optional(),
@@ -35,6 +41,11 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   }).superRefine((employee, ctx) => {
     if (Boolean(employee.slavaName) !== Boolean(employee.slavaMonthDay)) {
       ctx.addIssue({ code: "custom", message: "Unesite i naziv slave i njen datum.", path: ["slavaMonthDay"] });
+    }
+    const hasPhotoPath = Boolean(employee.profilePhotoObjectPath);
+    if (hasPhotoPath !== Boolean(employee.profilePhotoMimeType) ||
+      hasPhotoPath !== (employee.profilePhotoSizeBytes > 0)) {
+      ctx.addIssue({ code: "custom", message: "Podaci fotografije nisu potpuni.", path: ["profilePhotoObjectPath"] });
     }
   }),
   departments: z.object({ ...base, name, color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6"), dailyRate: money.default(0) }),

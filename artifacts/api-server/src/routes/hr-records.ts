@@ -15,6 +15,7 @@ function workspaceDefaults(record: Data): Data {
   if (record.kind === "employees") Object.assign(base, {
     phone: "", email: "", bankAccount: "", positionId: "", leftAt: "", weeklyHours: 0,
     address: "", slavaName: "", slavaMonthDay: "",
+    profilePhotoObjectPath: "", profilePhotoMimeType: "", profilePhotoSizeBytes: 0,
     payMode: Number(record.salary ?? 0) > 0 ? "fixed_monthly" : "hourly",
     contractType: "other", salary: 0, hourlyRate: 0, annualLeaveDays: null,
     note: "", demo: false,
@@ -45,6 +46,9 @@ function workspaceDefaults(record: Data): Data {
     normalized.hourlyRate = Number.isFinite(Number(record.hourlyRate)) ? Number(record.hourlyRate) : 0;
     normalized.weeklyHours = Number.isFinite(Number(record.weeklyHours)) ? Number(record.weeklyHours) : 0;
     normalized.annualLeaveDays = record.annualLeaveDays == null ? null : Number(record.annualLeaveDays);
+    normalized.profilePhotoObjectPath = typeof record.profilePhotoObjectPath === "string" ? record.profilePhotoObjectPath : "";
+    normalized.profilePhotoMimeType = typeof record.profilePhotoMimeType === "string" ? record.profilePhotoMimeType : "";
+    normalized.profilePhotoSizeBytes = Number.isFinite(Number(record.profilePhotoSizeBytes)) ? Number(record.profilePhotoSizeBytes) : 0;
     normalized.demo = record.demo === true;
   }
   return normalized;
@@ -53,6 +57,12 @@ export function redact(all: Data[], role: string): Data[] {
   return all.map(r => {
     const out = workspaceDefaults(r);
     delete out.objectPath;
+    if (r.kind === "employees") {
+      out.hasProfilePhoto = role !== "viewer" && Boolean(out.profilePhotoObjectPath);
+      delete out.profilePhotoObjectPath;
+      delete out.profilePhotoMimeType;
+      delete out.profilePhotoSizeBytes;
+    }
     if (role !== "owner") {
       delete out.salary; delete out.hourlyRate; delete out.bankAccount;
       delete out.address; delete out.slavaName; delete out.slavaMonthDay;
@@ -120,6 +130,10 @@ router.post("/records/:kind", async (req, res) => {
   if (kind === "documents" && !await privateObjectMatches(input.objectPath, input.sizeBytes, input.mimeType)) {
     throw new HrError(400, "Privatna datoteka nedostaje ili se veličina/tip ne poklapaju. Ponovite učitavanje.");
   }
+  if (kind === "employees" && input.profilePhotoObjectPath &&
+    !await privateObjectMatches(input.profilePhotoObjectPath, input.profilePhotoSizeBytes, input.profilePhotoMimeType)) {
+    throw new HrError(400, "Privatna fotografija nedostaje ili se veličina/tip ne poklapaju. Ponovite učitavanje.");
+  }
   const result = await atomic(async c => {
     const all = await records(c);
     const old = input.id ? all.find(r => r.kind === kind && r.id === input.id) : undefined;
@@ -152,6 +166,9 @@ router.post("/records/:kind", async (req, res) => {
         }
       }
       input.demo ??= false;
+      for (const field of ["profilePhotoObjectPath", "profilePhotoMimeType", "profilePhotoSizeBytes"]) {
+        if (!Object.hasOwn(req.body, field)) input[field] = old?.[field] ?? (field === "profilePhotoSizeBytes" ? 0 : "");
+      }
       if (req.hr.role === "owner" && input.slavaMonthDay) {
         const schedule = await entries(c);
         const conflictingDates = [...new Set(schedule

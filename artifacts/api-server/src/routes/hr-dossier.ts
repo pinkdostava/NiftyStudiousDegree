@@ -53,4 +53,31 @@ router.get("/documents/:id/file", async (req, res) => {
   }).pipe(res);
 });
 
+router.get("/employees/:id/photo", async (req, res) => {
+  if (req.hr.role === "viewer") throw new HrError(403, "Fotografijama zaposlenih pristupaju samo vlasnik i menadžer.");
+  const all = await records();
+  const employee = all.find(r => r.kind === "employees" && r.id === req.params.id);
+  if (!employee?.profilePhotoObjectPath ||
+    !["image/jpeg", "image/png"].includes(String(employee.profilePhotoMimeType))) {
+    throw new HrError(404, "Fotografija zaposlenog nije pronađena.");
+  }
+  const file = privateObjectFile(employee.profilePhotoObjectPath);
+  const [exists] = await file.exists();
+  if (!exists) throw new HrError(404, "Fotografija više nije dostupna u privatnom skladištu.");
+  const [metadata] = await file.getMetadata();
+  if (String(metadata.contentType ?? "") !== employee.profilePhotoMimeType ||
+    Number(metadata.size) !== Number(employee.profilePhotoSizeBytes)) {
+    throw new HrError(404, "Fotografija nije dostupna zbog neispravnih metapodataka.");
+  }
+  res.setHeader("Content-Type", employee.profilePhotoMimeType);
+  res.setHeader("Content-Disposition", "inline");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  file.createReadStream().on("error", error => {
+    if (!res.headersSent) res.status(500);
+    res.end();
+    req.log.error({ err: error }, "Private employee profile photo stream failed");
+  }).pipe(res);
+});
+
 export default router;

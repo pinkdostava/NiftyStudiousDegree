@@ -678,6 +678,101 @@ export function useDownloadHrDocument<TData = Awaited<ReturnType<typeof download
 
 
 
+export const getGetEmployeeProfilePhotoUrl = (id: string,) => {
+
+
+
+
+  return `/api/hr/employees/${id}/photo`
+}
+
+export const getEmployeeProfilePhoto = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetEmployeeProfilePhotoUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEmployeeProfilePhotoQueryKey = (id: string,) => {
+    return [
+    `/api/hr/employees/${id}/photo`
+    ] as const;
+    }
+
+
+export const getGetEmployeeProfilePhotoQueryOptions = <TData = Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEmployeeProfilePhotoQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>> = ({ signal }) => getEmployeeProfilePhoto(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetEmployeeProfilePhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>>
+export type GetEmployeeProfilePhotoQueryError = ErrorType<void>
+
+
+export function useGetEmployeeProfilePhoto<TData = Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeProfilePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeProfilePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetEmployeeProfilePhoto<TData = Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getEmployeeProfilePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getEmployeeProfilePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetEmployeeProfilePhoto<TData = Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetEmployeeProfilePhoto<TData = Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmployeeProfilePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetEmployeeProfilePhotoQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetHrSheetsMetadataUrl = (params: GetHrSheetsMetadataParams,) => {
   const normalizedParams = new URLSearchParams();
 

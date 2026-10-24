@@ -116,6 +116,7 @@ export interface Employee {
   note?: string;
   demo: boolean;
   version: number;
+  hasProfilePhoto?: boolean;
 }
 
 export interface Department {

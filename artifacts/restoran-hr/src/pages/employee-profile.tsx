@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark } from 'lucide-react';
+import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark, Camera } from 'lucide-react';
+import { requestHrDocumentUpload } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useWs } from '@/components/app-shell';
@@ -9,6 +10,8 @@ import { EmployeeForm } from '@/components/employee-form';
 import { EmployeeDossier } from '@/components/employee-dossier';
 import { CalcTable } from '@/components/calc-drilldown';
 import { useAnalytics } from '@/hooks/use-hr';
+import { useHrMutations } from '@/hooks/use-hr';
+import { useToast } from '@/hooks/use-toast';
 import { can, currentMonth, FIXED_SALARY_HOUR_BASIS, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount } from '@/lib/hr';
 
 export default function EmployeeProfile() {
@@ -16,6 +19,12 @@ export default function EmployeeProfile() {
   const ws = useWs();
   const [month, setMonth] = useState(currentMonth());
   const [open, setOpen] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const { saveRecord } = useHrMutations();
+  const { toast } = useToast();
   const e = ws.employees.find((x) => x.id === params.id);
   const an = useAnalytics({ month, employeeId: params.id });
   const leaves = useMemo(() => ws.leaves.filter((l) => l.employeeId === params.id).sort((a, b) => b.startDate.localeCompare(a.startDate)), [ws.leaves, params.id]);
@@ -23,6 +32,10 @@ export default function EmployeeProfile() {
   const adjustments = useMemo(() => ws.adjustments.filter((a) => a.employeeId === params.id).sort((a, b) => b.month.localeCompare(a.month)), [ws.adjustments, params.id]);
   const salaryHistory = useMemo(() => ws.salaryChanges.filter((change) => change.employeeId === params.id).sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges, params.id]);
   const money = can.money(ws.role);
+  useEffect(() => {
+    setPhotoFailed(false);
+    setPhotoError('');
+  }, [params.id, e?.version]);
 
   if (!e) return <EmptyBlock title="Zaposleni nije pronađen" text="Možda je obrisan." action={<Link href="/employees" className="text-sm font-semibold text-primary">Nazad na listu</Link>} />;
   const dep = ws.departments.find((d) => d.id === e.departmentId);
@@ -41,6 +54,44 @@ export default function EmployeeProfile() {
     ? Number(displayedAmount ?? 0) / FIXED_SALARY_HOUR_BASIS
     : Number(displayedAmount ?? 0);
 
+  const uploadPhoto = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const contentType = extension === 'jpg' || extension === 'jpeg' ? 'image/jpeg' : extension === 'png' ? 'image/png' : '';
+    if (!contentType || file.type && file.type !== contentType) {
+      setPhotoError('Izaberite JPG ili PNG fotografiju.');
+      return;
+    }
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      setPhotoError('Fotografija mora biti manja od 5 MB.');
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoError('');
+    try {
+      const target = await requestHrDocumentUpload({ name: file.name, size: file.size, contentType });
+      const uploaded = await fetch(target.uploadURL, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file });
+      if (!uploaded.ok) throw new Error(`Učitavanje fotografije nije uspelo (${uploaded.status}).`);
+      await saveRecord.mutateAsync({
+        kind: 'employees',
+        data: {
+          ...e,
+          profilePhotoObjectPath: target.objectPath,
+          profilePhotoMimeType: contentType,
+          profilePhotoSizeBytes: file.size,
+        },
+      });
+      setPhotoFailed(false);
+      toast({ title: 'Fotografija zaposlenog je sačuvana' });
+    } catch (error) {
+      setPhotoError(error instanceof Error ? error.message : 'Fotografija nije sačuvana. Pokušajte ponovo.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   return (
     <div>
       <Link href="/employees" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary" data-testid="link-back-employees"><ArrowLeft className="h-3.5 w-3.5" />Svi zaposleni</Link>
@@ -52,8 +103,23 @@ export default function EmployeeProfile() {
         <div className="space-y-4">
           <Panel>
             <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-xl text-sm font-semibold text-white" style={{ background: dep?.color || 'hsl(var(--primary))' }}>{initials(e)}</div>
-              <div className="text-sm"><div className="flex items-center gap-1.5 font-medium"><Dot color={dep?.color} />{dep?.name ?? '—'}</div><div className="text-xs text-muted-foreground">{pos?.name ?? 'Bez pozicije'}</div></div>
+              <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl text-sm font-semibold text-white" style={{ background: dep?.color || 'hsl(var(--primary))' }}>
+                {can.edit(ws.role) && e.hasProfilePhoto && !photoFailed
+                  ? <img src={`/api/hr/employees/${encodeURIComponent(e.id)}/photo?v=${e.version}`} alt={`Fotografija zaposlenog ${fullName(e)}`} className="h-full w-full object-cover" onError={() => setPhotoFailed(true)} />
+                  : initials(e)}
+              </div>
+              <div className="min-w-0 flex-1 text-sm">
+                <div className="flex items-center gap-1.5 font-medium"><Dot color={dep?.color} />{dep?.name ?? '—'}</div>
+                <div className="text-xs text-muted-foreground">{pos?.name ?? 'Bez pozicije'}</div>
+                {can.edit(ws.role) && <>
+                  <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" className="sr-only" onChange={uploadPhoto} data-testid="input-employee-photo" />
+                  <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-1.5 text-xs text-primary" disabled={photoBusy} onClick={() => photoInputRef.current?.click()} data-testid="button-upload-employee-photo">
+                    <Camera className="mr-1 h-3.5 w-3.5" />{photoBusy ? 'Učitavanje…' : e.hasProfilePhoto ? 'Promeni fotografiju' : 'Dodaj fotografiju'}
+                  </Button>
+                  <div className="text-[10px] text-muted-foreground">JPG ili PNG · do 5 MB</div>
+                  {photoError && <p role="alert" className="mt-1 text-xs text-destructive">{photoError}</p>}
+                </>}
+              </div>
             </div>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-muted-foreground" />{e.phone || '—'}</div>
