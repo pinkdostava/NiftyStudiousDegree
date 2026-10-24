@@ -57,12 +57,16 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       leaveYear: Number(f.leaveYear) || new Date().getFullYear(), note: f.note,
     };
     if (money) {
-      data.payMode = f.payMode;
       data.contractType = f.contractType;
       data.weeklyHours = Number(f.weeklyHours) || 0;
-      data.salary = f.salary.trim() === '' ? 0 : Number(f.salary);
-      data.hourlyRate = f.hourlyRate.trim() === '' ? 0 : Number(f.hourlyRate);
       data.bankAccount = f.bankAccount.trim();
+      // Employee-level compensation is only a starting value. For existing employees,
+      // every change must go through the month-effective salary history.
+      if (!employee) {
+        data.payMode = f.payMode;
+        data.salary = f.salary.trim() === '' ? 0 : Number(f.salary);
+        data.hourlyRate = f.hourlyRate.trim() === '' ? 0 : Number(f.hourlyRate);
+      }
     }
     if (employee) { data.id = employee.id; data.version = employee.version; }
     saveRecord.mutate({ kind: 'employees', data }, {
@@ -113,11 +117,15 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>
             <Field label="Za godinu" className="sm:col-span-2"><Input type="number" value={f.leaveYear} onChange={(e) => set('leaveYear', e.target.value)} data-testid="input-leave-year" /></Field>
             {money && <>
-              <Field label="Model isplate"><Select value={f.payMode} onValueChange={(v) => set('payMode', v as FormState['payMode'])}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Fiksna mesečna zarada</SelectItem><SelectItem value="hourly">Po satu</SelectItem></SelectContent></Select></Field>
+              {!employee && <Field label="Model isplate"><Select value={f.payMode} onValueChange={(v) => set('payMode', v as FormState['payMode'])}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Fiksna mesečna zarada</SelectItem><SelectItem value="hourly">Po satu</SelectItem></SelectContent></Select></Field>}
               <Field label="Vrsta ugovora"><Select value={f.contractType} onValueChange={(v) => set('contractType', v as FormState['contractType'])}><SelectTrigger data-testid="select-employee-contract-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="indefinite">Na neodređeno</SelectItem><SelectItem value="fixed_term">Na određeno</SelectItem><SelectItem value="temporary">Privremeni i povremeni poslovi</SelectItem><SelectItem value="student">Studentska zadruga</SelectItem><SelectItem value="other">Drugo</SelectItem></SelectContent></Select></Field>
               <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={f.weeklyHours} onChange={(e) => set('weeklyHours', e.target.value)} data-testid="input-weekly-hours" /></Field>
-              <Field label={`Mesečna osnovica (${ws.settings.currency})`} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
-              <Field label={`Ugovorena satnica (${ws.settings.currency})`} hint="Ako je prazno, koristi se satnica pozicije" className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
+              {employee
+                ? <div className="sm:col-span-4 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">Za promenu plate ili satnice izaberite „Plate“ i unesite iznos sa mesecom početka važenja. Tako se čuva istorija i automatski prenosi poslednji iznos.</div>
+                : <>
+                    <Field label={`Mesečna osnovica (${ws.settings.currency})`} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
+                    <Field label={`Ugovorena satnica (${ws.settings.currency})`} hint="Ako je prazno, koristi se satnica pozicije" className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
+                  </>}
               <Field label="Broj računa u banci" hint="Poverljiv podatak, vidljiv samo vlasniku. Unesite kao tekst; početne nule se čuvaju." className="sm:col-span-4">
                 <Input type="text" inputMode="text" autoComplete="off" spellCheck={false} maxLength={64} value={f.bankAccount} onChange={(e) => set('bankAccount', e.target.value)} data-testid="input-bank-account" />
               </Field>

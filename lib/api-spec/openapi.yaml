@@ -27,7 +27,7 @@ paths:
     post:
       operationId: saveRecord
       parameters:
-        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs]}}
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges]}}
       requestBody:
         required: true
         content:
@@ -189,6 +189,20 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Analytics"}
+  /hr/payroll-runs:
+    post:
+      operationId: savePayrollRun
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PayrollRunInput"}
+      responses:
+        "200":
+          description: Owner-only immutable payroll estimate snapshot
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PayrollRun"}
   /hr/demo:
     post:
       operationId: manageDemo
@@ -410,7 +424,7 @@ components:
         detail: {type: string}
     Workspace:
       type: object
-      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, audit]
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, payrollRuns, audit]
       properties:
         role: {type: string, enum: [owner, manager, viewer]}
         settings: {$ref: "#/components/schemas/Settings"}
@@ -425,6 +439,8 @@ components:
         documents: {type: array, items: {$ref: "#/components/schemas/EmployeeDocument"}}
         alertAcknowledgements: {type: array, items: {$ref: "#/components/schemas/AlertAcknowledgement"}}
         sheetSyncConfigs: {type: array, items: {$ref: "#/components/schemas/SheetSyncConfig"}}
+        salaryChanges: {type: array, items: {$ref: "#/components/schemas/SalaryChange"}}
+        payrollRuns: {type: array, items: {$ref: "#/components/schemas/PayrollRun"}}
         audit: {type: array, items: {$ref: "#/components/schemas/AuditEntry"}}
     AlertAcknowledgement:
       type: object
@@ -562,8 +578,37 @@ components:
             overtimePay: {type: number}
             adjustments: {type: number}
             total: {type: number}
+            salaryEffectiveMonth: {type: ["string", "null"]}
+            salarySource: {type: string}
         calculation: {type: string}
         days: {type: array, items: {type: object, additionalProperties: true}}
+    SalaryChange:
+      type: object
+      required: [id, employeeId, effectiveMonth, payMode, amount, note, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        effectiveMonth: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+        payMode: {type: string, enum: [fixed_monthly, hourly]}
+        amount: {type: number, minimum: 0}
+        note: {type: string}
+        version: {type: integer}
+    PayrollRunInput:
+      type: object
+      required: [month]
+      properties:
+        month: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+    PayrollRun:
+      type: object
+      required: [id, month, createdAt, currency, totals, rows, version]
+      properties:
+        id: {type: string}
+        month: {type: string}
+        createdAt: {type: string, format: date-time}
+        currency: {type: string}
+        totals: {type: object, additionalProperties: {type: number}}
+        rows: {type: array, items: {$ref: "#/components/schemas/HourRow"}}
+        version: {type: integer}
     Analytics:
       type: object
       required: [month, rows, totals, previousTotals, yearly, departmentTotals, rules]

@@ -26,6 +26,9 @@ export const getWorkspaceResponseEmployeesItemBankAccountMax = 64;
 
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
+export const getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const getWorkspaceResponseSalaryChangesItemAmountMin = 0;
+
 
 
 export const GetWorkspaceResponse = zod.object({
@@ -180,6 +183,56 @@ export const GetWorkspaceResponse = zod.object({
   "lastSyncSummary": zod.string(),
   "version": zod.number().int()
 })),
+  "salaryChanges": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "effectiveMonth": zod.string().regex(getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp),
+  "payMode": zod.enum(['fixed_monthly', 'hourly']),
+  "amount": zod.number().min(getWorkspaceResponseSalaryChangesItemAmountMin),
+  "note": zod.string(),
+  "version": zod.number().int()
+})),
+  "payrollRuns": zod.array(zod.object({
+  "id": zod.string(),
+  "month": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "currency": zod.string(),
+  "totals": zod.record(zod.string(), zod.number()),
+  "rows": zod.array(zod.object({
+  "employeeId": zod.string(),
+  "name": zod.string(),
+  "departmentId": zod.string(),
+  "plannedHours": zod.number(),
+  "plannedExtraHours": zod.number(),
+  "actualHours": zod.number(),
+  "nightHours": zod.number(),
+  "legalNightHours": zod.number(),
+  "overtimeHours": zod.number(),
+  "workDays": zod.number().int(),
+  "offDays": zod.number().int(),
+  "offDayExcess": zod.number().int(),
+  "offDayQuota": zod.number().int(),
+  "vacationDays": zod.number().int(),
+  "sickDays": zod.number().int(),
+  "otherDays": zod.number().int(),
+  "leaveRemaining": zod.number().nullable(),
+  "estimatedPay": zod.number().nullable(),
+  "payBreakdown": zod.object({
+  "payMode": zod.string(),
+  "basePay": zod.number(),
+  "hourlyRate": zod.number(),
+  "nightPremium": zod.number(),
+  "overtimePay": zod.number(),
+  "adjustments": zod.number(),
+  "total": zod.number(),
+  "salaryEffectiveMonth": zod.string().nullish(),
+  "salarySource": zod.string().optional()
+}).nullable(),
+  "calculation": zod.string(),
+  "days": zod.array(zod.record(zod.string(), zod.unknown()))
+})),
+  "version": zod.number().int()
+})),
   "audit": zod.array(zod.object({
   "id": zod.string(),
   "action": zod.string(),
@@ -193,7 +246,7 @@ export const GetWorkspaceResponse = zod.object({
 
 
 export const SaveRecordParams = zod.object({
-  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs'])
+  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges'])
 })
 
 export const SaveRecordBody = zod.object({
@@ -503,7 +556,9 @@ export const GetAnalyticsResponse = zod.object({
   "nightPremium": zod.number(),
   "overtimePay": zod.number(),
   "adjustments": zod.number(),
-  "total": zod.number()
+  "total": zod.number(),
+  "salaryEffectiveMonth": zod.string().nullish(),
+  "salarySource": zod.string().optional()
 }).nullable(),
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
@@ -513,6 +568,56 @@ export const GetAnalyticsResponse = zod.object({
   "yearly": zod.array(zod.record(zod.string(), zod.unknown())),
   "departmentTotals": zod.array(zod.record(zod.string(), zod.unknown())),
   "rules": zod.string()
+})
+
+
+export const savePayrollRunBodyMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+
+
+export const SavePayrollRunBody = zod.object({
+  "month": zod.string().regex(savePayrollRunBodyMonthRegExp)
+})
+
+export const SavePayrollRunResponse = zod.object({
+  "id": zod.string(),
+  "month": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "currency": zod.string(),
+  "totals": zod.record(zod.string(), zod.number()),
+  "rows": zod.array(zod.object({
+  "employeeId": zod.string(),
+  "name": zod.string(),
+  "departmentId": zod.string(),
+  "plannedHours": zod.number(),
+  "plannedExtraHours": zod.number(),
+  "actualHours": zod.number(),
+  "nightHours": zod.number(),
+  "legalNightHours": zod.number(),
+  "overtimeHours": zod.number(),
+  "workDays": zod.number().int(),
+  "offDays": zod.number().int(),
+  "offDayExcess": zod.number().int(),
+  "offDayQuota": zod.number().int(),
+  "vacationDays": zod.number().int(),
+  "sickDays": zod.number().int(),
+  "otherDays": zod.number().int(),
+  "leaveRemaining": zod.number().nullable(),
+  "estimatedPay": zod.number().nullable(),
+  "payBreakdown": zod.object({
+  "payMode": zod.string(),
+  "basePay": zod.number(),
+  "hourlyRate": zod.number(),
+  "nightPremium": zod.number(),
+  "overtimePay": zod.number(),
+  "adjustments": zod.number(),
+  "total": zod.number(),
+  "salaryEffectiveMonth": zod.string().nullish(),
+  "salarySource": zod.string().optional()
+}).nullable(),
+  "calculation": zod.string(),
+  "days": zod.array(zod.record(zod.string(), zod.unknown()))
+})),
+  "version": zod.number().int()
 })
 
 

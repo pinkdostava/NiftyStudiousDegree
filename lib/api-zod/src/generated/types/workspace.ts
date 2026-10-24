@@ -13,7 +13,9 @@ import type { Employee } from './employee';
 import type { EmployeeDocument } from './employeeDocument';
 import type { Leave } from './leave';
 import type { Member } from './member';
+import type { PayrollRun } from './payrollRun';
 import type { Position } from './position';
+import type { SalaryChange } from './salaryChange';
 import type { Settings } from './settings';
 import type { SheetSyncConfig } from './sheetSyncConfig';
 import type { ShiftType } from './shiftType';
@@ -33,5 +35,7 @@ export interface Workspace {
   documents: EmployeeDocument[];
   alertAcknowledgements: AlertAcknowledgement[];
   sheetSyncConfigs: SheetSyncConfig[];
+  salaryChanges: SalaryChange[];
+  payrollRuns: PayrollRun[];
   audit: AuditEntry[];
 }

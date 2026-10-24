@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Trash2, Pencil, Lock, Info, Calculator } from 'lucide-react';
-import type { Adjustment, HourRow } from '@workspace/api-client-react';
+import type { Adjustment, HourRow, PayrollRun, SalaryChange } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,7 +9,84 @@ import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Stat, ConfirmButton, Field } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
 import { useAnalytics, useHrMutations } from '@/hooks/use-hr';
-import { can, currentMonth, errorMessage, fmtMoney, fmtNum, fullName, monthLabel, num } from '@/lib/hr';
+import { can, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num } from '@/lib/hr';
+
+function SalaryChangeDialog({ open, onOpenChange, change, month }: {
+  open: boolean; onOpenChange: (open: boolean) => void; change: SalaryChange | null; month: string;
+}) {
+  const ws = useWs();
+  const { saveRecord } = useHrMutations();
+  const [employeeId, setEmployeeId] = useState('');
+  const [effectiveMonth, setEffectiveMonth] = useState(month);
+  const [payMode, setPayMode] = useState<'fixed_monthly' | 'hourly'>('fixed_monthly');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    setEmployeeId(change?.employeeId ?? ws.employees[0]?.id ?? '');
+    setEffectiveMonth(change?.effectiveMonth ?? month);
+    setPayMode(change?.payMode ?? 'fixed_monthly');
+    setAmount(change ? String(change.amount) : '');
+    setNote(change?.note ?? '');
+    setError('');
+  }, [open, change, month, ws.employees]);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!employeeId || !/^\d{4}-(0[1-9]|1[0-2])$/.test(effectiveMonth) || amount === '' || !Number.isFinite(Number(amount)) || Number(amount) < 0) {
+      setError('Izaberite zaposlenog i mesec i unesite ispravan iznos plate.');
+      return;
+    }
+    const data: Record<string, unknown> = { employeeId, effectiveMonth, payMode, amount: Number(amount), note: note.trim() };
+    if (change) { data.id = change.id; data.version = change.version; }
+    saveRecord.mutate({ kind: 'salaryChanges', data }, {
+      onSuccess: () => onOpenChange(false),
+      onError: e => setError(errorMessage(e)),
+    });
+  };
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="max-w-md">
+      <DialogHeader><DialogTitle>{change ? 'Izmena promene plate' : 'Nova promena plate'}</DialogTitle></DialogHeader>
+      <form onSubmit={submit} className="space-y-3">
+        <Field label="Zaposleni"><Select value={employeeId} onValueChange={setEmployeeId}><SelectTrigger><SelectValue placeholder="Izaberite zaposlenog" /></SelectTrigger>
+          <SelectContent>{ws.employees.map(e => <SelectItem key={e.id} value={e.id}>{fullName(e)} · „{e.nickname}“</SelectItem>)}</SelectContent></Select></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Važi od meseca"><Input type="month" required value={effectiveMonth} onChange={e => setEffectiveMonth(e.target.value)} /></Field>
+          <Field label="Vrsta iznosa"><Select value={payMode} onValueChange={v => setPayMode(v as 'fixed_monthly' | 'hourly')}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+            <SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Satnica</SelectItem>
+          </SelectContent></Select></Field>
+        </div>
+        <Field label={`Iznos (${ws.settings.currency})`}><Input type="number" min={0} step="0.01" required value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+        <Field label="Napomena (opciono)"><Input value={note} maxLength={20000} onChange={e => setNote(e.target.value)} placeholder="Razlog ili interna napomena" /></Field>
+        <p className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">Uneti iznos važi od izabranog meseca i automatski se prenosi u naredne mesece, dok ne unesete novu promenu.</p>
+        {error && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}
+        <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending}>Sačuvaj promenu</Button></DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
+}
+
+function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: () => void }) {
+  return <Dialog open={Boolean(run)} onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent className="max-h-[90dvh] max-w-4xl overflow-y-auto">
+      <DialogHeader><DialogTitle>Sačuvani obračun · {run?.month}</DialogTitle>
+        <p className="text-xs text-muted-foreground">Sačuvano {run ? fmtDateTime(String(run.createdAt)) : ''} · Ovo je nepromenljiva verzija procene.</p>
+      </DialogHeader>
+      {run && <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-3 py-2 text-right">Sačuvana procena</th>
+          </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
+            <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
+            <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
+            <td className="px-3 py-2 text-right tnum font-medium">{fmtMoney(row.estimatedPay, run.currency)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+      <DialogFooter><Button onClick={onClose}>Zatvori</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}
 
 function AdjDialog({ open, onOpenChange, adj, month }: { open: boolean; onOpenChange: (o: boolean) => void; adj: Adjustment | null; month: string }) {
   const ws = useWs();
@@ -53,11 +130,16 @@ export default function PayrollPage() {
   const [calc, setCalc] = useState<HourRow | null>(null);
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Adjustment | null>(null);
-  const { deleteRecord } = useHrMutations();
+  const [salaryDialogOpen, setSalaryDialogOpen] = useState(false);
+  const [salaryEdit, setSalaryEdit] = useState<SalaryChange | null>(null);
+  const [payrollRunPreview, setPayrollRunPreview] = useState<PayrollRun | null>(null);
+  const { deleteRecord, savePayrollRun } = useHrMutations();
   const owner = can.money(ws.role);
   const an = useAnalytics({ month });
   const adjs = useMemo(() => ws.adjustments.filter((a) => a.month === month), [ws.adjustments, month]);
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
+  const salaryChanges = useMemo(() => [...ws.salaryChanges].sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges]);
+  const payrollRuns = useMemo(() => [...ws.payrollRuns].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [ws.payrollRuns]);
 
   if (!owner) {
     return (
@@ -74,7 +156,7 @@ export default function PayrollPage() {
   return (
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
-        actions={<><MonthPicker value={month} onChange={setMonth} /><Button onClick={() => { setEdit(null); setOpen(true); }} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Korekcija</Button></>} />
+        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => { setEdit(null); setOpen(true); }} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Korekcija</Button></>} />
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
@@ -125,6 +207,29 @@ export default function PayrollPage() {
               )}
             </Panel>
           </div>
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            <Panel title="Istorija promena plata" bodyClass="p-0" actions={<Button size="sm" variant="outline" onClick={() => { setSalaryEdit(null); setSalaryDialogOpen(true); }} data-testid="button-add-salary-change"><Plus className="mr-1 h-3.5 w-3.5" />Promena plate</Button>}>
+              {salaryChanges.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Još nema unetih promena. Prva promena određuje iznos od izabranog meseca nadalje; prethodni meseci koriste postojeći ugovor ili podatke profila.</p> : (
+                <ul className="divide-y">{salaryChanges.map(change => <li key={change.id} className="flex items-center gap-2 px-4 py-2.5 text-xs" data-testid={`row-salary-change-${change.id}`}>
+                  <div className="min-w-0 flex-1"><div className="truncate font-medium">{fullName(empMap.get(change.employeeId))} · od {monthLabel(change.effectiveMonth)}</div>
+                    <div className="truncate text-muted-foreground">{change.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica'}{change.note ? ` · ${change.note}` : ''}</div></div>
+                  <span className="tnum whitespace-nowrap font-semibold">{fmtMoney(change.amount, cur)}</span>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" title="Izmeni" onClick={() => { setSalaryEdit(change); setSalaryDialogOpen(true); }}><Pencil className="h-3 w-3" /></Button>
+                  <ConfirmButton title="Obrisati promenu plate?" description={`${fullName(empMap.get(change.employeeId))} · ${monthLabel(change.effectiveMonth)}`} onConfirm={() => deleteRecord.mutate({ kind: 'salaryChanges', id: change.id })}
+                    trigger={openConfirm => <Button size="icon" variant="ghost" className="h-7 w-7 hover:text-destructive" onClick={openConfirm} title="Obriši"><Trash2 className="h-3 w-3" /></Button>} />
+                </li>)}</ul>
+              )}
+            </Panel>
+            <Panel title="Sačuvani obračuni" bodyClass="p-0">
+              {payrollRuns.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Ovde će biti arhiviran obračun kada izaberete „Sačuvaj obračun“. Svako novo čuvanje pravi novu verziju i ne menja prethodnu.</p> : (
+                <ul className="divide-y">{payrollRuns.map(run => <li key={run.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
+                  <div className="min-w-0 flex-1"><div className="font-medium">{monthLabel(run.month)} · {run.rows.length} zaposlenih</div><div className="text-muted-foreground">Sačuvano {fmtDateTime(String(run.createdAt))}</div></div>
+                  <span className="tnum font-semibold">{fmtMoney(run.totals.estimatedPay, run.currency)}</span>
+                  <Button size="sm" variant="outline" onClick={() => setPayrollRunPreview(run)}>Pregled</Button>
+                </li>)}</ul>
+              )}
+            </Panel>
+          </div>
           {an.data?.rules && <p className="mt-4 text-[11px] text-muted-foreground whitespace-pre-wrap">Pravila: {an.data.rules}</p>}
         </>
       )}
@@ -148,6 +253,8 @@ export default function PayrollPage() {
         adjustments={adjs.filter((a) => a.employeeId === calc?.employeeId).map((a) => ({ id: a.id, label: a.label, amount: a.amount }))}
       />
       <AdjDialog open={open} onOpenChange={setOpen} adj={edit} month={month} />
+      <SalaryChangeDialog open={salaryDialogOpen} onOpenChange={setSalaryDialogOpen} change={salaryEdit} month={month} />
+      <PayrollRunDialog run={payrollRunPreview} onClose={() => setPayrollRunPreview(null)} />
     </div>
   );
 }

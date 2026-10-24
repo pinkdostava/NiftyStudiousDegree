@@ -14,6 +14,7 @@ import {
   useDeleteSchedule,
   useCopySchedule,
   useManageDemo,
+  useSavePayrollRun,
 } from '@workspace/api-client-react';
 import type { GetAnalyticsParams } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -69,5 +70,6 @@ export function useHrMutations() {
     deleteSchedule: useDeleteSchedule(opts),
     copySchedule: useCopySchedule(opts),
     manageDemo: useManageDemo(opts),
+    savePayrollRun: useSavePayrollRun(opts),
   };
 }

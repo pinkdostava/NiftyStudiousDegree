@@ -16,4 +16,7 @@ export type HourRowPayBreakdown = {
   overtimePay: number;
   adjustments: number;
   total: number;
+  /** @nullable */
+  salaryEffectiveMonth?: string | null;
+  salarySource?: string;
 } | null;

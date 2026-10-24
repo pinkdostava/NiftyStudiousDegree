@@ -21,12 +21,21 @@ export default function EmployeeProfile() {
   const leaves = useMemo(() => ws.leaves.filter((l) => l.employeeId === params.id).sort((a, b) => b.startDate.localeCompare(a.startDate)), [ws.leaves, params.id]);
   const audit = useMemo(() => ws.audit.filter((a) => a.entityId === params.id).slice(0, 30), [ws.audit, params.id]);
   const adjustments = useMemo(() => ws.adjustments.filter((a) => a.employeeId === params.id).sort((a, b) => b.month.localeCompare(a.month)), [ws.adjustments, params.id]);
+  const salaryHistory = useMemo(() => ws.salaryChanges.filter((change) => change.employeeId === params.id).sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges, params.id]);
   const money = can.money(ws.role);
 
   if (!e) return <EmptyBlock title="Zaposleni nije pronađen" text="Možda je obrisan." action={<Link href="/employees" className="text-sm font-semibold text-primary">Nazad na listu</Link>} />;
   const dep = ws.departments.find((d) => d.id === e.departmentId);
   const pos = ws.positions.find((p) => p.id === e.positionId);
   const row = an.data?.rows.find((r) => r.employeeId === e.id);
+  const [selectedYear, selectedMonth] = month.split('-').map(Number);
+  const selectedMonthEnd = new Date(Date.UTC(selectedYear, selectedMonth, 0)).toISOString().slice(0, 10);
+  const effectiveSalaryChange = salaryHistory.find(change => change.effectiveMonth <= month);
+  const effectiveContract = ws.contracts.filter(contract => contract.employeeId === e.id && contract.status !== 'archived' && contract.status !== 'draft' &&
+    contract.startDate <= selectedMonthEnd && (!contract.endDate || contract.endDate >= `${month}-01`))
+    .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+  const payMode = effectiveSalaryChange?.payMode ?? effectiveContract?.payMode ?? e.payMode ?? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly');
+  const displayedAmount = effectiveSalaryChange?.amount ?? effectiveContract?.agreedAmount ?? (payMode === 'fixed_monthly' ? e.salary : e.hourlyRate);
 
   return (
     <div>
@@ -52,7 +61,7 @@ export default function EmployeeProfile() {
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Godišnji ({e.leaveYear ?? '—'})</div><div className="tnum font-semibold text-sm">{e.annualLeaveDays == null ? 'Nije uneto' : `${e.annualLeaveDays} d`}</div></div>
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Preostalo</div><div className="tnum font-semibold text-sm">{row?.leaveRemaining == null ? '—' : `${fmtNum(row.leaveRemaining)} d`}</div></div>
               {money && <>
-                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Zarada</div><div className="tnum font-semibold text-sm">{fmtMoney(e.salary, ws.settings.currency)}</div></div>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica'} · {month}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedAmount, ws.settings.currency)}</div></div>
                 <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Satnica</div><div className="tnum font-semibold text-sm">{e.hourlyRate != null ? fmtMoney(e.hourlyRate, ws.settings.currency) : pos ? `${fmtMoney(pos.hourlyRate, ws.settings.currency)} (poz.)` : '—'}</div></div>
                 <div className="col-span-2 rounded-lg border bg-muted/60 px-2.5 py-2" data-testid="employee-bank-account">
                   <div className="flex items-center gap-1.5 text-muted-foreground"><Landmark className="h-3.5 w-3.5" />Broj računa u banci</div>
@@ -74,6 +83,14 @@ export default function EmployeeProfile() {
           {money && adjustments.length > 0 && (
             <Panel title="Korekcije" bodyClass="p-0"><ul className="divide-y">{adjustments.map((a) => <li key={a.id} className="px-4 py-2 text-xs flex justify-between"><span>{a.month} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, ws.settings.currency)}</span></li>)}</ul></Panel>
           )}
+          {money && <Panel title="Istorija promena plate" bodyClass="p-0">
+            {salaryHistory.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Nema posebnih unosa promene plate. Trenutna procena koristi važeći ugovor ili podatke profila.</p> :
+              <ul className="divide-y">{salaryHistory.map(change => <li key={change.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
+                <div><div className="font-medium">Važi od {change.effectiveMonth}</div><div className="text-muted-foreground">{change.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica'}{change.note ? ` · ${change.note}` : ''}</div></div>
+                <span className="tnum whitespace-nowrap font-semibold">{fmtMoney(change.amount, ws.settings.currency)}</span>
+              </li>)}</ul>
+            }
+          </Panel>}
         </div>
 
         <div className="space-y-4">

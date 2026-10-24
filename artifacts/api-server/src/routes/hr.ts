@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, SavePayrollRunResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
-import { atomic, records, entries, settings, monthValid, HrError, audit, type Data } from "../lib/hr-store";
+import { owner } from "../middlewares/hr-auth";
+import { atomic, records, entries, settings, monthValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
 import { analytics } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
 import recordRoutes from "./hr-records";
@@ -101,5 +102,22 @@ router.get("/analytics", async (req, res) => {
     res.json(GetAnalyticsResponse.parse(result));
   } catch (e) { await c.query("ROLLBACK"); throw e; }
   finally { c.release(); }
+});
+router.post("/payroll-runs", async (req, res) => {
+  owner(req);
+  const { month } = SavePayrollRunBody.parse(req.body);
+  if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
+  const saved = await atomic(async c => {
+    const all = await records(c);
+    const report = analytics(month, all, await entries(c), await settings(c), "owner");
+    const run = await putRecord(c, "payrollRuns", {
+      month, createdAt: new Date().toISOString(), currency: (await settings(c)).currency,
+      totals: report.totals, rows: report.rows,
+    });
+    await audit(c, req.hr.userId, "Sačuvan obračun", "payrollRuns", run.id, null, { month, employeeCount: report.rows.length });
+    return run;
+  });
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(SavePayrollRunResponse.parse(saved));
 });
 export default router;

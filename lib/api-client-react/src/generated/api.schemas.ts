@@ -376,6 +376,83 @@ export interface SheetSyncConfig {
   version: number;
 }
 
+export type SalaryChangePayMode = typeof SalaryChangePayMode[keyof typeof SalaryChangePayMode];
+
+
+export const SalaryChangePayMode = {
+  fixed_monthly: 'fixed_monthly',
+  hourly: 'hourly',
+} as const;
+
+export interface SalaryChange {
+  id: string;
+  employeeId: string;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  effectiveMonth: string;
+  payMode: SalaryChangePayMode;
+  /** @minimum 0 */
+  amount: number;
+  note: string;
+  version: number;
+}
+
+/**
+ * @nullable
+ */
+export type HourRowPayBreakdown = {
+  payMode: string;
+  basePay: number;
+  hourlyRate: number;
+  nightPremium: number;
+  overtimePay: number;
+  adjustments: number;
+  total: number;
+  /** @nullable */
+  salaryEffectiveMonth?: string | null;
+  salarySource?: string;
+} | null;
+
+export type HourRowDaysItem = { [key: string]: unknown };
+
+export interface HourRow {
+  employeeId: string;
+  name: string;
+  departmentId: string;
+  plannedHours: number;
+  plannedExtraHours: number;
+  actualHours: number;
+  nightHours: number;
+  legalNightHours: number;
+  overtimeHours: number;
+  workDays: number;
+  offDays: number;
+  offDayExcess: number;
+  offDayQuota: number;
+  vacationDays: number;
+  sickDays: number;
+  otherDays: number;
+  /** @nullable */
+  leaveRemaining: number | null;
+  /** @nullable */
+  estimatedPay: number | null;
+  /** @nullable */
+  payBreakdown: HourRowPayBreakdown;
+  calculation: string;
+  days: HourRowDaysItem[];
+}
+
+export type PayrollRunTotals = {[key: string]: number};
+
+export interface PayrollRun {
+  id: string;
+  month: string;
+  createdAt: string;
+  currency: string;
+  totals: PayrollRunTotals;
+  rows: HourRow[];
+  version: number;
+}
+
 export interface Workspace {
   role: WorkspaceRole;
   settings: Settings;
@@ -390,6 +467,8 @@ export interface Workspace {
   documents: EmployeeDocument[];
   alertAcknowledgements: AlertAcknowledgement[];
   sheetSyncConfigs: SheetSyncConfig[];
+  salaryChanges: SalaryChange[];
+  payrollRuns: PayrollRun[];
   audit: AuditEntry[];
 }
 
@@ -476,46 +555,9 @@ export interface CopyInput {
   sourceEmployeeId?: string;
 }
 
-/**
- * @nullable
- */
-export type HourRowPayBreakdown = {
-  payMode: string;
-  basePay: number;
-  hourlyRate: number;
-  nightPremium: number;
-  overtimePay: number;
-  adjustments: number;
-  total: number;
-} | null;
-
-export type HourRowDaysItem = { [key: string]: unknown };
-
-export interface HourRow {
-  employeeId: string;
-  name: string;
-  departmentId: string;
-  plannedHours: number;
-  plannedExtraHours: number;
-  actualHours: number;
-  nightHours: number;
-  legalNightHours: number;
-  overtimeHours: number;
-  workDays: number;
-  offDays: number;
-  offDayExcess: number;
-  offDayQuota: number;
-  vacationDays: number;
-  sickDays: number;
-  otherDays: number;
-  /** @nullable */
-  leaveRemaining: number | null;
-  /** @nullable */
-  estimatedPay: number | null;
-  /** @nullable */
-  payBreakdown: HourRowPayBreakdown;
-  calculation: string;
-  days: HourRowDaysItem[];
+export interface PayrollRunInput {
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string;
 }
 
 export type AnalyticsTotals = {[key: string]: number};

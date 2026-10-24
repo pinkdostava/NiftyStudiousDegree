@@ -35,6 +35,8 @@ import type {
   GetHrSheetsMetadataParams,
   GetScheduleParams,
   HealthStatus,
+  PayrollRun,
+  PayrollRunInput,
   PreviewHrSheetsImportParams,
   RecordInput,
   ScheduleEntry,
@@ -264,7 +266,7 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
 
 
 
-export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs',) => {
+export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs' | 'salaryChanges',) => {
 
 
 
@@ -272,7 +274,7 @@ export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions'
   return `/api/hr/records/${kind}`
 }
 
-export const saveRecord = async (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs',
+export const saveRecord = async (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs' | 'salaryChanges',
     recordInput: RecordInput, options?: Parameters<typeof customFetch>[1]): Promise<RecordInput> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -334,7 +336,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveRecordMutationResult = NonNullable<Awaited<ReturnType<typeof saveRecord>>>
     export type SaveRecordMutationBody = BodyType<RecordInput>
     export type SaveRecordMutationError = ErrorType<unknown>
-    export type SaveRecordMutationVariables = {kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs';data: BodyType<RecordInput>}
+    export type SaveRecordMutationVariables = {kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs' | 'salaryChanges';data: BodyType<RecordInput>}
 
     export const useSaveRecord = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveRecord>>, TError,SaveRecordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -1397,6 +1399,88 @@ export function useGetAnalytics<TData = Awaited<ReturnType<typeof getAnalytics>>
 
 
 
+
+export const getSavePayrollRunUrl = () => {
+
+
+
+
+  return `/api/hr/payroll-runs`
+}
+
+export const savePayrollRun = async (payrollRunInput: PayrollRunInput, options?: Parameters<typeof customFetch>[1]): Promise<PayrollRun> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PayrollRun>(getSavePayrollRunUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(payrollRunInput)
+  }
+);}
+
+
+
+
+
+export const getSavePayrollRunMutationKey = () => ['savePayrollRun'] as const;
+
+export const getSavePayrollRunMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRun>>, TError,SavePayrollRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePayrollRun>>, TError,SavePayrollRunMutationVariables, TContext> => {
+
+const mutationKey = getSavePayrollRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePayrollRun>>, SavePayrollRunMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  savePayrollRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SavePayrollRunMutationResult = NonNullable<Awaited<ReturnType<typeof savePayrollRun>>>
+    export type SavePayrollRunMutationBody = BodyType<PayrollRunInput>
+    export type SavePayrollRunMutationError = ErrorType<unknown>
+    export type SavePayrollRunMutationVariables = {data: BodyType<PayrollRunInput>}
+
+    export const useSavePayrollRun = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePayrollRun>>, TError,SavePayrollRunMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof savePayrollRun>>,
+        TError,
+        SavePayrollRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSavePayrollRunMutationOptions(options), queryClient);
+    }
 
 export const getManageDemoUrl = () => {
 

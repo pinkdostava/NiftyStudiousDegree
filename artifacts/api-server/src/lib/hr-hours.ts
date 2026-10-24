@@ -110,6 +110,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       r.status !== "archived" && r.status !== "draft" &&
       r.startDate <= monthEnd && (!r.endDate || r.endDate >= monthStart))
       .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+    const salaryChange = all.filter(r => r.kind === "salaryChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
+      .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
     const actualWorkDates = new Set<string>();
     for (const s of employeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
@@ -151,10 +153,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const vacationUsed = schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").length;
     row.leaveRemaining = e.annualLeaveDays == null || e.leaveYear !== Number(month.slice(0, 4)) ? null : e.annualLeaveDays - vacationUsed;
     const pos = all.find(r => r.id === e.positionId && r.kind === "positions");
-    const payMode = contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
+    const payMode = salaryChange?.payMode ?? contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
     const fixedMonthly = payMode === "fixed_monthly";
-    const salaryAmount = contract ? (contract.payMode === "fixed_monthly" ? contract.agreedAmount : 0) : e.salary;
-    const hourlyAmount = contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
+    const salaryAmount = salaryChange
+      ? (salaryChange.payMode === "fixed_monthly" ? salaryChange.amount : 0)
+      : contract ? (contract.payMode === "fixed_monthly" ? contract.agreedAmount : 0) : e.salary;
+    const hourlyAmount = salaryChange
+      ? (salaryChange.payMode === "hourly" ? salaryChange.amount : 0)
+      : contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
     const rate = hourlyAmount > 0 ? hourlyAmount :
       salaryAmount > 0 && e.monthlyHours > 0 ? salaryAmount / e.monthlyHours :
       salaryAmount > 0 && contract?.weeklyHours > 0 ? salaryAmount / (contract.weeklyHours * 52 / 12) : pos?.hourlyRate || 0;
@@ -179,6 +185,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       payMode: fixedMonthly ? "fiksna mesečna zarada" : "satnica",
       basePay: round(base), hourlyRate: round(rate), nightPremium: round(nightExtra),
       overtimePay: round(overtimeExtra), adjustments: round(adjustments), total: row.estimatedPay,
+      salaryEffectiveMonth: salaryChange?.effectiveMonth ?? null,
+      salarySource: salaryChange ? "istorija promena plate" : contract ? "ugovor" : "profil zaposlenog",
     };
     row.calculation = [
       `Plan: trajanje smena umanjeno za pauze i uvećano za ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
