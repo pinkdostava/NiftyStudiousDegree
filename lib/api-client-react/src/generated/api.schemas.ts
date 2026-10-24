@@ -667,47 +667,6 @@ export interface SheetsImportResult {
   message: string;
 }
 
-export interface XlsxUploadInput {
-  /** @pattern ^\d{4}-\d{2}$ */
-  month: string;
-  /**
-     * @minLength 100
-     * @maxLength 900000
-     */
-  workbookBase64: string;
-}
-
-export type XlsxImportInput = XlsxUploadInput & {
-  confirmMultiAssignment: boolean;
-  confirmEmployeeChanges: boolean;
-};
-
-export type XlsxPreviewEmployeesToCreateItem = { [key: string]: unknown };
-
-export type XlsxPreviewEmployeesToUpdateItem = { [key: string]: unknown };
-
-export type XlsxPreviewEntriesItem = { [key: string]: unknown };
-
-export interface XlsxPreview {
-  employeesToCreate: XlsxPreviewEmployeesToCreateItem[];
-  employeesToUpdate: XlsxPreviewEmployeesToUpdateItem[];
-  entries: XlsxPreviewEntriesItem[];
-  unknownNames: string[];
-  issues: string[];
-  conflicts: string[];
-  existingCells: string[];
-  canImport: boolean;
-}
-
-export interface XlsxImportResult {
-  employeesCreated: number;
-  employeesUpdated: number;
-  importedEntries: number;
-  skippedEntries: number;
-  message: string;
-  warnings: string[];
-}
-
 export interface ScheduleInput {
   id?: string;
   employeeId: string;
@@ -785,13 +744,6 @@ export interface DemoInput {
 
 export type GetHrSheetsMetadataParams = {
 spreadsheetUrl: string;
-};
-
-export type DownloadXlsxScheduleTemplateParams = {
-/**
- * @pattern ^\d{4}-\d{2}$
- */
-month: string;
 };
 
 export type PreviewHrSheetsImportParams = {

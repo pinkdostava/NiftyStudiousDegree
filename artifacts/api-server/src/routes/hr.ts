@@ -11,7 +11,6 @@ import recordRoutes from "./hr-records";
 import utilityRoutes from "./hr-utilities";
 import dossierRoutes from "./hr-dossier";
 import sheetsRoutes from "./hr-sheets";
-import xlsxRoutes from "./hr-xlsx";
 
 const router: IRouter = Router();
 router.use(hrAuth);
@@ -19,7 +18,6 @@ router.use(recordRoutes);
 router.use(utilityRoutes);
 router.use(dossierRoutes);
 router.use(sheetsRoutes);
-router.use(xlsxRoutes);
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");

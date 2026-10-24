@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Field, Dot, ReadOnlyNote } from '@/components/common';
 import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
-import { ExcelScheduleImport } from '@/components/excel-schedule-import';
 import { orderShiftTypes, SectorSchedule } from '@/components/sector-schedule';
 import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { can, currentDate, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
@@ -222,7 +221,6 @@ export default function SchedulePage() {
           {editable && <Button variant="outline" onClick={() => setCopyOpen(true)} data-testid="button-open-copy"><Copy className="h-4 w-4 mr-1.5" />Kopiraj</Button>}
         </>} />
       {!editable && <ReadOnlyNote />}
-      {ws.role === 'owner' && <ExcelScheduleImport month={month} onImported={() => { void sched.refetch(); void an.refetch(); }} />}
 
       {view === 'year' ? <YearView month={month} onPick={(m) => { setMonth(m); setView('month'); }} /> : (
         <>

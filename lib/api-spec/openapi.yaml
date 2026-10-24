@@ -101,45 +101,6 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/SheetsMetadata"}
-  /hr/xlsx/template:
-    get:
-      operationId: downloadXlsxScheduleTemplate
-      parameters:
-        - {name: month, in: query, required: true, schema: {type: string, pattern: '^\d{4}-\d{2}$'}}
-      responses:
-        "200":
-          description: Private Excel template built from the current employee, department, and shift lists
-          content:
-            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
-              schema: {type: string, format: binary}
-  /hr/xlsx/preview:
-    post:
-      operationId: previewXlsxScheduleImport
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/XlsxUploadInput"}
-      responses:
-        "200":
-          description: Parsed employee and schedule preview without saving changes
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/XlsxPreview"}
-  /hr/xlsx/import:
-    post:
-      operationId: importXlsxSchedule
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/XlsxImportInput"}
-      responses:
-        "200":
-          description: Imports validated employee and schedule rows; existing schedule cells are never overwritten
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/XlsxImportResult"}
   /hr/sheets/preview:
     get:
       operationId: previewHrSheetsImport
@@ -579,42 +540,6 @@ components:
         conflicts: {type: array, items: {type: string}}
         lastSyncAt: {type: string}
         message: {type: string}
-    XlsxUploadInput:
-      type: object
-      required: [month, workbookBase64]
-      properties:
-        month: {type: string, pattern: '^\d{4}-\d{2}$'}
-        workbookBase64: {type: string, minLength: 100, maxLength: 900000}
-    XlsxImportInput:
-      allOf:
-        - {$ref: "#/components/schemas/XlsxUploadInput"}
-        - type: object
-          required: [confirmMultiAssignment, confirmEmployeeChanges]
-          properties:
-            confirmMultiAssignment: {type: boolean}
-            confirmEmployeeChanges: {type: boolean}
-    XlsxPreview:
-      type: object
-      required: [employeesToCreate, employeesToUpdate, entries, unknownNames, issues, conflicts, existingCells, canImport]
-      properties:
-        employeesToCreate: {type: array, items: {type: object, additionalProperties: true}}
-        employeesToUpdate: {type: array, items: {type: object, additionalProperties: true}}
-        entries: {type: array, items: {type: object, additionalProperties: true}}
-        unknownNames: {type: array, items: {type: string}}
-        issues: {type: array, items: {type: string}}
-        conflicts: {type: array, items: {type: string}}
-        existingCells: {type: array, items: {type: string}}
-        canImport: {type: boolean}
-    XlsxImportResult:
-      type: object
-      required: [employeesCreated, employeesUpdated, importedEntries, skippedEntries, message, warnings]
-      properties:
-        employeesCreated: {type: integer}
-        employeesUpdated: {type: integer}
-        importedEntries: {type: integer}
-        skippedEntries: {type: integer}
-        message: {type: string}
-        warnings: {type: array, items: {type: string}}
     ScheduleInput:
       type: object
       required: [employeeId, date, shiftTypeId]
