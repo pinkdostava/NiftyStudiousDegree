@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
+import { SearchableSelect } from '@/components/searchable-select';
 import { useAnalytics, useSchedule } from '@/hooks/use-hr';
-import { can, currentMonth, exportUrl, fmtMoney, fmtNum, monthLabel, monthNames, num, shiftMonth } from '@/lib/hr';
+import { can, currentMonth, exportUrl, fmtMoney, fmtNum, fullName, monthLabel, monthNames, num, shiftMonth } from '@/lib/hr';
 
 function delta(c: number, p: number) { return p ? ((c - p) / p) * 100 : null; }
 
@@ -86,8 +87,26 @@ export default function ReportsPage() {
       <div className="mb-4 flex flex-col sm:flex-row gap-2 no-print">
         <Select value={dep} onValueChange={(v) => { setDep(v); setEmp('all'); }}><SelectTrigger className="sm:w-52" data-testid="select-report-department"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
-          <Select value={emp} onValueChange={setEmp}><SelectTrigger className="sm:w-60" data-testid="select-report-employee"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">Svi zaposleni</SelectItem>{ws.employees.filter((e) => dep === 'all' || e.departmentId === dep || scheduledInDepartment.has(e.id)).map((e) => <SelectItem key={e.id} value={e.id}>{e.firstName} {e.lastName}</SelectItem>)}</SelectContent></Select>
+          <SearchableSelect
+            value={emp}
+            onValueChange={setEmp}
+            className="sm:w-60"
+            placeholder="Svi zaposleni"
+            searchPlaceholder="Pretraži ime ili nadimak…"
+            testId="select-report-employee"
+            inputTestId="input-search-report-employee"
+            options={[
+              { value: 'all', label: 'Svi zaposleni' },
+              ...ws.employees
+                .filter((e) => dep === 'all' || e.departmentId === dep || scheduledInDepartment.has(e.id))
+                .map((e) => ({
+                  value: e.id,
+                  label: fullName(e),
+                  searchText: `${fullName(e)} ${e.nickname ?? ''}`,
+                  description: e.nickname ? `Nadimak: ${e.nickname}` : undefined,
+                })),
+            ]}
+          />
         <span className="text-[11px] text-muted-foreground self-center sm:ml-auto inline-flex items-center gap-1"><Download className="h-3 w-3" />Izvoz sadrži podatke prema vašoj ulozi.</span>
       </div>
 

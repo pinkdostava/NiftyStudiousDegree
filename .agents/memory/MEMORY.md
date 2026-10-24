@@ -4,3 +4,4 @@
 - [Taxi route inputs](taxi-routing-inputs.md) — restaurant location is Luja Pastera br. 2; employees are in Kragujevac.
 - [Employee start dates](employee-start-dates.md) — all currently existing employee profiles use 2026-01-01 as the hire date.
 - [Schedule import safety](schedule-import-safety.md) — skip ambiguous imports; owners may add past shifts before hire date without changing profiles.
+- [Employee browsing](employee-browsing.md) — employee lists and pickers throughout the HR app must be scrollable and searchable by name or nickname.

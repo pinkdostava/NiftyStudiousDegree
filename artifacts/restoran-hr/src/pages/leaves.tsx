@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Plus, Check, X, Pencil, Trash2, Plane } from 'lucide-react';
+import { Plus, Check, X, Pencil, Trash2, Plane, Search } from 'lucide-react';
 import type { Leave, LeaveStatus, LeaveType } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, EmptyBlock, ConfirmButton, Field, ReadOnlyNote } from '@/components/common';
+import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { useHrMutations, useAnalytics } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { can, currentMonth, dayCount, errorMessage, errorStatus, fmtDate, fmtNum, fullName, leaveStatusLabel, leaveTypeLabel } from '@/lib/hr';
@@ -54,8 +55,27 @@ function LeaveDialog({ open, onOpenChange, leave }: { open: boolean; onOpenChang
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle className="font-display">{leave ? 'Izmena zahteva' : 'Novi zahtev za odsustvo'}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="space-y-3" data-testid="form-leave">
-          <Field label="Zaposleni"><Select value={employeeId} onValueChange={setEmp}><SelectTrigger data-testid="select-leave-employee"><SelectValue placeholder="Izaberite" /></SelectTrigger>
-            <SelectContent>{ws.employees.filter((e) => e.status === 'active' || e.id === employeeId).map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}</SelectItem>)}</SelectContent></Select></Field>
+          <Field label="Zaposleni">
+            <SearchableSelect
+              value={employeeId}
+              onValueChange={setEmp}
+              placeholder="Izaberite zaposlenog"
+              searchPlaceholder="Pretraži ime ili nadimak…"
+              testId="select-leave-employee"
+              inputTestId="input-search-leave-employee"
+              options={ws.employees
+                .filter((e) => e.status === 'active' || e.id === employeeId)
+                .map((e) => {
+                  const department = ws.departments.find((d) => d.id === e.departmentId)?.name ?? 'Bez sektora';
+                  return {
+                    value: e.id,
+                    label: fullName(e),
+                    searchText: `${fullName(e)} ${e.nickname ?? ''} ${department}`,
+                    description: e.nickname ? `${e.nickname} · ${department}` : department,
+                  };
+                })}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Vrsta"><Select value={type} onValueChange={(v) => setType(v as LeaveType)}><SelectTrigger data-testid="select-leave-type"><SelectValue /></SelectTrigger>
               <SelectContent>{(Object.keys(leaveTypeLabel) as LeaveType[]).map((t) => <SelectItem key={t} value={t}>{leaveTypeLabel[t]}</SelectItem>)}</SelectContent></Select></Field>
@@ -82,6 +102,7 @@ export default function LeavesPage() {
   const [tab, setTab] = useState<'pending' | 'all'>('pending');
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Leave | null>(null);
+  const [balanceSearch, setBalanceSearch] = useState('');
   const an = useAnalytics({ month: currentMonth() });
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
   const list = useMemo(() => ws.leaves.filter((l) => tab === 'all' || l.status === 'pending').sort((a, b) => b.startDate.localeCompare(a.startDate)), [ws.leaves, tab]);
@@ -94,6 +115,10 @@ export default function LeavesPage() {
     const row = an.data?.rows.find((r) => r.employeeId === e.id);
     return { e, used, remaining: row?.leaveRemaining ?? null };
   }), [ws.employees, ws.leaves, an.data]);
+  const visibleBalances = useMemo(() => {
+    const query = normalizeSearchText(balanceSearch);
+    return balances.filter(({ e }) => !query || normalizeSearchText(`${fullName(e)} ${e.nickname ?? ''}`).includes(query));
+  }, [balances, balanceSearch]);
 
   return (
     <div>
@@ -129,9 +154,15 @@ export default function LeavesPage() {
           )}
         </div>
         <Panel title="Stanje godišnjeg odmora" bodyClass="p-0">
+          <div className="border-b p-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input value={balanceSearch} onChange={(e) => setBalanceSearch(e.target.value)} placeholder="Pretraži zaposlene…" className="h-9 pl-8" aria-label="Pretraži stanje godišnjeg odmora po zaposlenom" data-testid="input-search-leave-balances" />
+            </div>
+          </div>
           <div className="grid grid-cols-[1fr_56px_56px_64px] gap-2 border-b bg-muted/50 px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground"><span>Zaposleni</span><span className="text-right">Pravo</span><span className="text-right">Isk.</span><span className="text-right">Ostalo</span></div>
           <ul className="divide-y max-h-[520px] overflow-y-auto">
-            {balances.map(({ e, used, remaining }) => (
+            {visibleBalances.map(({ e, used, remaining }) => (
               <li key={e.id} className="grid grid-cols-[1fr_56px_56px_64px] gap-2 px-4 py-1.5 text-xs tnum" data-testid={`row-balance-${e.id}`}>
                 <span className="truncate font-sans">{fullName(e)}</span>
                 <span className="text-right">{e.annualLeaveDays == null ? <span className="text-muted-foreground">nije uneto</span> : e.annualLeaveDays}</span>
@@ -139,6 +170,7 @@ export default function LeavesPage() {
                 <span className={cn('text-right font-semibold', remaining != null && remaining < 0 && 'text-destructive')}>{remaining == null ? '—' : fmtNum(remaining)}</span>
               </li>
             ))}
+            {visibleBalances.length === 0 && <li className="px-4 py-4 text-center text-xs text-muted-foreground">Nema zaposlenih koji odgovaraju pretrazi.</li>}
           </ul>
           <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">Preostalo prema obračunu servera; iskorišćeno = odobreni godišnji u godini prava.</p>
         </Panel>

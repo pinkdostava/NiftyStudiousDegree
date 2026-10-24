@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useWs } from '@/components/app-shell';
 import { PageHeader, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Field, Dot, ReadOnlyNote } from '@/components/common';
 import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
+import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { orderShiftTypes, SectorSchedule } from '@/components/sector-schedule';
 import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { can, currentDate, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
@@ -25,6 +26,12 @@ function CopyDialog({ open, onOpenChange, month }: { open: boolean; onOpenChange
   const [result, setResult] = useState<ActionResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const active = ws.employees.filter((e) => e.status === 'active');
+  const employeeOptions = active.map((e) => ({
+    value: e.id,
+    label: `${fullName(e)}${e.nickname ? ` · ${e.nickname}` : ''}`,
+    searchText: `${fullName(e)} ${e.nickname ?? ''} ${ws.departments.find((d) => d.id === e.departmentId)?.name ?? ''}`,
+    description: ws.departments.find((d) => d.id === e.departmentId)?.name,
+  }));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -51,12 +58,26 @@ function CopyDialog({ open, onOpenChange, month }: { open: boolean; onOpenChange
           {mode === 'employee' && (
             <div className="grid grid-cols-2 gap-3">
               <Field label="Raspored zaposlenog">
-                <Select value={srcEmp} onValueChange={(v) => { setSrcEmp(v); if (!dstEmp) setDstEmp(v); }}><SelectTrigger data-testid="select-copy-source-employee"><SelectValue placeholder="Izvor" /></SelectTrigger>
-                  <SelectContent>{active.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}</SelectItem>)}</SelectContent></Select>
+                <SearchableSelect
+                  value={srcEmp}
+                  onValueChange={(v) => { setSrcEmp(v); if (!dstEmp) setDstEmp(v); }}
+                  options={employeeOptions}
+                  placeholder="Izaberite izvor"
+                  searchPlaceholder="Pretraži ime ili nadimak…"
+                  testId="select-copy-source-employee"
+                  inputTestId="input-search-copy-source-employee"
+                />
               </Field>
               <Field label="Primeni na">
-                <Select value={dstEmp} onValueChange={setDstEmp}><SelectTrigger data-testid="select-copy-target-employee"><SelectValue placeholder="Cilj" /></SelectTrigger>
-                  <SelectContent>{active.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}</SelectItem>)}</SelectContent></Select>
+                <SearchableSelect
+                  value={dstEmp}
+                  onValueChange={setDstEmp}
+                  options={employeeOptions}
+                  placeholder="Izaberite zaposlenog"
+                  searchPlaceholder="Pretraži ime ili nadimak…"
+                  testId="select-copy-target-employee"
+                  inputTestId="input-search-copy-target-employee"
+                />
               </Field>
             </div>
           )}
@@ -195,7 +216,7 @@ export default function SchedulePage() {
   }, [sched.data]);
   const rowMap = useMemo(() => new Map((an.data?.rows ?? []).map((r) => [r.employeeId, r])), [an.data]);
   const emps = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = normalizeSearchText(q);
     const monthStart = `${month}-01`;
     const todayDate = currentDate();
     return ws.employees
@@ -204,7 +225,7 @@ export default function SchedulePage() {
         days.some((d) => cellMap.has(`${e.id}|${d}`)))
       .filter((e) => dep === 'all' || e.departmentId === dep || days.some((day) =>
         (cellMap.get(`${e.id}|${day}`) ?? []).some((entry) => (entry.departmentId ?? e.departmentId) === dep)))
-      .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname}`.toLowerCase().includes(s))
+      .filter((e) => !s || normalizeSearchText(`${e.firstName} ${e.lastName} ${e.nickname}`).includes(s))
       .sort((a, b) => (a.departmentId + a.lastName).localeCompare(b.departmentId + b.lastName, 'sr'));
   }, [ws.employees, q, dep, month, days, cellMap]);
   const today = currentDate();

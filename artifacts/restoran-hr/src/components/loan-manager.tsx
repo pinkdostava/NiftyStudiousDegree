@@ -3,9 +3,9 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Employee, EmployeeLoan, HourRow } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmButton, EmptyBlock, Field, Panel } from '@/components/common';
+import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
@@ -81,12 +81,17 @@ function LoanDialog({ open, onOpenChange, loan, month, employees, currency }: {
       </DialogHeader>
       <form onSubmit={submit} className="space-y-3">
         <Field label="Zaposleni">
-          <Select value={employeeId} onValueChange={setEmployeeId}>
-            <SelectTrigger><SelectValue placeholder="Izaberite zaposlenog" /></SelectTrigger>
-            <SelectContent>{employees.map(employee =>
-              <SelectItem key={employee.id} value={employee.id}>{fullName(employee)} · „{employee.nickname}“</SelectItem>,
-            )}</SelectContent>
-          </Select>
+          <SearchableSelect
+            value={employeeId}
+            onValueChange={setEmployeeId}
+            placeholder="Izaberite zaposlenog"
+            searchPlaceholder="Pretraži ime ili nadimak…"
+            options={employees.map(employee => ({
+              value: employee.id,
+              label: `${fullName(employee)}${employee.nickname ? ` · ${employee.nickname}` : ''}`,
+              searchText: `${fullName(employee)} ${employee.nickname ?? ''}`,
+            }))}
+          />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={`Iznos pozajmice (${currency})`}>

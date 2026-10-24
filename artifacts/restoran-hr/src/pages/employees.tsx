@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useWs } from '@/components/app-shell';
+import { normalizeSearchText } from '@/components/searchable-select';
 import { PageHeader, EmptyBlock, ConfirmButton, Dot, ReadOnlyNote } from '@/components/common';
 import { EmployeeForm } from '@/components/employee-form';
 import { useHrMutations } from '@/hooks/use-hr';
@@ -35,11 +36,11 @@ export default function EmployeesPage() {
     return new Map(changes.map((change) => [change.employeeId, change]));
   }, [ws.salaryChanges, payrollMonth]);
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
+    const s = normalizeSearchText(q);
     return ws.employees
       .filter((e) => status === 'all' || e.status === status)
       .filter((e) => dep === 'all' || e.departmentId === dep)
-      .filter((e) => !s || `${e.firstName} ${e.lastName} ${e.nickname} ${e.phone ?? ''} ${e.email ?? ''}`.toLowerCase().includes(s))
+      .filter((e) => !s || normalizeSearchText(`${e.firstName} ${e.lastName} ${e.nickname} ${e.phone ?? ''} ${e.email ?? ''}`).includes(s))
       .sort((a, b) => a.lastName.localeCompare(b.lastName, 'sr'));
   }, [ws.employees, q, dep, status]);
 

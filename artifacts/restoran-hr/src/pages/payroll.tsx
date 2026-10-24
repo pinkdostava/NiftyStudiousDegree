@@ -9,6 +9,7 @@ import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Stat, ConfirmButton, Field } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
 import { LoanManager } from '@/components/loan-manager';
+import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
@@ -50,8 +51,20 @@ function SalaryChangeDialog({ open, onOpenChange, change, month }: {
     <DialogContent className="max-w-md">
       <DialogHeader><DialogTitle>{change ? 'Izmena promene plate' : 'Nova promena plate'}</DialogTitle></DialogHeader>
       <form onSubmit={submit} className="space-y-3">
-        <Field label="Zaposleni"><Select value={employeeId} onValueChange={setEmployeeId}><SelectTrigger><SelectValue placeholder="Izaberite zaposlenog" /></SelectTrigger>
-          <SelectContent>{ws.employees.map(e => <SelectItem key={e.id} value={e.id}>{fullName(e)} · „{e.nickname}“</SelectItem>)}</SelectContent></Select></Field>
+        <Field label="Zaposleni">
+          <SearchableSelect
+            value={employeeId}
+            onValueChange={setEmployeeId}
+            placeholder="Izaberite zaposlenog"
+            searchPlaceholder="Pretraži ime ili nadimak…"
+            testId="select-salary-change-employee"
+            options={ws.employees.map(e => ({
+              value: e.id,
+              label: `${fullName(e)}${e.nickname ? ` · ${e.nickname}` : ''}`,
+              searchText: `${fullName(e)} ${e.nickname ?? ''}`,
+            }))}
+          />
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Važi od meseca"><Input type="month" required value={effectiveMonth} onChange={e => setEffectiveMonth(e.target.value)} /></Field>
           <Field label="Način obračuna"><Select value={payMode} onValueChange={v => {
@@ -145,8 +158,21 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle className="font-display">{adj ? 'Izmena stavke obračuna' : 'Nagrada, kazna ili manjak'}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="space-y-3" data-testid="form-adjustment">
-          <Field label="Zaposleni"><Select value={employeeId} onValueChange={setEmp}><SelectTrigger data-testid="select-adjustment-employee"><SelectValue placeholder="Izaberite" /></SelectTrigger>
-            <SelectContent>{ws.employees.map((e) => <SelectItem key={e.id} value={e.id}>{fullName(e)}</SelectItem>)}</SelectContent></Select></Field>
+          <Field label="Zaposleni">
+            <SearchableSelect
+              value={employeeId}
+              onValueChange={setEmp}
+              placeholder="Izaberite zaposlenog"
+              searchPlaceholder="Pretraži ime ili nadimak…"
+              testId="select-adjustment-employee"
+              inputTestId="input-search-adjustment-employee"
+              options={ws.employees.map((e) => ({
+                value: e.id,
+                label: fullName(e),
+                searchText: `${fullName(e)} ${e.nickname ?? ''}`,
+              }))}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Vrsta stavke"><Select value={adjustmentType} onValueChange={v => setAdjustmentType(v as typeof adjustmentType)}><SelectTrigger data-testid="select-adjustment-type"><SelectValue /></SelectTrigger><SelectContent>
               <SelectItem value="bonus">Nagrada · uvećava</SelectItem><SelectItem value="fine">Kazna · umanjuje</SelectItem><SelectItem value="shortage">Manjak · umanjuje</SelectItem><SelectItem value="other">Ostala korekcija</SelectItem>
@@ -175,12 +201,20 @@ export default function PayrollPage() {
   const [salaryDialogOpen, setSalaryDialogOpen] = useState(false);
   const [salaryEdit, setSalaryEdit] = useState<SalaryChange | null>(null);
   const [payrollRunPreview, setPayrollRunPreview] = useState<PayrollRun | null>(null);
+  const [employeeSearch, setEmployeeSearch] = useState('');
   const { deleteRecord, savePayrollRun, saveRecord } = useHrMutations();
   const { toast } = useToast();
   const owner = can.money(ws.role);
   const an = useAnalytics({ month });
   const adjs = useMemo(() => ws.adjustments.filter((a) => a.month === month), [ws.adjustments, month]);
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
+  const payrollRows = useMemo(() => {
+    const query = normalizeSearchText(employeeSearch);
+    return (an.data?.rows ?? []).filter((row) => {
+      const employee = empMap.get(row.employeeId);
+      return !query || normalizeSearchText(`${row.name} ${fullName(employee)} ${employee?.nickname ?? ''}`).includes(query);
+    });
+  }, [an.data?.rows, empMap, employeeSearch]);
   const salaryChanges = useMemo(() => [...ws.salaryChanges].sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges]);
   const payrollRuns = useMemo(() => [...ws.payrollRuns].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [ws.payrollRuns]);
   const payments = useMemo(() => ws.payrollPayments.filter(p => p.month === month), [ws.payrollPayments, month]);
@@ -269,13 +303,18 @@ export default function PayrollPage() {
           <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
             <Panel title="Po zaposlenom" bodyClass="p-0">
               {an.data && an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema podataka za ovaj mesec" /></div> : (
-                <div className="overflow-x-auto">
+                <>
+                  <div className="border-b p-3">
+                    <Input value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder="Pretraži zaposlenog po imenu ili nadimku…" aria-label="Pretraži zaposlene u obračunu plata" data-testid="input-search-payroll-employees" />
+                    <p className="mt-1 text-[10px] text-muted-foreground">Prikazani redovi se filtriraju; zbirni iznosi iznad obuhvataju sve zaposlene.</p>
+                  </div>
+                  {payrollRows.length === 0 ? <p className="p-4 text-center text-xs text-muted-foreground">Nema zaposlenih koji odgovaraju pretrazi.</p> : <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
-                      {an.data?.rows.map((r) => {
+                      {payrollRows.map((r) => {
                         const savedPayment = paymentFor(r.employeeId);
                         const fieldKey = bankFieldKey(r.employeeId);
                         const value = bankAmounts[fieldKey] ?? String(savedPayment?.accountAmount ?? 0);
@@ -346,7 +385,8 @@ export default function PayrollPage() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                  </div>}
+                </>
               )}
             </Panel>
             <Panel title={`Nagrade, kazne i manjkovi · ${monthLabel(month)}`} bodyClass="p-0">

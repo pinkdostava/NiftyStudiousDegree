@@ -1,15 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Check, ChevronsUpDown, Trash2, AlertTriangle } from 'lucide-react';
+import { Trash2, AlertTriangle } from 'lucide-react';
 import type { Employee, ScheduleEntry } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Field, ConfirmButton, Dot } from '@/components/common';
+import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
@@ -29,7 +28,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const { saveSchedule, deleteSchedule } = useHrMutations();
   const { toast } = useToast();
   const [employeeId, setEmployeeId] = useState('');
-  const [employeePickerOpen, setEmployeePickerOpen] = useState(false);
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
@@ -48,7 +46,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const initialTypeId = en?.shiftTypeId ?? target.shiftTypeId ?? '';
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
     setEmployeeId(target.employee?.id ?? '');
-    setEmployeePickerOpen(false);
     setShiftTypeId(initialTypeId);
     setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? '');
     setExtraPlannedHours(String((en?.extraPlannedMinutes ?? 0) / 60));
@@ -66,6 +63,15 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     (e.status === 'active' || !!target?.date && target.date < today) &&
     (historicalOwnerEdit || e.hiredAt <= (target?.date ?? '')) &&
     (!e.leftAt || e.leftAt >= (target?.date ?? '')));
+  const employeePickerOptions = employeeOptions.map((e) => {
+    const departmentName = ws.departments.find((d) => d.id === e.departmentId)?.name ?? 'bez sektora';
+    return {
+      value: e.id,
+      label: `${fullName(e)}${e.nickname ? ` · ${e.nickname}` : ''}`,
+      searchText: `${fullName(e)} ${e.nickname ?? ''} ${departmentName}`,
+      description: departmentName,
+    };
+  });
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
@@ -151,58 +157,17 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
           <fieldset disabled={readOnly} className="space-y-4">
             {target && !target.employee && !target.entry && (
               <Field label="Zaposleni">
-                <Popover open={employeePickerOpen} onOpenChange={setEmployeePickerOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={employeePickerOpen}
-                      aria-label="Izaberite zaposlenog"
-                      disabled={employeeOptions.length === 0}
-                      className="w-full justify-between font-normal"
-                      data-testid="select-schedule-employee"
-                    >
-                      <span className={assignedEmployee ? 'truncate' : 'truncate text-muted-foreground'}>
-                        {assignedEmployee
-                          ? `${fullName(assignedEmployee)}${assignedEmployee.nickname ? ` · ${assignedEmployee.nickname}` : ''}`
-                          : 'Izaberite zaposlenog'}
-                      </span>
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" side="bottom" className="w-[var(--radix-popover-trigger-width)] p-0">
-                    <Command className="h-auto">
-                      <CommandInput placeholder="Pretraži ime ili nadimak…" autoFocus data-testid="input-search-schedule-employee" />
-                      <CommandList className="max-h-[50dvh] overflow-y-auto overscroll-contain touch-pan-y">
-                        <CommandEmpty>Nema zaposlenog koji odgovara pretrazi.</CommandEmpty>
-                        <CommandGroup>
-                          {employeeOptions.map((e) => {
-                            const departmentName = ws.departments.find((d) => d.id === e.departmentId)?.name ?? 'bez sektora';
-                            const searchValue = `${fullName(e)} ${e.nickname ?? ''} ${departmentName}`;
-                            return (
-                              <CommandItem
-                                key={e.id}
-                                value={searchValue}
-                                onSelect={() => {
-                                  setEmployeeId(e.id);
-                                  setConfirmMultiAssignment(false);
-                                  setEmployeePickerOpen(false);
-                                }}
-                              >
-                                <Check className={`mr-2 h-4 w-4 ${employeeId === e.id ? 'opacity-100' : 'opacity-0'}`} />
-                                <span className="min-w-0">
-                                  <span className="block truncate">{fullName(e)}{e.nickname ? ` · ${e.nickname}` : ''}</span>
-                                  <span className="block truncate text-xs text-muted-foreground">{departmentName}</span>
-                                </span>
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
+                <SearchableSelect
+                  value={employeeId}
+                  onValueChange={(value) => { setEmployeeId(value); setConfirmMultiAssignment(false); }}
+                  options={employeePickerOptions}
+                  placeholder="Izaberite zaposlenog"
+                  searchPlaceholder="Pretraži ime ili nadimak…"
+                  emptyText="Nema zaposlenog koji odgovara pretrazi."
+                  disabled={employeeOptions.length === 0}
+                  testId="select-schedule-employee"
+                  inputTestId="input-search-schedule-employee"
+                />
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {employeeOptions.length === 0
                     ? 'Nijedan profil nema period zaposlenja koji obuhvata ovaj datum. Proverite datume zaposlenja i odlaska.'

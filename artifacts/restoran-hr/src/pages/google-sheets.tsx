@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PageHeader, Panel, EmptyBlock } from '@/components/common';
+import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations, useInvalidateAll } from '@/hooks/use-hr';
 import { errorMessage, fmtDateTime, fullName } from '@/lib/hr';
@@ -131,10 +132,22 @@ export default function GoogleSheetsPage() {
           const rawName = String(unknown.rawName ?? '');
           return <div key={`${rawName}-${i}`} className="flex items-center gap-2 rounded-md border px-3 py-2">
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{rawName}</span>
-            <Select value={mappings[rawName] ?? 'unmatched'} onValueChange={id => setMappings(m => id === 'unmatched' ? Object.fromEntries(Object.entries(m).filter(([k]) => k !== rawName)) : { ...m, [rawName]: id })}>
-              <SelectTrigger className="w-48"><SelectValue placeholder="Izaberi zaposlenog" /></SelectTrigger>
-              <SelectContent><SelectItem value="unmatched">Preskoči</SelectItem>{employees.map(e => <SelectItem key={e.id} value={e.id}>{fullName(e)} · {e.nickname}{e.status === 'inactive' ? ' · neaktivan' : ''}</SelectItem>)}</SelectContent>
-            </Select>
+            <SearchableSelect
+              value={mappings[rawName] ?? 'unmatched'}
+              onValueChange={id => setMappings(m => id === 'unmatched' ? Object.fromEntries(Object.entries(m).filter(([k]) => k !== rawName)) : { ...m, [rawName]: id })}
+              className="w-48"
+              placeholder="Izaberi zaposlenog"
+              searchPlaceholder="Pretraži ime ili nadimak…"
+              testId={`select-sheet-map-${i}`}
+              options={[
+                { value: 'unmatched', label: 'Preskoči' },
+                ...employees.map(e => ({
+                  value: e.id,
+                  label: `${fullName(e)} · ${e.nickname}${e.status === 'inactive' ? ' · neaktivan' : ''}`,
+                  searchText: `${fullName(e)} ${e.nickname} ${e.status === 'inactive' ? 'neaktivan arhiviran' : 'aktivan'}`,
+                })),
+              ]}
+            />
           </div>;
         })}</div>
       </Panel>}
