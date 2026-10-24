@@ -10,7 +10,7 @@ import { PageHeader, Panel, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, S
 import { CalcDialog } from '@/components/calc-drilldown';
 import { useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num } from '@/lib/hr';
+import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
 
 function SalaryChangeDialog({ open, onOpenChange, change, month }: {
   open: boolean; onOpenChange: (open: boolean) => void; change: SalaryChange | null; month: string;
@@ -53,13 +53,22 @@ function SalaryChangeDialog({ open, onOpenChange, change, month }: {
           <SelectContent>{ws.employees.map(e => <SelectItem key={e.id} value={e.id}>{fullName(e)} · „{e.nickname}“</SelectItem>)}</SelectContent></Select></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Važi od meseca"><Input type="month" required value={effectiveMonth} onChange={e => setEffectiveMonth(e.target.value)} /></Field>
-          <Field label="Vrsta iznosa"><Select value={payMode} onValueChange={v => setPayMode(v as 'fixed_monthly' | 'hourly')}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
-            <SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Satnica</SelectItem>
+          <Field label="Način obračuna"><Select value={payMode} onValueChange={v => {
+            const next = v as PayMode;
+            setAmount(previous => convertPayAmount(previous, payMode, next));
+            setPayMode(next);
+          }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>
+            <SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem>
           </SelectContent></Select></Field>
         </div>
-        <Field label={`Iznos (${ws.settings.currency})`}><Input type="number" min={0} step="0.01" required value={amount} onChange={e => setAmount(e.target.value)} /></Field>
+        <Field label={payMode === 'fixed_monthly' ? `Mesečna plata (${ws.settings.currency})` : `Satnica (${ws.settings.currency}/h)`}
+          hint={`${payMode === 'fixed_monthly' ? 'Satnica za dodatke se računa kao plata ÷ 221 h (26 × 8,5 h).' : 'Direktno uneta satnica; mesečna osnovica se ne koristi.'} Promena modela automatski preračuna iznos po osnovi od 221 h; proverite pre čuvanja.`}>
+          <Input type="number" min={0} step="0.01" required value={amount} onChange={e => setAmount(e.target.value)} />
+        </Field>
         <Field label="Napomena (opciono)"><Input value={note} maxLength={20000} onChange={e => setNote(e.target.value)} placeholder="Razlog ili interna napomena" /></Field>
-        <p className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">Uneti iznos važi od izabranog meseca i automatski se prenosi u naredne mesece, dok ne unesete novu promenu.</p>
+        <p className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">{payMode === 'fixed_monthly'
+          ? 'Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke računa se kao plata ÷ 221 h (26 × 8,5 h).'
+          : 'Unosi se direktna satnica po satu; mesečna osnovica se ne koristi.'} Iznos važi od izabranog meseca i prenosi se dalje dok ne unesete novu promenu.</p>
         {error && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}
         <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending}>Sačuvaj promenu</Button></DialogFooter>
       </form>
@@ -200,6 +209,7 @@ export default function PayrollPage() {
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
         actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => { setEdit(null); setOpen(true); }} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Korekcija</Button></>} />
+      <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
@@ -277,7 +287,7 @@ export default function PayrollPage() {
               {salaryChanges.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Još nema unetih promena. Prva promena određuje iznos od izabranog meseca nadalje; prethodni meseci koriste postojeći ugovor ili podatke profila.</p> : (
                 <ul className="divide-y">{salaryChanges.map(change => <li key={change.id} className="flex items-center gap-2 px-4 py-2.5 text-xs" data-testid={`row-salary-change-${change.id}`}>
                   <div className="min-w-0 flex-1"><div className="truncate font-medium">{fullName(empMap.get(change.employeeId))} · od {monthLabel(change.effectiveMonth)}</div>
-                    <div className="truncate text-muted-foreground">{change.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica'}{change.note ? ` · ${change.note}` : ''}</div></div>
+                    <div className="truncate text-muted-foreground">{change.payMode === 'fixed_monthly' ? 'Mesečna plata · satnica za dodatke = plata / 221 h' : 'Samo satnica · direktno unet iznos'}{change.note ? ` · ${change.note}` : ''}</div></div>
                   <span className="tnum whitespace-nowrap font-semibold">{fmtMoney(change.amount, cur)}</span>
                   <Button size="icon" variant="ghost" className="h-7 w-7" title="Izmeni" onClick={() => { setSalaryEdit(change); setSalaryDialogOpen(true); }}><Pencil className="h-3 w-3" /></Button>
                   <ConfirmButton title="Obrisati promenu plate?" description={`${fullName(empMap.get(change.employeeId))} · ${monthLabel(change.effectiveMonth)}`} onConfirm={() => deleteRecord.mutate({ kind: 'salaryChanges', id: change.id })}

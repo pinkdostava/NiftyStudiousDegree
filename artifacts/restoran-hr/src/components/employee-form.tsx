@@ -9,7 +9,7 @@ import { Field } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, currentMonth, errorMessage } from '@/lib/hr';
+import { can, convertPayAmount, currentMonth, errorMessage, type PayMode } from '@/lib/hr';
 
 type FormState = {
   firstName: string; lastName: string; nickname: string; phone: string; email: string; bankAccount: string;
@@ -54,7 +54,9 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
           item.startDate.slice(0, 7) <= period && (!item.endDate || item.endDate.slice(0, 7) >= period))
         .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
       const payMode = latestChange?.payMode ?? contract?.payMode ?? employee.payMode ?? (Number(employee.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly');
-      const amount = latestChange?.amount ?? contract?.agreedAmount ?? (payMode === 'fixed_monthly' ? Number(employee.salary ?? 0) : Number(employee.hourlyRate ?? 0));
+      const positionRate = ws.positions.find(position => position.id === employee.positionId)?.hourlyRate ?? 0;
+      const amount = latestChange?.amount ?? contract?.agreedAmount ??
+        (payMode === 'fixed_monthly' ? Number(employee.salary ?? 0) : Number(employee.hourlyRate ?? 0) || Number(positionRate));
       form.payMode = payMode;
       form.salary = String(amount);
       form.salaryEffectiveMonth = period;
@@ -65,8 +67,14 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     }
     setF(form);
     setErr(null);
-  }, [open, employee]);
+  }, [open, employee, ws.positions]);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((p) => ({ ...p, [k]: v }));
+  const setPayMode = (mode: PayMode) => {
+    if (mode === f.payMode) return;
+    if (employee) set('salary', convertPayAmount(f.salary, f.payMode, mode));
+    else if (mode === 'hourly' && !f.hourlyRate.trim()) set('hourlyRate', convertPayAmount(f.salary, 'fixed_monthly', 'hourly'));
+    set('payMode', mode);
+  };
   const positions = ws.positions.filter((p) => !f.departmentId || p.departmentId === f.departmentId);
 
   const submit = (ev: FormEvent) => {
@@ -158,17 +166,17 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>
             <Field label="Za godinu" className="sm:col-span-2"><Input type="number" value={f.leaveYear} onChange={(e) => set('leaveYear', e.target.value)} data-testid="input-leave-year" /></Field>
             {money && <>
-              <Field label="Model isplate"><Select value={f.payMode} onValueChange={(v) => set('payMode', v as FormState['payMode'])}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Fiksna mesečna zarada</SelectItem><SelectItem value="hourly">Po satu</SelectItem></SelectContent></Select></Field>
+              <Field label="Način obračuna zarade"><Select value={f.payMode} onValueChange={(v) => setPayMode(v as PayMode)}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem></SelectContent></Select></Field>
               <Field label="Vrsta ugovora"><Select value={f.contractType} onValueChange={(v) => set('contractType', v as FormState['contractType'])}><SelectTrigger data-testid="select-employee-contract-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="indefinite">Na neodređeno</SelectItem><SelectItem value="fixed_term">Na određeno</SelectItem><SelectItem value="temporary">Privremeni i povremeni poslovi</SelectItem><SelectItem value="student">Studentska zadruga</SelectItem><SelectItem value="other">Drugo</SelectItem></SelectContent></Select></Field>
               <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={f.weeklyHours} onChange={(e) => set('weeklyHours', e.target.value)} data-testid="input-weekly-hours" /></Field>
               {employee
                 ? <>
-                    <Field label={`${f.payMode === 'fixed_monthly' ? 'Plata' : 'Satnica'} · najnovija važeća`} hint="Izmena se čuva u istoriji, bez prepisivanja prethodnih obračuna." className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
+                    <Field label={`${f.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu'} · najnovija važeća`} hint={`${f.payMode === 'fixed_monthly' ? 'Pokriva ceo mesec i 4 plaćena slobodna dana; satnica za dodatke = plata ÷ 221 h.' : 'Direktno uneta satnica; mesečna osnovica se ne koristi.'} Promena modela automatski preračuna iznos po osnovi od 221 h; proverite ga pre čuvanja.`} className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
                     <Field label="Promena važi od"><Input type="month" required value={f.salaryEffectiveMonth} onChange={(e) => set('salaryEffectiveMonth', e.target.value)} data-testid="input-salary-effective-month" /></Field>
                   </>
                 : <>
-                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD; početna vrednost se može promeniti pri unosu." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
-                    <Field label={`Početna satnica (${ws.settings.currency})`} hint="Početna vrednost; kasnije promene unosite u odeljku Plate. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
+                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD. Pokriva ceo mesec i 4 plaćena slobodna dana; satnica za dodatke = plata ÷ 221 h." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
+                    <Field label={`Početna satnica (${ws.settings.currency}/h)`} hint="Unesite direktnu satnicu ako se zaposleni obračunava samo po satu. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
                   </>}
               <Field label="Broj računa u banci" hint="Poverljiv podatak, vidljiv samo vlasniku. Unesite kao tekst; početne nule se čuvaju." className="sm:col-span-4">
                 <Input type="text" inputMode="text" autoComplete="off" spellCheck={false} maxLength={64} value={f.bankAccount} onChange={(e) => set('bankAccount', e.target.value)} data-testid="input-bank-account" />

@@ -78,6 +78,10 @@ export default function EmployeesPage() {
           <ul className="divide-y">
             {list.map((e) => {
               const d = depMap.get(e.departmentId);
+              const payMode = e.payMode ?? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly');
+              const payAmount = payMode === 'fixed_monthly'
+                ? Number(e.salary ?? 0)
+                : Number(e.hourlyRate ?? 0) || Number(posMap.get(e.positionId)?.hourlyRate ?? 0);
               return (
                 <li key={e.id} className="group grid grid-cols-[1fr_auto] md:grid-cols-[2fr_1.2fr_1.2fr_1fr_0.9fr_auto] items-center gap-3 px-4 py-2.5 hover:bg-accent/30 transition-colors" data-testid={`row-employee-${e.id}`}>
                   <Link href={`/employees/${e.id}`} className="flex items-center gap-3 min-w-0" data-testid={`link-employee-${e.id}`}>
@@ -90,7 +94,9 @@ export default function EmployeesPage() {
                   <div className="hidden md:block min-w-0 text-sm"><div className="flex items-center gap-1.5 truncate"><Dot color={d?.color} />{d?.name ?? '—'}</div><div className="text-xs text-muted-foreground truncate">{posMap.get(e.positionId)?.name ?? 'Bez pozicije'}</div></div>
                   <div className="hidden md:block min-w-0 text-xs text-muted-foreground"><div className="truncate">{e.phone || '—'}</div><div className="truncate">{e.email || ''}</div></div>
                   <div className="hidden md:block tnum text-xs">{fmtDate(e.hiredAt)}</div>
-                  <div className="hidden md:block tnum text-xs">{money ? fmtMoney(e.salary, ws.settings.currency) : `${e.monthlyHours} h`}</div>
+                  <div className="hidden md:block tnum text-xs" title={money ? payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu' : undefined}>
+                    {money ? <>{fmtMoney(payAmount, ws.settings.currency)} <span className="text-muted-foreground">{payMode === 'fixed_monthly' ? '/mes' : '/h'}</span></> : `${e.monthlyHours} h`}
+                  </div>
                   <div className="flex justify-end gap-0.5 w-[104px]">
                     {editable && <>
                       <Button size="icon" variant="ghost" className="h-8 w-8" title="Izmeni" onClick={() => { setEditing(e); setOpen(true); }} data-testid={`button-edit-employee-${e.id}`}><Pencil className="h-3.5 w-3.5" /></Button>

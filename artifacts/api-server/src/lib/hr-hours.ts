@@ -1,6 +1,9 @@
 import type { Data } from "./hr-store";
 
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+const FIXED_SALARY_WORK_DAYS = 26;
+const FIXED_SALARY_HOURS_PER_DAY = 8.5;
+const FIXED_SALARY_HOUR_BASIS = FIXED_SALARY_WORK_DAYS * FIXED_SALARY_HOURS_PER_DAY;
 export function minutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
@@ -162,8 +165,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       ? (salaryChange.payMode === "hourly" ? salaryChange.amount : 0)
       : contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
     const rate = hourlyAmount > 0 ? hourlyAmount :
-      salaryAmount > 0 && e.monthlyHours > 0 ? salaryAmount / e.monthlyHours :
-      salaryAmount > 0 && contract?.weeklyHours > 0 ? salaryAmount / (contract.weeklyHours * 52 / 12) : pos?.hourlyRate || 0;
+      fixedMonthly && salaryAmount > 0 ? salaryAmount / FIXED_SALARY_HOUR_BASIS : pos?.hourlyRate || 0;
     const base = fixedMonthly ? salaryAmount : row.actualHours * rate;
     const internalPremium = Number(rules.nightPremiumPercent ?? 0);
     const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
@@ -176,7 +178,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       internalLegalOverlapHours * overlapPremium +
       legalOnlyHours * legalOnlyPremium
     );
-    // Fixed salary covers the agreed fund; extra hours receive their base plus premium.
+    // Fixed monthly pay covers 26 × 8.5 base hours; overtime beyond that daily threshold receives base plus premium.
     const overtimeExtra = row.overtimeHours * rate * ((fixedMonthly ? 1 : 0) + rules.overtimePremiumPercent / 100);
     const employeeAdjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month);
     const adjustments = employeeAdjustments.reduce((a, r) => a + Number(r.amount ?? 0), 0);
@@ -188,7 +190,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
       ? round(base + nightExtra + overtimeExtra + adjustments) : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
-      payMode: fixedMonthly ? "fiksna mesečna zarada" : "satnica",
+      payMode: fixedMonthly ? "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana" : "direktno uneta satnica",
       basePay: round(base), hourlyRate: round(rate), nightPremium: round(nightExtra),
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
       bonus: round(bonus), fine: round(fine), shortage: round(shortage),
@@ -203,6 +205,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       rules.overtimeMode === "monthly"
         ? `Prekovremeno: max(0, ukupni sati zaposlenog − ${e.monthlyHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}.`
         : `Prekovremeno: dnevni zbir max(0, sati − ${rules.dailyOvertimeHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}.`,
+      fixedMonthly
+        ? `Satnica za preračun dodataka: mesečna plata ${salaryAmount} ÷ (${FIXED_SALARY_WORK_DAYS} radnih dana × ${FIXED_SALARY_HOURS_PER_DAY} h = ${FIXED_SALARY_HOUR_BASIS} h) = ${round(rate)} ${rules.currency}/h. Mesečna plata uključuje 4 plaćena slobodna dana.`
+        : `Satnica je direktno uneta: ${round(rate)} ${rules.currency}/h; mesečna osnovica se ne koristi.`,
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",

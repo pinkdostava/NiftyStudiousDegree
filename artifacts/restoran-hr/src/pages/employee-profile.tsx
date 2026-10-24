@@ -9,7 +9,7 @@ import { EmployeeForm } from '@/components/employee-form';
 import { EmployeeDossier } from '@/components/employee-dossier';
 import { CalcTable } from '@/components/calc-drilldown';
 import { useAnalytics } from '@/hooks/use-hr';
-import { can, currentMonth, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount } from '@/lib/hr';
+import { can, currentMonth, FIXED_SALARY_HOUR_BASIS, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount } from '@/lib/hr';
 
 export default function EmployeeProfile() {
   const params = useParams<{ id: string }>();
@@ -35,7 +35,11 @@ export default function EmployeeProfile() {
     contract.startDate <= selectedMonthEnd && (!contract.endDate || contract.endDate >= `${month}-01`))
     .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
   const payMode = effectiveSalaryChange?.payMode ?? effectiveContract?.payMode ?? e.payMode ?? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly');
-  const displayedAmount = effectiveSalaryChange?.amount ?? effectiveContract?.agreedAmount ?? (payMode === 'fixed_monthly' ? e.salary : e.hourlyRate);
+  const displayedAmount = effectiveSalaryChange?.amount ?? effectiveContract?.agreedAmount ??
+    (payMode === 'fixed_monthly' ? e.salary : Number(e.hourlyRate ?? 0) || Number(pos?.hourlyRate ?? 0));
+  const displayedHourlyRate = payMode === 'fixed_monthly'
+    ? Number(displayedAmount ?? 0) / FIXED_SALARY_HOUR_BASIS
+    : Number(displayedAmount ?? 0);
 
   return (
     <div>
@@ -61,8 +65,10 @@ export default function EmployeeProfile() {
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Godišnji ({e.leaveYear ?? '—'})</div><div className="tnum font-semibold text-sm">{e.annualLeaveDays == null ? 'Nije uneto' : `${e.annualLeaveDays} d`}</div></div>
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Preostalo</div><div className="tnum font-semibold text-sm">{row?.leaveRemaining == null ? '—' : `${fmtNum(row.leaveRemaining)} d`}</div></div>
               {money && <>
-                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica'} · {month}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedAmount, ws.settings.currency)}</div></div>
-                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Satnica</div><div className="tnum font-semibold text-sm">{e.hourlyRate != null ? fmtMoney(e.hourlyRate, ws.settings.currency) : pos ? `${fmtMoney(pos.hourlyRate, ws.settings.currency)} (poz.)` : '—'}</div></div>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Direktna satnica'} · {month}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedAmount, ws.settings.currency)}{payMode === 'hourly' ? '/h' : '/mes'}</div>
+                  {payMode === 'fixed_monthly' && <div className="mt-0.5 text-[10px] text-muted-foreground">26 radnih + 4 plaćena slobodna dana</div>}
+                </div>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Satnica za dodatke (÷ 221 h)' : 'Satnica'}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedHourlyRate, ws.settings.currency)}/h</div></div>
                 <div className="col-span-2 rounded-lg border bg-muted/60 px-2.5 py-2" data-testid="employee-bank-account">
                   <div className="flex items-center gap-1.5 text-muted-foreground"><Landmark className="h-3.5 w-3.5" />Broj računa u banci</div>
                   <div className="mt-1 break-all font-mono text-sm font-semibold">{e.bankAccount || 'Nije unet'}</div>
@@ -86,8 +92,8 @@ export default function EmployeeProfile() {
           {money && <Panel title="Istorija promena plate" bodyClass="p-0">
             {salaryHistory.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Nema posebnih unosa promene plate. Trenutna procena koristi važeći ugovor ili podatke profila.</p> :
               <ul className="divide-y">{salaryHistory.map(change => <li key={change.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                <div><div className="font-medium">Važi od {change.effectiveMonth}</div><div className="text-muted-foreground">{change.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica'}{change.note ? ` · ${change.note}` : ''}</div></div>
-                <span className="tnum whitespace-nowrap font-semibold">{fmtMoney(change.amount, ws.settings.currency)}</span>
+                <div><div className="font-medium">Važi od {change.effectiveMonth}</div><div className="text-muted-foreground">{change.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Direktna satnica'}{change.note ? ` · ${change.note}` : ''}</div></div>
+                <span className="tnum whitespace-nowrap font-semibold">{fmtMoney(change.amount, ws.settings.currency)}{change.payMode === 'fixed_monthly' ? '/mes' : '/h'}</span>
               </li>)}</ul>
             }
           </Panel>}

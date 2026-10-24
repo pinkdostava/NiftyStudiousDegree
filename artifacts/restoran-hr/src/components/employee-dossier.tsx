@@ -12,7 +12,7 @@ import { Field, Panel } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, errorMessage, fmtDate, fmtMoney, fullName } from '@/lib/hr';
+import { can, convertPayAmount, errorMessage, fmtDate, fmtMoney, fullName, type PayMode } from '@/lib/hr';
 
 const contractTypeLabel: Record<string, string> = {
   indefinite: 'Na neodređeno', fixed_term: 'Na određeno', temporary: 'Privremeni i povremeni poslovi',
@@ -124,8 +124,15 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
           <Field label="Trajanje (punih meseci)"><div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">{contractDurationMonths(startDate, endDate) || (endDate ? '0' : 'Nema datuma završetka')}</div></Field>
           <Field label="Broj ugovora / aneksa"><Input value={contractNumber} onChange={e => setNumber(e.target.value)} maxLength={120} /></Field>
           <Field label="Povezani dokument"><Select value={documentId || 'none'} onValueChange={v => setDocument(v === 'none' ? '' : v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nije povezan</SelectItem>{documents.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></Field>
-          <Field label="Model isplate"><Select value={payMode} onValueChange={setPayMode}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Fiksna mesečna zarada</SelectItem><SelectItem value="hourly">Po satu</SelectItem></SelectContent></Select></Field>
-          <Field label={`Ugovoreni iznos (${ws.settings.currency})`}><Input type="number" min={0} step="0.01" value={agreedAmount} onChange={e => setAmount(e.target.value)} /></Field>
+          <Field label="Način obračuna zarade"><Select value={payMode} onValueChange={value => {
+            const next = value as PayMode;
+            setAmount(previous => convertPayAmount(previous, payMode as PayMode, next));
+            setPayMode(next);
+          }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem></SelectContent></Select></Field>
+          <Field label={payMode === 'fixed_monthly' ? `Ugovorena mesečna plata (${ws.settings.currency})` : `Ugovorena satnica (${ws.settings.currency}/h)`}
+            hint={`${payMode === 'fixed_monthly' ? 'Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h).' : 'Unosi se direktan iznos po satu.'} Promena modela automatski preračuna iznos po osnovi od 221 h; proverite pre čuvanja.`}>
+            <Input type="number" min={0} step="0.01" value={agreedAmount} onChange={e => setAmount(e.target.value)} />
+          </Field>
           <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={weeklyHours} onChange={e => setWeeklyHours(e.target.value)} /></Field>
           {type === 'student' && <>
             <Field label="Naziv studentske zadruge"><Input value={cooperativeName} onChange={e => setCooperativeName(e.target.value)} maxLength={240} /></Field>
@@ -228,7 +235,7 @@ export function EmployeeDossier({ employee }: { employee: Employee }) {
         {contracts.map(c => <div key={c.id} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-sm font-medium">{contractTypeLabel[c.type] ?? c.type}<Badge variant={c.status === 'active' ? 'default' : 'secondary'}>{statusLabel[c.status] ?? c.status}</Badge></div>
             <div className="mt-1 text-xs text-muted-foreground">{fmtDate(c.startDate)} – {c.endDate ? fmtDate(c.endDate) : 'bez roka'}{c.contractNumber ? ` · br. ${c.contractNumber}` : ''}</div>
-            <div className="text-xs text-muted-foreground">{c.payMode === 'hourly' ? 'Satnica' : 'Mesečna osnovica'}: {fmtMoney(c.agreedAmount, ws.settings.currency)} · {c.weeklyHours} h nedeljno</div>
+            <div className="text-xs text-muted-foreground">{c.payMode === 'hourly' ? 'Satnica' : 'Mesečna plata'}: {fmtMoney(c.agreedAmount, ws.settings.currency)}{c.payMode === 'hourly' ? '/h' : '/mes'} · {c.weeklyHours} h nedeljno</div>
             {c.note && <div className="mt-1 text-xs">{c.note}</div>}
           </div>
           <Button variant="outline" size="sm" onClick={() => { setEditingContract(c); setContractOpen(true); }}>Izmeni</Button>
