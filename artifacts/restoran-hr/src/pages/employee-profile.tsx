@@ -25,17 +25,14 @@ export default function EmployeeProfile() {
 
   if (!e) return <EmptyBlock title="Zaposleni nije pronađen" text="Možda je obrisan." action={<Link href="/employees" className="text-sm font-semibold text-primary">Nazad na listu</Link>} />;
   const dep = ws.departments.find((d) => d.id === e.departmentId);
-  const roleAssignments = e.roleAssignments?.length ? e.roleAssignments : [{
-    id: `legacy:${e.departmentId}:${e.positionId}`, departmentId: e.departmentId, positionId: e.positionId,
-    payMode: e.payMode ?? 'hourly', salary: e.salary ?? 0, hourlyRate: e.hourlyRate ?? 0,
-  }];
+  const pos = ws.positions.find((p) => p.id === e.positionId);
   const row = an.data?.rows.find((r) => r.employeeId === e.id);
 
   return (
     <div>
       <Link href="/employees" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary" data-testid="link-back-employees"><ArrowLeft className="h-3.5 w-3.5" />Svi zaposleni</Link>
       <PageHeader eyebrow={dep?.name ?? 'Zaposleni'} title={fullName(e)}
-        subtitle={<span className="inline-flex flex-wrap items-center gap-2">„{e.nickname}“ · {roleAssignments.map((r) => ws.positions.find((p) => p.id === r.positionId)?.name ?? 'Bez pozicije').join(', ')} <Badge variant={e.status === 'active' ? 'default' : 'secondary'}>{e.status === 'active' ? 'Aktivan' : 'Arhiviran'}</Badge></span>}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">„{e.nickname}“ · {pos?.name ?? 'Bez pozicije'} <Badge variant={e.status === 'active' ? 'default' : 'secondary'}>{e.status === 'active' ? 'Aktivan' : 'Arhiviran'}</Badge></span>}
         actions={<>{can.edit(ws.role) && <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-edit-profile"><Pencil className="h-4 w-4 mr-1.5" />Izmeni</Button>}<MonthPicker value={month} onChange={setMonth} /></>} />
 
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
@@ -43,7 +40,7 @@ export default function EmployeeProfile() {
           <Panel>
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 place-items-center rounded-xl text-sm font-semibold text-white" style={{ background: dep?.color || 'hsl(var(--primary))' }}>{initials(e)}</div>
-              <div className="text-sm"><div className="font-medium">Radni angažmani</div><div className="text-xs text-muted-foreground">{roleAssignments.length} pozicija</div></div>
+              <div className="text-sm"><div className="flex items-center gap-1.5 font-medium"><Dot color={dep?.color} />{dep?.name ?? '—'}</div><div className="text-xs text-muted-foreground">{pos?.name ?? 'Bez pozicije'}</div></div>
             </div>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-muted-foreground" />{e.phone || '—'}</div>
@@ -54,19 +51,11 @@ export default function EmployeeProfile() {
             <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Godišnji ({e.leaveYear ?? '—'})</div><div className="tnum font-semibold text-sm">{e.annualLeaveDays == null ? 'Nije uneto' : `${e.annualLeaveDays} d`}</div></div>
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Preostalo</div><div className="tnum font-semibold text-sm">{row?.leaveRemaining == null ? '—' : `${fmtNum(row.leaveRemaining)} d`}</div></div>
+              {money && <>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Zarada</div><div className="tnum font-semibold text-sm">{fmtMoney(e.salary, ws.settings.currency)}</div></div>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Satnica</div><div className="tnum font-semibold text-sm">{e.hourlyRate != null ? fmtMoney(e.hourlyRate, ws.settings.currency) : pos ? `${fmtMoney(pos.hourlyRate, ws.settings.currency)} (poz.)` : '—'}</div></div>
+              </>}
             </div>
-            <ul className="mt-3 divide-y rounded-lg border">
-              {roleAssignments.map((r) => {
-                const roleDepartment = ws.departments.find((d) => d.id === r.departmentId);
-                const rolePosition = ws.positions.find((p) => p.id === r.positionId);
-                return <li key={r.id} className="px-2.5 py-2 text-xs">
-                  <div className="flex items-center gap-1.5 font-medium"><Dot color={roleDepartment?.color} />{roleDepartment?.name ?? '—'} · {rolePosition?.name ?? 'Bez pozicije'}</div>
-                  {money && <div className="mt-1 text-muted-foreground">{r.payMode === 'fixed_monthly'
-                    ? `Fiksna plata: ${fmtMoney(r.salary, ws.settings.currency)}`
-                    : `Satnica: ${fmtMoney(r.hourlyRate || rolePosition?.hourlyRate, ws.settings.currency)}`}</div>}
-                </li>;
-              })}
-            </ul>
             {e.note && <p className="mt-3 rounded-lg border px-2.5 py-2 text-xs text-muted-foreground">{e.note}</p>}
           </Panel>
 

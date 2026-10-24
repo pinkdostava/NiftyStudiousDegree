@@ -35,11 +35,6 @@ function workspaceDefaults(record: Data): Data {
     normalized.hourlyRate = Number.isFinite(Number(record.hourlyRate)) ? Number(record.hourlyRate) : 0;
     normalized.weeklyHours = Number.isFinite(Number(record.weeklyHours)) ? Number(record.weeklyHours) : 0;
     normalized.annualLeaveDays = record.annualLeaveDays == null ? null : Number(record.annualLeaveDays);
-    normalized.roleAssignments = Array.isArray(record.roleAssignments) && record.roleAssignments.length
-      ? record.roleAssignments
-      : [{ id: `legacy:${record.departmentId}:${record.positionId ?? ""}`, departmentId: record.departmentId,
-          positionId: record.positionId ?? "", payMode: record.payMode ?? (Number(record.salary) > 0 ? "fixed_monthly" : "hourly"),
-          salary: Number(record.salary ?? 0), hourlyRate: Number(record.hourlyRate ?? 0) }];
     normalized.demo = record.demo === true;
   }
   return normalized;
@@ -51,11 +46,6 @@ export function redact(all: Data[], role: string): Data[] {
     if (role !== "owner") {
       delete out.salary; delete out.hourlyRate;
       delete out.agreedAmount;
-      if (r.kind === "employees" && Array.isArray(out.roleAssignments)) {
-        out.roleAssignments = out.roleAssignments.map((assignment: Data) => ({
-          ...assignment, salary: 0, hourlyRate: 0,
-        }));
-      }
       if (r.kind === "positions") out.hourlyRate = 0;
     }
     return out;
@@ -108,48 +98,8 @@ router.post("/records/:kind", async (req, res) => {
     if (input.id && !old) throw new HrError(404, "Podatak nije pronađen.");
     if (old) input.demo = old.demo ?? false;
     if (kind === "employees") {
-      const assignments = input.roleAssignments ?? old?.roleAssignments ?? [];
-      if (!assignments.length) throw new HrError(400, "Zaposlenom dodelite bar jedan sektor i poziciju.");
-      const previousAssignments: Data[] = Array.isArray(old?.roleAssignments) && old.roleAssignments.length
-        ? old.roleAssignments
-        : old ? [{ id: `legacy:${old.departmentId}:${old.positionId ?? ""}`, departmentId: old.departmentId,
-            positionId: old.positionId ?? "", payMode: old.payMode, salary: old.salary ?? 0, hourlyRate: old.hourlyRate ?? 0 }] : [];
-      const ids = new Set<string>(), roleKeys = new Set<string>();
-      for (const assignment of assignments) {
-        if (ids.has(assignment.id)) throw new HrError(400, "Radni angažmani moraju imati različite oznake.");
-        ids.add(assignment.id);
-        if (!all.some(r => r.kind === "departments" && r.id === assignment.departmentId)) throw new HrError(400, "Izaberite postojeći sektor za svaki angažman.");
-        if (assignment.positionId && !all.some(r => r.kind === "positions" && r.id === assignment.positionId && r.departmentId === assignment.departmentId)) throw new HrError(400, "Pozicija ne pripada izabranom sektoru.");
-        const key = `${assignment.departmentId}|${assignment.positionId}`;
-        if (roleKeys.has(key)) throw new HrError(400, "Ista pozicija u sektoru ne može biti dodata dva puta.");
-        roleKeys.add(key);
-      }
-      if (req.hr.role !== "owner") {
-        const oldAssignments = new Map(previousAssignments.map((r: Data) => [r.id, r]));
-        input.roleAssignments = assignments.map((assignment: Data) => {
-          const prior = oldAssignments.get(assignment.id);
-          return { id: assignment.id, departmentId: assignment.departmentId, positionId: assignment.positionId,
-            payMode: prior?.payMode ?? "hourly", salary: prior?.salary ?? 0, hourlyRate: prior?.hourlyRate ?? 0 };
-        });
-      } else {
-        input.roleAssignments = assignments.map((assignment: Data) => ({
-          ...assignment, payMode: assignment.payMode ?? "hourly",
-          salary: assignment.salary ?? 0, hourlyRate: assignment.hourlyRate ?? 0,
-        }));
-      }
-      if (old) {
-        const schedule = await entries(c);
-        const usedRole = previousAssignments.find((prior: Data) => {
-          const next = input.roleAssignments.find((assignment: Data) => assignment.id === prior.id);
-          const identityChanged = !next || next.departmentId !== prior.departmentId || next.positionId !== prior.positionId;
-          return identityChanged && schedule.some(s => s.employeeId === old.id &&
-            (s.roleAssignmentId === prior.id || (!s.roleAssignmentId && prior.id.startsWith("legacy:") &&
-              (s.departmentId ?? old.departmentId) === prior.departmentId)));
-        });
-        if (usedRole) throw new HrError(409, "Ova pozicija se koristi u ranijem rasporedu. Ne uklanjajte je niti menjajte sektor/poziciju; možete promeniti njenu platu ili dodati novu poziciju.");
-      }
-      input.departmentId = input.roleAssignments[0].departmentId;
-      input.positionId = input.roleAssignments[0].positionId;
+      if (!all.some(r => r.kind === "departments" && r.id === input.departmentId)) throw new HrError(400, "Izaberite postojeći sektor.");
+      if (input.positionId && !all.some(r => r.kind === "positions" && r.id === input.positionId && r.departmentId === input.departmentId)) throw new HrError(400, "Pozicija ne pripada izabranom sektoru.");
       if (all.some(r => r.kind === kind && r.id !== input.id && r.nickname.toLocaleLowerCase("sr-Latn") === input.nickname.toLocaleLowerCase("sr-Latn"))) throw new HrError(409, "Nadimak je već u upotrebi.");
       if (input.leftAt && input.leftAt < input.hiredAt) throw new HrError(400, "Datum odlaska ne može biti pre datuma zaposlenja.");
       if (req.hr.role !== "owner") {
@@ -174,10 +124,7 @@ router.post("/records/:kind", async (req, res) => {
     if (kind === "positions") {
       if (!all.some(r => r.kind === "departments" && r.id === input.departmentId)) throw new HrError(400, "Sektor ne postoji.");
       if (req.hr.role !== "owner") input.hourlyRate = old?.hourlyRate ?? 0;
-      if (old && old.departmentId !== input.departmentId && all.some(r => r.kind === "employees" &&
-        (r.positionId === old.id || r.roleAssignments?.some((assignment: Data) => assignment.positionId === old.id)))) {
-        throw new HrError(409, "Pozicija je dodeljena zaposlenima; ne može se prebaciti u drugi sektor.");
-      }
+      if (old && old.departmentId !== input.departmentId && all.some(r => r.kind === "employees" && r.positionId === old.id)) throw new HrError(409, "Pozicija je dodeljena zaposlenima; ne može se prebaciti u drugi sektor.");
     }
     if (kind === "shiftTypes") {
       if (all.some(r => r.kind === kind && r.id !== input.id && r.code.toUpperCase() === input.code.toUpperCase())) throw new HrError(409, "Šifra smene već postoji.");
@@ -233,8 +180,7 @@ router.delete("/records/:kind/:id", async (req, res) => {
     if (!old) throw new HrError(404, "Podatak nije pronađen.");
       if (kind === "documents" || kind === "contracts") throw new HrError(409, "Dokumente i ugovore arhivirajte izmenom statusa; istorija se ne briše.");
     if (id === "bootstrap-owner") throw new HrError(409, "Glavni vlasnik se ne može obrisati.");
-    const referenced = all.some(r => r.id !== id && (r.departmentId === id || r.positionId === id || r.employeeId === id ||
-      r.roleAssignments?.some((assignment: Data) => assignment.departmentId === id || assignment.positionId === id))) ||
+    const referenced = all.some(r => r.id !== id && (r.departmentId === id || r.positionId === id || r.employeeId === id)) ||
       schedule.some(s => s.employeeId === id || s.shiftTypeId === id);
     if (kind !== "leaves" && referenced) throw new HrError(409, "Podatak se koristi u evidenciji. Za zaposlenog koristite status Neaktivan.");
     if (kind === "leaves") await applyLeave(c, { ...old, status: "rejected" }, req.hr.userId, all, await settings(c));

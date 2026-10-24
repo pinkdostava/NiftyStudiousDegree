@@ -6,7 +6,6 @@
  */
 import type { EmployeeContractType } from './employeeContractType';
 import type { EmployeePayMode } from './employeePayMode';
-import type { EmployeeRoleAssignment } from './employeeRoleAssignment';
 import type { EmployeeStatus } from './employeeStatus';
 
 export interface Employee {
@@ -18,7 +17,6 @@ export interface Employee {
   email?: string;
   departmentId: string;
   positionId: string;
-  roleAssignments: EmployeeRoleAssignment[];
   status: EmployeeStatus;
   hiredAt: string;
   leftAt?: string;

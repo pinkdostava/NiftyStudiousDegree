@@ -73,7 +73,7 @@ router.post("/schedule/copy", async (req, res) => {
         await c.query("SAVEPOINT copy_cell");
         try {
           await saveCell(c, { employeeId: batch.employeeId, date: batch.date, shiftTypeId: cell.shiftTypeId,
-            departmentId: cell.departmentId, roleAssignmentId: cell.roleAssignmentId, plannedStart: cell.plannedStart, plannedEnd: cell.plannedEnd,
+            departmentId: cell.departmentId, plannedStart: cell.plannedStart, plannedEnd: cell.plannedEnd,
             breakMinutes: cell.breakMinutes, extraPlannedMinutes: cell.extraPlannedMinutes, note: "",
             confirmMultiAssignment: true }, req.hr.userId);
           count++;

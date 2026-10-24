@@ -136,11 +136,10 @@ export default function PayrollPage() {
         period={month}
         employee={calc ? (() => {
           const e = ws.employees.find((item) => item.id === calc.employeeId);
-          const roles = e?.roleAssignments?.length ? e.roleAssignments : e ? [{ departmentId: e.departmentId, positionId: e.positionId }] : [];
           return e ? {
             nickname: e.nickname,
-            department: [...new Set(roles.map((r) => ws.departments.find((d) => d.id === r.departmentId)?.name).filter(Boolean))].join(', '),
-            position: roles.map((r) => ws.positions.find((p) => p.id === r.positionId)?.name ?? 'Bez pozicije').join(', '),
+            department: ws.departments.find((d) => d.id === e.departmentId)?.name,
+            position: ws.positions.find((p) => p.id === e.positionId)?.name,
             hiredAt: e.hiredAt,
             contractType: e.contractType,
             monthlyHours: e.monthlyHours,

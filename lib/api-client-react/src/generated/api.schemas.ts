@@ -47,23 +47,6 @@ export const EmployeeContractType = {
   other: 'other',
 } as const;
 
-export type EmployeeRoleAssignmentPayMode = typeof EmployeeRoleAssignmentPayMode[keyof typeof EmployeeRoleAssignmentPayMode];
-
-
-export const EmployeeRoleAssignmentPayMode = {
-  fixed_monthly: 'fixed_monthly',
-  hourly: 'hourly',
-} as const;
-
-export interface EmployeeRoleAssignment {
-  id: string;
-  departmentId: string;
-  positionId: string;
-  payMode: EmployeeRoleAssignmentPayMode;
-  salary: number;
-  hourlyRate: number;
-}
-
 export interface Employee {
   id: string;
   firstName: string;
@@ -73,7 +56,6 @@ export interface Employee {
   email?: string;
   departmentId: string;
   positionId: string;
-  roleAssignments: EmployeeRoleAssignment[];
   status: EmployeeStatus;
   hiredAt: string;
   leftAt?: string;
@@ -103,7 +85,6 @@ export interface Position {
   id: string;
   name: string;
   departmentId: string;
-  roleAssignmentId?: string;
   hourlyRate: number;
   demo?: boolean;
   version: number;
@@ -462,7 +443,6 @@ export interface ScheduleInput {
   date: string;
   shiftTypeId: string;
   departmentId?: string;
-  roleAssignmentId?: string;
   plannedStart?: string;
   plannedEnd?: string;
   breakMinutes?: number;

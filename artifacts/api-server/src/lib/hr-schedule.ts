@@ -38,21 +38,6 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
 
   const departmentId = values.departmentId ?? old?.departmentId ?? e.departmentId;
   if (!all.some(r => r.kind === "departments" && r.id === departmentId)) throw new HrError(400, "Izabrani sektor ne postoji.");
-  const employeeRoles: Data[] = Array.isArray(e.roleAssignments) && e.roleAssignments.length
-    ? e.roleAssignments
-    : [{ id: `legacy:${e.departmentId}:${e.positionId ?? ""}`, departmentId: e.departmentId,
-        positionId: e.positionId ?? "", payMode: e.payMode, salary: e.salary ?? 0, hourlyRate: e.hourlyRate ?? 0 }];
-  let roleAssignmentId = values.roleAssignmentId ?? old?.roleAssignmentId ?? "";
-  if (shift.category === "work") {
-    const availableRoles = employeeRoles.filter(r => r.departmentId === departmentId);
-    if (!roleAssignmentId && availableRoles.length === 1) roleAssignmentId = availableRoles[0].id;
-    const role = availableRoles.find(r => r.id === roleAssignmentId);
-    if (!role) throw new HrError(400, availableRoles.length
-      ? "Izaberite konkretnu poziciju zaposlenog za ovu smenu."
-      : "Ovaj zaposleni nema angažman u izabranom sektoru. Dodajte ga u profilu zaposlenog.");
-  } else {
-    roleAssignmentId = "";
-  }
   const extraPlannedMinutes = Number(values.extraPlannedMinutes ?? old?.extraPlannedMinutes ?? 0);
   const otherDayEntries = employeeDay.filter(s => s.id !== old?.id);
   const otherDayCategories = otherDayEntries.map(s => all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category);
@@ -67,7 +52,7 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
     throw new HrError(409, "Slobodan dan ili odsustvo ne može da postoji uz drugu dodelu istog dana.");
   }
 
-  const data: Data = { employeeId: e.id, date: values.date, departmentId, roleAssignmentId, shiftTypeId: shift.id,
+  const data: Data = { employeeId: e.id, date: values.date, departmentId, shiftTypeId: shift.id,
     plannedStart: values.plannedStart ?? shift.start, plannedEnd: values.plannedEnd ?? shift.end,
     breakMinutes: values.breakMinutes ?? shift.breakMinutes, extraPlannedMinutes,
     actualStart: values.actualStart || null, actualEnd: values.actualEnd || null,

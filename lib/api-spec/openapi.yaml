@@ -236,7 +236,7 @@ components:
         issues: {type: array, items: {type: string}}
     Employee:
       type: object
-      required: [id, firstName, lastName, nickname, departmentId, positionId, roleAssignments, status, hiredAt, monthlyHours, annualLeaveDays, demo, version]
+      required: [id, firstName, lastName, nickname, departmentId, positionId, status, hiredAt, monthlyHours, annualLeaveDays, demo, version]
       properties:
         id: {type: string}
         firstName: {type: string}
@@ -246,7 +246,6 @@ components:
         email: {type: string}
         departmentId: {type: string}
         positionId: {type: string}
-        roleAssignments: {type: array, items: {$ref: "#/components/schemas/EmployeeRoleAssignment"}}
         status: {type: string, enum: [active, inactive]}
         hiredAt: {type: string}
         leftAt: {type: string}
@@ -261,16 +260,6 @@ components:
         note: {type: string}
         demo: {type: boolean}
         version: {type: integer}
-    EmployeeRoleAssignment:
-      type: object
-      required: [id, departmentId, positionId, payMode, salary, hourlyRate]
-      properties:
-        id: {type: string}
-        departmentId: {type: string}
-        positionId: {type: string}
-        payMode: {type: string, enum: [fixed_monthly, hourly]}
-        salary: {type: number}
-        hourlyRate: {type: number}
     Department:
       type: object
       required: [id, name, color, version]
@@ -287,7 +276,6 @@ components:
         id: {type: string}
         name: {type: string}
         departmentId: {type: string}
-        roleAssignmentId: {type: string}
         hourlyRate: {type: number}
         demo: {type: boolean}
         version: {type: integer}
@@ -514,7 +502,6 @@ components:
         date: {type: string}
         shiftTypeId: {type: string}
         departmentId: {type: string}
-        roleAssignmentId: {type: string}
         plannedStart: {type: string}
         plannedEnd: {type: string}
         breakMinutes: {type: number}

@@ -30,8 +30,6 @@ export * from './employeeContractType';
 export * from './employeeDocument';
 export * from './employeeDocumentCategory';
 export * from './employeePayMode';
-export * from './employeeRoleAssignment';
-export * from './employeeRoleAssignmentPayMode';
 export * from './employeeStatus';
 export * from './exportHrFormat';
 export * from './exportHrParams';
