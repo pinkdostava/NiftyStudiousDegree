@@ -22,6 +22,8 @@ export const getWorkspaceResponseSettingsOvertimePremiumPercentMin = 26;
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMin = 0;
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMax = 31;
 
+export const getWorkspaceResponseEmployeesItemBankAccountMax = 64;
+
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
 
@@ -55,6 +57,7 @@ export const GetWorkspaceResponse = zod.object({
   "nickname": zod.string(),
   "phone": zod.string().optional(),
   "email": zod.string().optional(),
+  "bankAccount": zod.string().max(getWorkspaceResponseEmployeesItemBankAccountMax).optional(),
   "departmentId": zod.string(),
   "positionId": zod.string(),
   "status": zod.enum(['active', 'inactive']),

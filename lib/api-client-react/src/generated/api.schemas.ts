@@ -54,6 +54,8 @@ export interface Employee {
   nickname: string;
   phone?: string;
   email?: string;
+  /** @maxLength 64 */
+  bankAccount?: string;
   departmentId: string;
   positionId: string;
   status: EmployeeStatus;

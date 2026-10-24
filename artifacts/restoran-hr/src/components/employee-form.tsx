@@ -12,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { can, errorMessage } from '@/lib/hr';
 
 type FormState = {
-  firstName: string; lastName: string; nickname: string; phone: string; email: string;
+  firstName: string; lastName: string; nickname: string; phone: string; email: string; bankAccount: string;
   departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
   monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
   salary: string; hourlyRate: string; annualLeaveDays: string; leaveYear: string; note: string;
@@ -21,6 +21,7 @@ type FormState = {
 function toForm(e?: Employee | null): FormState {
   return {
     firstName: e?.firstName ?? '', lastName: e?.lastName ?? '', nickname: e?.nickname ?? '', phone: e?.phone ?? '', email: e?.email ?? '',
+    bankAccount: e?.bankAccount ?? '',
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
     monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '', weeklyHours: String(e?.weeklyHours ?? 0),
@@ -61,6 +62,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       data.weeklyHours = Number(f.weeklyHours) || 0;
       data.salary = f.salary.trim() === '' ? 0 : Number(f.salary);
       data.hourlyRate = f.hourlyRate.trim() === '' ? 0 : Number(f.hourlyRate);
+      data.bankAccount = f.bankAccount.trim();
     }
     if (employee) { data.id = employee.id; data.version = employee.version; }
     saveRecord.mutate({ kind: 'employees', data }, {
@@ -116,6 +118,9 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
               <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={f.weeklyHours} onChange={(e) => set('weeklyHours', e.target.value)} data-testid="input-weekly-hours" /></Field>
               <Field label={`Mesečna osnovica (${ws.settings.currency})`} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
               <Field label={`Ugovorena satnica (${ws.settings.currency})`} hint="Ako je prazno, koristi se satnica pozicije" className="sm:col-span-2"><Input type="number" min={0} value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
+              <Field label="Broj računa u banci" hint="Poverljiv podatak, vidljiv samo vlasniku. Unesite kao tekst; početne nule se čuvaju." className="sm:col-span-4">
+                <Input type="text" inputMode="text" autoComplete="off" spellCheck={false} maxLength={64} value={f.bankAccount} onChange={(e) => set('bankAccount', e.target.value)} data-testid="input-bank-account" />
+              </Field>
             </>}
           </div>
           <Field label="Napomena"><Textarea rows={2} value={f.note} onChange={(e) => set('note', e.target.value)} data-testid="input-note" /></Field>

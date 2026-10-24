@@ -12,7 +12,7 @@ const router: IRouter = Router();
 function workspaceDefaults(record: Data): Data {
   const base: Data = { id: record.id, kind: record.kind, version: record.version };
   if (record.kind === "employees") Object.assign(base, {
-    phone: "", email: "", positionId: "", leftAt: "", weeklyHours: 0,
+    phone: "", email: "", bankAccount: "", positionId: "", leftAt: "", weeklyHours: 0,
     payMode: Number(record.salary ?? 0) > 0 ? "fixed_monthly" : "hourly",
     contractType: "other", salary: 0, hourlyRate: 0, annualLeaveDays: null,
     note: "", demo: false,
@@ -27,6 +27,7 @@ function workspaceDefaults(record: Data): Data {
   if (record.kind === "employees") {
     normalized.phone = record.phone ?? "";
     normalized.email = record.email ?? "";
+    normalized.bankAccount = typeof record.bankAccount === "string" ? record.bankAccount : "";
     normalized.leftAt = record.leftAt ?? "";
     normalized.hiredAt = record.hiredAt ?? "";
     normalized.status = ["active", "inactive"].includes(record.status) ? record.status : "active";
@@ -44,7 +45,7 @@ export function redact(all: Data[], role: string): Data[] {
     const out = workspaceDefaults(r);
     delete out.objectPath;
     if (role !== "owner") {
-      delete out.salary; delete out.hourlyRate;
+      delete out.salary; delete out.hourlyRate; delete out.bankAccount;
       delete out.agreedAmount;
       if (r.kind === "positions") out.hourlyRate = 0;
     }
@@ -63,7 +64,7 @@ router.get("/workspace", async (req, res) => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};
       const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
-        !["kind", "version", "id", "salary", "hourlyRate", "amount"].includes(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "amount"].includes(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]));
       return { id: r.id, actor: r.actor, entity: r.entity, entityId: r.entity_id, action: r.action,
         createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
     }),
@@ -103,16 +104,18 @@ router.post("/records/:kind", async (req, res) => {
       if (all.some(r => r.kind === kind && r.id !== input.id && r.nickname.toLocaleLowerCase("sr-Latn") === input.nickname.toLocaleLowerCase("sr-Latn"))) throw new HrError(409, "Nadimak je već u upotrebi.");
       if (input.leftAt && input.leftAt < input.hiredAt) throw new HrError(400, "Datum odlaska ne može biti pre datuma zaposlenja.");
       if (req.hr.role !== "owner") {
-        if (["salary", "hourlyRate", "payMode", "weeklyHours", "contractType"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Ugovorne i platne podatke menja samo vlasnik.");
+        if (["salary", "hourlyRate", "payMode", "weeklyHours", "contractType", "bankAccount"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Ugovorne, platne i bankovne podatke menja samo vlasnik.");
         input.salary = old?.salary ?? 0; input.hourlyRate = old?.hourlyRate ?? 0;
         input.payMode = old?.payMode ?? (input.salary > 0 ? "fixed_monthly" : "hourly");
         input.weeklyHours = old?.weeklyHours ?? 0;
         input.contractType = old?.contractType;
+        input.bankAccount = old?.bankAccount ?? "";
       } else {
         input.salary ??= old?.salary ?? 0; input.hourlyRate ??= old?.hourlyRate ?? 0;
         input.payMode ??= old?.payMode ?? (input.salary > 0 ? "fixed_monthly" : "hourly");
         input.weeklyHours ??= old?.weeklyHours ?? 0;
         input.contractType ??= old?.contractType;
+        if (!Object.hasOwn(req.body, "bankAccount")) input.bankAccount = old?.bankAccount ?? "";
       }
       input.demo ??= false;
       if (old && (input.hiredAt !== old.hiredAt || input.leftAt !== old.leftAt)) {

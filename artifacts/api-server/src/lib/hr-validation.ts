@@ -9,6 +9,7 @@ const base = { id: z.string().optional(), version: z.number().int().positive().o
 export const recordSchemas: Record<string, z.ZodTypeAny> = {
   employees: z.object({ ...base, firstName: name, lastName: name, nickname: name,
     phone: z.string().max(80).default(""), email: z.string().max(250).refine(s => !s || z.string().email().safeParse(s).success, "Neispravan email").default(""),
+    bankAccount: z.string().trim().max(64).default(""),
     departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
     monthlyHours: z.coerce.number().min(0).max(744), salary: money.optional(), hourlyRate: money.optional(),

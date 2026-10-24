@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer } from 'lucide-react';
+import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useWs } from '@/components/app-shell';
@@ -54,6 +54,10 @@ export default function EmployeeProfile() {
               {money && <>
                 <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Zarada</div><div className="tnum font-semibold text-sm">{fmtMoney(e.salary, ws.settings.currency)}</div></div>
                 <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Satnica</div><div className="tnum font-semibold text-sm">{e.hourlyRate != null ? fmtMoney(e.hourlyRate, ws.settings.currency) : pos ? `${fmtMoney(pos.hourlyRate, ws.settings.currency)} (poz.)` : '—'}</div></div>
+                <div className="col-span-2 rounded-lg border bg-muted/60 px-2.5 py-2" data-testid="employee-bank-account">
+                  <div className="flex items-center gap-1.5 text-muted-foreground"><Landmark className="h-3.5 w-3.5" />Broj računa u banci</div>
+                  <div className="mt-1 break-all font-mono text-sm font-semibold">{e.bankAccount || 'Nije unet'}</div>
+                </div>
               </>}
             </div>
             {e.note && <p className="mt-3 rounded-lg border px-2.5 py-2 text-xs text-muted-foreground">{e.note}</p>}

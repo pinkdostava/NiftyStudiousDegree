@@ -244,6 +244,7 @@ components:
         nickname: {type: string}
         phone: {type: string}
         email: {type: string}
+        bankAccount: {type: string, maxLength: 64}
         departmentId: {type: string}
         positionId: {type: string}
         status: {type: string, enum: [active, inactive]}
