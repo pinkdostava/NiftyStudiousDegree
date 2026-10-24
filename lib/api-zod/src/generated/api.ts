@@ -509,6 +509,63 @@ export const GetHrSheetsMetadataResponse = zod.object({
 })
 
 
+export const downloadXlsxScheduleTemplateQueryMonthRegExp = new RegExp('^\\d{4}-\\d{2}$');
+
+
+export const DownloadXlsxScheduleTemplateQueryParams = zod.object({
+  "month": zod.coerce.string().regex(downloadXlsxScheduleTemplateQueryMonthRegExp)
+})
+
+export const DownloadXlsxScheduleTemplateResponse = zod.unknown()
+
+
+export const previewXlsxScheduleImportBodyMonthRegExp = new RegExp('^\\d{4}-\\d{2}$');
+export const previewXlsxScheduleImportBodyWorkbookBase64Min = 100;
+export const previewXlsxScheduleImportBodyWorkbookBase64Max = 900000;
+
+
+
+export const PreviewXlsxScheduleImportBody = zod.object({
+  "month": zod.string().regex(previewXlsxScheduleImportBodyMonthRegExp),
+  "workbookBase64": zod.string().min(previewXlsxScheduleImportBodyWorkbookBase64Min).max(previewXlsxScheduleImportBodyWorkbookBase64Max)
+})
+
+export const PreviewXlsxScheduleImportResponse = zod.object({
+  "employeesToCreate": zod.array(zod.record(zod.string(), zod.unknown())),
+  "employeesToUpdate": zod.array(zod.record(zod.string(), zod.unknown())),
+  "entries": zod.array(zod.record(zod.string(), zod.unknown())),
+  "unknownNames": zod.array(zod.string()),
+  "issues": zod.array(zod.string()),
+  "conflicts": zod.array(zod.string()),
+  "existingCells": zod.array(zod.string()),
+  "canImport": zod.boolean()
+})
+
+
+export const importXlsxScheduleBodyOneMonthRegExp = new RegExp('^\\d{4}-\\d{2}$');
+export const importXlsxScheduleBodyOneWorkbookBase64Min = 100;
+export const importXlsxScheduleBodyOneWorkbookBase64Max = 900000;
+
+
+
+export const ImportXlsxScheduleBody = zod.object({
+  "month": zod.string().regex(importXlsxScheduleBodyOneMonthRegExp),
+  "workbookBase64": zod.string().min(importXlsxScheduleBodyOneWorkbookBase64Min).max(importXlsxScheduleBodyOneWorkbookBase64Max)
+}).and(zod.object({
+  "confirmMultiAssignment": zod.boolean(),
+  "confirmEmployeeChanges": zod.boolean()
+}))
+
+export const ImportXlsxScheduleResponse = zod.object({
+  "employeesCreated": zod.number().int(),
+  "employeesUpdated": zod.number().int(),
+  "importedEntries": zod.number().int(),
+  "skippedEntries": zod.number().int(),
+  "message": zod.string(),
+  "warnings": zod.array(zod.string())
+})
+
+
 export const PreviewHrSheetsImportQueryParams = zod.object({
   "spreadsheetUrl": zod.coerce.string(),
   "tabTitle": zod.coerce.string()

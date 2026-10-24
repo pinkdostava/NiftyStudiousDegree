@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Q7pWmvUAHpNZbBqIak_Xf"
+uri = "file://generated-artifacts/restoran-hr-sablon-2026-11.xlsx"
+type = "table"
+title = "Excel šablon za raspored — novembar 2026"
+description = "Radna sveska sa bazom zaposlenih, sektorima, smenama, odsustvima i dodatnim/umanjenim vremenom. Za import koji tačno odgovara trenutnim zaposlenima i podešavanjima, preuzmite svež obrazac iz aplikacije na stranici Raspored."
+logical_id = "7dcf9c62-8e11-4781-9902-8f79ccaa553c"
+content_hash = "sha256:3b0c8a663e0fead5bb2474292b2d5939dfe468b63fa8c7892bb7e17bec720d1e"
+size = 23708
+mtime_ms = 1792873201234
+storage_uri = "gcs://replit-rams-assets-archer/rams/assets/repl:2febc560-7d8b-46dc-a4f3-8078f621b2fd/7dcf9c62-8e11-4781-9902-8f79ccaa553c/029cfa2e-97d5-4157-b072-93dad0da88e4"
+storage_version_token = "1792873400878130"
+content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
