@@ -5,6 +5,7 @@ export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 const FIXED_SALARY_WORK_DAYS = 26;
 const FIXED_SALARY_HOURS_PER_DAY = 8.5;
 const FIXED_SALARY_HOUR_BASIS = FIXED_SALARY_WORK_DAYS * FIXED_SALARY_HOURS_PER_DAY;
+const FIXED_MONTHLY_SICK_DAY_PAY = 1500;
 export function minutes(time: string): number {
   const [h, m] = time.split(":").map(Number);
   return h * 60 + m;
@@ -86,6 +87,17 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
   return employees.map(e => {
     const allEmployeeSchedule = schedule.filter(s => s.employeeId === e.id);
     const employeeSchedule = allEmployeeSchedule.filter(s => !departmentId || (s.departmentId ?? e.departmentId) === departmentId);
+    const [yearNumber, monthNumber] = month.split("-").map(Number);
+    const monthStart = `${month}-01`;
+    const monthEnd = new Date(Date.UTC(yearNumber, monthNumber, 0)).toISOString().slice(0, 10);
+    const contract = all.filter(r => r.kind === "contracts" && r.employeeId === e.id &&
+      r.status !== "archived" && r.status !== "draft" &&
+      r.startDate <= monthEnd && (!r.endDate || r.endDate >= monthStart))
+      .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+    const salaryChange = all.filter(r => r.kind === "salaryChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
+      .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
+    const payMode = salaryChange?.payMode ?? contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
+    const fixedMonthly = payMode === "fixed_monthly";
     const dayCount = (period: string) => allEmployeeSchedule.filter(s => s.date.startsWith(period) && shifts.get(s.shiftTypeId)?.category === "off").length;
     const quota = Number(rules.monthlyOffDayQuota ?? 4);
     let effectiveQuota = quota;
@@ -116,21 +128,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: departmentId ?? e.departmentId,
       plannedHours: 0, plannedExtraHours: 0, reducedWorkHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
       offDayQuota: effectiveQuota, vacationDays: 0, vacationPaidHours: 0, sickDays: 0, otherDays: 0, slavaDays: 0, slavaPaidHours: 0 };
-    const [yearNumber, monthNumber] = month.split("-").map(Number);
-    const monthStart = `${month}-01`;
-    const monthEnd = new Date(Date.UTC(yearNumber, monthNumber, 0)).toISOString().slice(0, 10);
-    const contract = all.filter(r => r.kind === "contracts" && r.employeeId === e.id &&
-      r.status !== "archived" && r.status !== "draft" &&
-      r.startDate <= monthEnd && (!r.endDate || r.endDate >= monthStart))
-      .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
-    const salaryChange = all.filter(r => r.kind === "salaryChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
-      .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
     const transportChange = all.filter(r => r.kind === "transportChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
       .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
     const transportRate = Math.max(0, Number(transportChange?.amount ?? 0));
     const transportEligibleDates = new Set<string>();
     const actualWorkDates = new Set<string>();
     const vacationPaidDates = new Set<string>();
+    const sickDates = new Set<string>();
+    const slavaDates = new Set<string>();
     for (const s of employeeSchedule.filter(s => s.date.startsWith(month))) {
       const shift = shifts.get(s.shiftTypeId);
       if (!shift) continue;
@@ -145,14 +150,22 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         if (!vacationPaidDates.has(s.date)) {
           vacationPaidDates.add(s.date);
           row.vacationDays++;
-          row.vacationPaidHours += FIXED_SALARY_HOURS_PER_DAY;
+          if (fixedMonthly) row.vacationPaidHours += FIXED_SALARY_HOURS_PER_DAY;
         }
       } else if (shift.category === "slava") {
         if (role === "owner") {
-          row.slavaDays++;
-          row.slavaPaidHours += SLAVA_PAID_HOURS;
+          if (!slavaDates.has(s.date)) {
+            slavaDates.add(s.date);
+            row.slavaDays++;
+            if (fixedMonthly) row.slavaPaidHours += SLAVA_PAID_HOURS;
+          }
         } else {
           row.otherDays++;
+        }
+      } else if (shift.category === "sick") {
+        if (!sickDates.has(s.date)) {
+          sickDates.add(s.date);
+          row.sickDays++;
         }
       } else {
         const key: Record<string, string> = { off: "offDays", vacation: "vacationDays", sick: "sickDays", other: "otherDays" };
@@ -165,7 +178,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         departmentId: scheduleDepartmentId,
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
-        paidHours: shift.category === "vacation" || shift.category === "slava" && role === "owner" ? FIXED_SALARY_HOURS_PER_DAY : 0,
+         paidHours: fixedMonthly && (shift.category === "vacation" || shift.category === "slava" && role === "owner") ? FIXED_SALARY_HOURS_PER_DAY : 0,
         autoGenerated: s.autoGenerated === true,
         reducedWorkHours: Number(s.reducedWorkMinutes ?? 0) / 60, countedReductionHours: h.reducedWorkHours,
         taxiRideEligible: h.taxiRideEligible,
@@ -174,12 +187,19 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     }
     row.workDays = actualWorkDates.size;
     const transportEligibleDays = transportEligibleDates.size;
-    const employeeSlavaDays = allEmployeeSchedule.filter(s => s.date.startsWith(month) && shifts.get(s.shiftTypeId)?.category === "slava").length;
-    const employeeSlavaPaidHours = employeeSlavaDays * SLAVA_PAID_HOURS;
+    const employeeSlavaDays = role === "owner"
+      ? new Set(allEmployeeSchedule.filter(s => s.date.startsWith(month) && shifts.get(s.shiftTypeId)?.category === "slava").map(s => s.date)).size
+      : 0;
+    const employeeSlavaPaidHours = fixedMonthly ? employeeSlavaDays * SLAVA_PAID_HOURS : 0;
     const employeeVacationDays = new Set(allEmployeeSchedule
       .filter(s => s.date.startsWith(month) && shifts.get(s.shiftTypeId)?.category === "vacation")
       .map(s => s.date)).size;
-    const employeeVacationPaidHours = employeeVacationDays * FIXED_SALARY_HOURS_PER_DAY;
+    const employeeVacationPaidHours = fixedMonthly ? employeeVacationDays * FIXED_SALARY_HOURS_PER_DAY : 0;
+    const employeeSickDays = new Set(allEmployeeSchedule
+      .filter(s => s.date.startsWith(month) && shifts.get(s.shiftTypeId)?.category === "sick")
+      .map(s => s.date)).size;
+    const sickPaidDays = fixedMonthly ? employeeSickDays : 0;
+    const sickPaidAmount = round(sickPaidDays * FIXED_MONTHLY_SICK_DAY_PAY);
     const transportAllowance = round(transportRate * transportEligibleDays);
     const monthlyFundHours = Number(e.monthlyHours) > 0
       ? Number(e.monthlyHours)
@@ -206,8 +226,6 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const vacationUsed = new Set(schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").map(s => s.date)).size;
     row.leaveRemaining = e.annualLeaveDays == null || e.leaveYear !== Number(month.slice(0, 4)) ? null : e.annualLeaveDays - vacationUsed;
     const pos = all.find(r => r.id === e.positionId && r.kind === "positions");
-    const payMode = salaryChange?.payMode ?? contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
-    const fixedMonthly = payMode === "fixed_monthly";
     const salaryAmount = salaryChange
       ? (salaryChange.payMode === "fixed_monthly" ? salaryChange.amount : 0)
       : contract ? (contract.payMode === "fixed_monthly" ? contract.agreedAmount : 0) : e.salary;
@@ -241,13 +259,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const fine = employeeAdjustments.filter(r => r.adjustmentType === "fine").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const shortage = employeeAdjustments.filter(r => r.adjustmentType === "shortage").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const bankPayment = Number(all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month)?.accountAmount ?? 0);
-    const salaryTotal = round(base + hoursAdjustment + nightExtra + overtimeExtra + adjustments);
+    const salaryTotal = round(base + hoursAdjustment + sickPaidAmount + nightExtra + overtimeExtra + adjustments);
     const cashPayment = round(salaryTotal - bankPayment + transportAllowance);
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
       ? salaryTotal : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
       payMode: fixedMonthly ? "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana" : "direktno uneta satnica",
       basePay: round(base), hoursAdjustment: round(hoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
+      sickPaidDays, sickDailyRate: FIXED_MONTHLY_SICK_DAY_PAY, sickPaidAmount,
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
       bonus: round(bonus), fine: round(fine), shortage: round(shortage),
       bankPayment: round(bankPayment), transportRate: round(transportRate),
@@ -263,8 +282,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     row.calculation = [
       `Plan: trajanje smena plus ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
       `Obračunato: uneto stvarno vreme ako postoji; u suprotnom planirano vreme, dodatni minuti i umanjenje ranijeg odlaska. Svaka uneta radna smena računa se kao radni dan.`,
-      `Godišnji odmor: ${employeeVacationDays} dana × ${FIXED_SALARY_HOURS_PER_DAY} h = ${round(employeeVacationPaidHours)} plaćenih sati, bez dodavanja u odrađene, noćne ili prekovremene sate.`,
-      role === "owner" ? `Plaćena slava: ${employeeSlavaDays} dana × ${SLAVA_PAID_HOURS} h = ${round(employeeSlavaPaidHours)} plaćenih sati; ne ulazi u odrađene, noćne ni prekovremene sate.` : "",
+      `Godišnji odmor: ${employeeVacationDays} dana; ${fixedMonthly ? `${round(employeeVacationPaidHours)} plaćenih sati po osnovi od ${FIXED_SALARY_HOURS_PER_DAY} h/dan` : "satnica: neplaćeno"}; ne ulazi u odrađene, noćne ili prekovremene sate.`,
+      role === "owner" ? `Slava: ${employeeSlavaDays} dana; ${fixedMonthly ? `${round(employeeSlavaPaidHours)} plaćenih sati po osnovi od ${SLAVA_PAID_HOURS} h/dan` : "satnica: neplaćeno"}; ne ulazi u odrađene, noćne ni prekovremene sate.` : "",
+      role === "owner" ? `Bolovanje: ${employeeSickDays} dana; ${fixedMonthly ? `${sickPaidDays} plaćenih dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency}/dan = ${sickPaidAmount} ${rules.currency}` : "satnica: neplaćeno"}.` : "",
       `Umanjenje rada: ${row.reducedWorkHours} h ukupno je oduzeto samo kada stvarno vreme nije uneto; ako su uneti stvarni početak i kraj, oni imaju prednost.`,
       `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h.`,
       rules.overtimeMode === "monthly"
@@ -275,13 +295,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         : `Satnica je direktno uneta: ${round(rate)} ${rules.currency}/h; mesečna osnovica se ne koristi.`,
       fixedMonthly
          ? `Korekcija mesečne plate prema fondu: (${round(payActualHours)} odrađeno + ${round(employeeVacationPaidHours)} plaćeni godišnji + ${round(employeeSlavaPaidHours)} plaćena slava − ${monthlyFundHours} ugovoreno) h × ${round(rate)} ${rules.currency}/h = ${round(hoursAdjustment)} ${rules.currency}${rawHoursAdjustment < -Math.max(0, salaryAmount) ? " (odbitak je ograničen na visinu mesečne osnovice)" : ""}.`
-         : `Satni obračun: (${round(payActualHours)} odrađeno + ${round(employeeVacationPaidHours)} plaćeni godišnji + ${round(employeeSlavaPaidHours)} plaćena slava) h × ${round(rate)} ${rules.currency}/h = ${round(base)} ${rules.currency}.`,
+          : `Satni obračun: (${round(payActualHours)} odrađeno + ${round(employeeVacationPaidHours)} plaćeni godišnji + ${round(employeeSlavaPaidHours)} plaćena slava) h × ${round(rate)} ${rules.currency}/h = ${round(base)} ${rules.currency}; bolovanje i druga odsustva se ne plaćaju.`,
+       role === "owner" && fixedMonthly ? `Naknada za bolovanje se obračunava odvojeno od korekcije sati: ${sickPaidDays} dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} = ${sickPaidAmount} ${rules.currency}.` : "",
       `Prekovremeni dodatak: ${round(payOvertimeHours)} h × ${round(rate)} ${rules.currency}/h × ${rules.overtimePremiumPercent}% = ${round(overtimeExtra)} ${rules.currency}; osnovna vrednost tih sati obračunata je kroz satnu korekciju ili satni model.`,
       `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
       row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
       row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
       role === "owner" ? `Broj taksi vožnji: jedna po zaposlenom i danu kada se smena završava posle 22:00 ili do 06:00 narednog dana, uključujući smenu 22:00–06:00. U obračunskom listu su označeni dani koji ispunjavaju pravilo.` : "",
-        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}; dodat je uz gotovinu, odvojeno od zarade. Preko računa ${round(bankPayment)}; gotovina ${cashPayment} (${row.estimatedPay} − ${round(bankPayment)} + ${round(transportAllowance)}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + naknada bolovanja ${sickPaidAmount} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}; dodat je uz gotovinu, odvojeno od zarade. Preko računa ${round(bankPayment)}; gotovina ${cashPayment} (${row.estimatedPay} − ${round(bankPayment)} + ${round(transportAllowance)}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
@@ -306,5 +327,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-      rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Godišnji odmor se plaća kao radni dan: ${FIXED_SALARY_HOURS_PER_DAY} plaćenih sati po danu, bez dodavanja u odrađene, noćne, prekovremene ili taksi sate. ${role === "owner" ? `Automatski evidentirana slava je plaćeno odsustvo od ${SLAVA_PAID_HOURS} sati, bez radnih, noćnih, prekovremenih ili taksi sati.` : "Posebno plaćeno odsustvo ne ulazi u radne, noćne, prekovremene ili taksi sate."} Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
+      rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Kod mesečne plate, godišnji i slava se plaćaju kao ${FIXED_SALARY_HOURS_PER_DAY} sati po danu, a bolovanje kao ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} po danu. Kod satnice se ne plaćaju bolovanje, slava, godišnji ni druga odsustva. Plaćena odsustva ne ulaze u odrađene, noćne, prekovremene ili taksi sate. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
 }

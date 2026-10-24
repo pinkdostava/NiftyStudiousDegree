@@ -492,6 +492,9 @@ export type HourRowPayBreakdown = {
   bonus: number;
   fine: number;
   shortage: number;
+  sickPaidDays?: number;
+  sickDailyRate?: number;
+  sickPaidAmount?: number;
   bankPayment: number;
   transportRate?: number;
   transportEligibleDays?: number;

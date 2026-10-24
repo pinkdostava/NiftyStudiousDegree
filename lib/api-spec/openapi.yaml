@@ -602,6 +602,9 @@ components:
             bonus: {type: number}
             fine: {type: number}
             shortage: {type: number}
+            sickPaidDays: {type: integer}
+            sickDailyRate: {type: number}
+            sickPaidAmount: {type: number}
             bankPayment: {type: number}
             transportRate: {type: number}
             transportEligibleDays: {type: integer}

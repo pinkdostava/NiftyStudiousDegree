@@ -106,7 +106,8 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Osnovica</td><td>{fmtMoney(row.payBreakdown.basePay, currency)}</td></tr>
             <tr><td>Korekcija sati (ostvareno − fond)</td><td>{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</td></tr>
             <tr><td>Satnica za obračun</td><td>{fmtMoney(row.payBreakdown.hourlyRate, currency)}</td></tr>
-            <tr><td>Plaćena slava (već uključena u obračun, informativno)</td><td>{fmtNum(row.payBreakdown.slavaDays ?? 0, 0)} dana × {fmtNum(row.payBreakdown.slavaPaidHours ?? 0)} h × {fmtMoney(row.payBreakdown.hourlyRate, currency)}/h = {fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}; ne sabira se ponovo</td></tr>
+            <tr><td>Slava · plaćanje prema modelu zarade</td><td>{fmtNum(row.payBreakdown.slavaDays ?? 0, 0)} dana × {fmtNum(row.payBreakdown.slavaPaidHours ?? 0)} h × {fmtMoney(row.payBreakdown.hourlyRate, currency)}/h = {fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}; već uključeno u obračun</td></tr>
+            <tr><td>Naknada za bolovanje</td><td>{fmtNum(row.payBreakdown.sickPaidDays ?? 0, 0)} plaćenih dana × {fmtMoney(row.payBreakdown.sickDailyRate ?? 1500, currency)}/dan = {fmtMoney(row.payBreakdown.sickPaidAmount ?? 0, currency)}</td></tr>
             <tr><td>Noćni dodatak</td><td>{fmtMoney(row.payBreakdown.nightPremium, currency)}</td></tr>
             <tr><td>Dodatak za prekovremeni rad</td><td>{fmtMoney(row.payBreakdown.overtimePay, currency)}</td></tr>
             <tr><td>Nagrada</td><td>{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</td></tr>
@@ -156,7 +157,8 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Osnovica <b className="block tnum">{fmtMoney(row.payBreakdown.basePay, currency)}</b></div>
                   <div>Korekcija sati (ostvareno − fond) <b className="block tnum">{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</b></div>
                   <div>Satnica <b className="block tnum">{fmtMoney(row.payBreakdown.hourlyRate, currency)}</b></div>
-                  <div>Plaćena slava · informativno, već uključena <b className="block tnum">{fmtNum(row.payBreakdown.slavaDays ?? 0, 0)} dana × {fmtNum(row.payBreakdown.slavaPaidHours ?? 0)} h = {fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}</b></div>
+                  <div>Slava · plaćanje prema modelu zarade <b className="block tnum">{fmtNum(row.payBreakdown.slavaDays ?? 0, 0)} dana × {fmtNum(row.payBreakdown.slavaPaidHours ?? 0)} h = {fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}</b></div>
+                  <div>Naknada za bolovanje <b className="block tnum">{fmtNum(row.payBreakdown.sickPaidDays ?? 0, 0)} plaćenih dana × {fmtMoney(row.payBreakdown.sickDailyRate ?? 1500, currency)}/dan = {fmtMoney(row.payBreakdown.sickPaidAmount ?? 0, currency)}</b></div>
                   <div>Noćni dodatak <b className="block tnum">{fmtMoney(row.payBreakdown.nightPremium, currency)}</b></div>
                   <div>Dodatak za prekovremene <b className="block tnum">{fmtMoney(row.payBreakdown.overtimePay, currency)}</b></div>
                   <div>Nagrada <b className="block tnum">{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</b></div>
