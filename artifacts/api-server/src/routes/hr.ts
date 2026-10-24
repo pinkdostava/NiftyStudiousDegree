@@ -33,7 +33,9 @@ router.post("/schedule", async (req, res) => {
   if (input.shiftTypeId === SLAVA_SHIFT_ID && req.hr.role !== "owner") {
     throw new HrError(403, "Samo vlasnik može da dodeljuje ili menja plaćeno odsustvo za slavu.");
   }
-  const result = await atomic(c => saveCell(c, input, req.hr.userId));
+  const result = await atomic(c => saveCell(c, input, req.hr.userId, {
+    allowHistoricalBeforeHireDate: req.hr.role === "owner",
+  }));
   res.json(SaveScheduleResponse.parse(result));
 });
 router.delete("/schedule/:id", async (req, res) => {

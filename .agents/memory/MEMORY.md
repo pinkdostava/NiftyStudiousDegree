@@ -3,4 +3,4 @@
 - [Salary split and adjustments](salary-split-and-adjustments.md) — baseline pay is 65,000 RSD; bank payment is entered, cash is the remainder, and bonuses/fines/shortages stay distinct.
 - [Taxi route inputs](taxi-routing-inputs.md) — restaurant location is Luja Pastera br. 2; employees are in Kragujevac.
 - [Employee start dates](employee-start-dates.md) — all currently existing employee profiles use 2026-01-01 as the hire date.
-- [Schedule import safety](schedule-import-safety.md) — import only known employees and clear date groups; skip ambiguities rather than guessing.
+- [Schedule import safety](schedule-import-safety.md) — skip ambiguous imports; owners may add past shifts before hire date without changing profiles.

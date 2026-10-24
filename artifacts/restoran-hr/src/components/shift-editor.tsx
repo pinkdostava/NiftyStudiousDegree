@@ -57,9 +57,11 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const assignedEmployee = target?.employee ?? ws.employees.find((e) => e.id === employeeId);
   const targetDepartment = ws.departments.find((d) => d.id === (target?.departmentId ?? target?.entry?.departmentId ?? target?.employee?.departmentId));
   const today = currentDate();
+  const historicalOwnerEdit = !!target?.date && target.date < today && ws.role === 'owner';
   const employeeOptions = ws.employees.filter((e) =>
     (e.status === 'active' || !!target?.date && target.date < today) &&
-    e.hiredAt <= (target?.date ?? '') && (!e.leftAt || e.leftAt >= (target?.date ?? '')));
+    (historicalOwnerEdit || e.hiredAt <= (target?.date ?? '')) &&
+    (!e.leftAt || e.leftAt >= (target?.date ?? '')));
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
@@ -154,6 +156,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {employeeOptions.length === 0
                     ? 'Nijedan profil nema period zaposlenja koji obuhvata ovaj datum. Proverite datume zaposlenja i odlaska.'
+                    : historicalOwnerEdit
+                    ? 'Vlasnik može da unese istorijsku smenu i pre datuma zaposlenja; datum u profilu ostaje nepromenjen. Datumi posle odlaska nisu dozvoljeni.'
                     : 'Za raniji datum možete izabrati i bivšeg zaposlenog koji je tada bio u periodu zaposlenja. Ako već ima drugu smenu tog dana, tražiće se potvrda.'}
                 </span>
               </Field>

@@ -8,3 +8,9 @@ For schedule imports, match only existing employee profiles. Skip unknown names 
 **Why:** the owner chose a safe import approach for a previous monthly schedule, and schedule entries feed hours and payroll calculations.
 
 **How to apply:** compare the target month with saved records before importing, avoid overwriting existing cells, and add only clear entries. Keep simultaneous, cross-sector assignments only when their actual time intervals do not overlap.
+
+For historical corrections, the owner may add past schedule entries before an employee's hire date without changing the employee profile. These entries count toward hours and payroll. Keep future entries before the hire date and all entries after the recorded departure date blocked.
+
+**Why:** the owner needs to correct past schedules while preserving employment dates, and every saved shift affects calculations.
+
+**How to apply:** enforce the exception in both the schedule form and API, only for owners and past dates; retain the departure-date check.
