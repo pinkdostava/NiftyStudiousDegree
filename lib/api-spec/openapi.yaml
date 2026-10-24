@@ -297,7 +297,7 @@ components:
         version: {type: integer}
     ShiftType:
       type: object
-      required: [id, name, code, color, category, start, end, breakMinutes, version]
+      required: [id, name, code, color, category, start, end, version]
       properties:
         id: {type: string}
         name: {type: string}
@@ -306,7 +306,6 @@ components:
         category: {type: string, enum: [work, off, vacation, sick, other]}
         start: {type: string}
         end: {type: string}
-        breakMinutes: {type: number}
         version: {type: integer}
     Leave:
       type: object
@@ -534,12 +533,10 @@ components:
         departmentId: {type: string}
         plannedStart: {type: string}
         plannedEnd: {type: string}
-        breakMinutes: {type: number}
         extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440}
         confirmMultiAssignment: {type: boolean}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
-        actualBreakMinutes: {type: ["number", "null"]}
         note: {type: string}
         version: {type: integer}
     ScheduleEntry:

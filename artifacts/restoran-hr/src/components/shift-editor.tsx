@@ -93,15 +93,9 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
         plannedStart: ps || undefined, plannedEnd: pe || undefined,
-        breakMinutes: target.entry?.shiftTypeId === shiftTypeId
-          ? target.entry.breakMinutes ?? st?.breakMinutes ?? 0
-          : st?.breakMinutes ?? 0,
         extraPlannedMinutes: st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
         ...(confirmed ? { confirmMultiAssignment: true } : {}),
         actualStart: hasActual ? as : null, actualEnd: hasActual ? ae : null,
-        actualBreakMinutes: hasActual && target.entry?.shiftTypeId === shiftTypeId
-          ? target.entry.actualBreakMinutes ?? null
-          : null,
         note,
       },
     }, {

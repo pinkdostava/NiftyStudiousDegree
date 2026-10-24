@@ -104,7 +104,6 @@ export const GetWorkspaceResponse = zod.object({
   "category": zod.enum(['work', 'off', 'vacation', 'sick', 'other']),
   "start": zod.string(),
   "end": zod.string(),
-  "breakMinutes": zod.number(),
   "version": zod.number().int()
 })),
   "leaves": zod.array(zod.object({
@@ -476,12 +475,10 @@ export const GetScheduleResponseItem = zod.object({
   "departmentId": zod.string().optional(),
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
-  "breakMinutes": zod.number().optional(),
   "extraPlannedMinutes": zod.number().int().min(getScheduleResponseOneExtraPlannedMinutesMin).max(getScheduleResponseOneExtraPlannedMinutesMax).optional(),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
-  "actualBreakMinutes": zod.number().nullish(),
   "note": zod.string().optional(),
   "version": zod.number().int()
 }).and(zod.object({
@@ -504,12 +501,10 @@ export const SaveScheduleBody = zod.object({
   "departmentId": zod.string().optional(),
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
-  "breakMinutes": zod.number().optional(),
   "extraPlannedMinutes": zod.number().int().min(saveScheduleBodyExtraPlannedMinutesMin).max(saveScheduleBodyExtraPlannedMinutesMax).optional(),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
-  "actualBreakMinutes": zod.number().nullish(),
   "note": zod.string().optional(),
   "version": zod.number().int().optional()
 })
@@ -527,12 +522,10 @@ export const SaveScheduleResponse = zod.object({
   "departmentId": zod.string().optional(),
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
-  "breakMinutes": zod.number().optional(),
   "extraPlannedMinutes": zod.number().int().min(saveScheduleResponseOneExtraPlannedMinutesMin).max(saveScheduleResponseOneExtraPlannedMinutesMax).optional(),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
-  "actualBreakMinutes": zod.number().nullish(),
   "note": zod.string().optional(),
   "version": zod.number().int()
 }).and(zod.object({

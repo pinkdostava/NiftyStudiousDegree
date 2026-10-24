@@ -14,6 +14,5 @@ export interface ShiftType {
   category: ShiftTypeCategory;
   start: string;
   end: string;
-  breakMinutes: number;
   version: number;
 }

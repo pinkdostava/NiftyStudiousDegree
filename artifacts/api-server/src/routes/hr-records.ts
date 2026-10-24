@@ -3,7 +3,7 @@ import { GetWorkspaceResponse, SaveRecordBody, SaveRecordParams, SaveSettingsBod
 import { pool } from "@workspace/db";
 import { atomic, records, entries, settings, putRecord, audit, unseal, HrError, type Data } from "../lib/hr-store";
 import { validateRecord, ruleSchema } from "../lib/hr-validation";
-import { analytics, duration } from "../lib/hr-hours";
+import { analytics } from "../lib/hr-hours";
 import { applyLeave } from "../lib/hr-schedule";
 import { privateObjectMatches } from "../lib/hr-object-storage";
 import { owner } from "../middlewares/hr-auth";
@@ -66,7 +66,8 @@ router.get("/workspace", async (req, res) => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};
       const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
-        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "amount"].includes(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
+        JSON.stringify(before[k]) !== JSON.stringify(after[k]));
       return { id: r.id, actor: r.actor, entity: r.entity, entityId: r.entity_id, action: r.action,
         createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
     }),
@@ -150,7 +151,7 @@ router.post("/records/:kind", async (req, res) => {
     }
     if (kind === "shiftTypes") {
       if (all.some(r => r.kind === kind && r.id !== input.id && r.code.toUpperCase() === input.code.toUpperCase())) throw new HrError(409, "Šifra smene već postoji.");
-      if (input.category === "work" && (input.start === input.end || input.breakMinutes >= duration(input.start, input.end))) throw new HrError(400, "Neispravno trajanje ili pauza smene.");
+      if (input.category === "work" && input.start === input.end) throw new HrError(400, "Početak i kraj smene moraju biti različiti.");
       if (old && old.category !== input.category && (await entries(c)).some(s => s.shiftTypeId === old.id)) throw new HrError(409, "Kategorija korišćene smene se ne menja; napravite novu šifru.");
     }
     if (kind === "leaves" || kind === "adjustments" || kind === "payrollPayments" || kind === "contracts" || kind === "documents" || kind === "alertAcknowledgements") {

@@ -54,21 +54,16 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
 
   const data: Data = { employeeId: e.id, date: values.date, departmentId, shiftTypeId: shift.id,
     plannedStart: values.plannedStart ?? shift.start, plannedEnd: values.plannedEnd ?? shift.end,
-    breakMinutes: values.breakMinutes ?? shift.breakMinutes, extraPlannedMinutes,
+    extraPlannedMinutes,
     actualStart: values.actualStart || null, actualEnd: values.actualEnd || null,
-    actualBreakMinutes: values.actualBreakMinutes ?? null, note: values.note || "",
+    note: values.note || "",
     ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
   for (const k of ["plannedStart", "plannedEnd", "actualStart", "actualEnd"]) if (data[k] && !time.safeParse(data[k]).success) throw new HrError(400, "Vreme mora biti HH:mm.");
   if (Boolean(data.actualStart) !== Boolean(data.actualEnd)) throw new HrError(400, "Unesite i stvarni početak i stvarni kraj smene.");
-  for (const key of ["breakMinutes", "actualBreakMinutes"]) {
-    if (data[key] != null && (!Number.isInteger(data[key]) || data[key] < 0)) throw new HrError(400, "Pauza mora biti nenegativan broj minuta.");
-  }
   if (shift.category === "work") {
     if (!Number.isInteger(extraPlannedMinutes) || extraPlannedMinutes < 0 || extraPlannedMinutes > 1440) throw new HrError(400, "Dodatno planirano vreme mora biti od 0 do 1.440 minuta.");
     const plannedSpan = duration(data.plannedStart, data.plannedEnd) + extraPlannedMinutes;
     if (data.plannedStart === data.plannedEnd || plannedSpan > 1440 || data.actualStart && data.actualStart === data.actualEnd) throw new HrError(400, "Trajanje radne smene mora biti kraće od 24 sata.");
-    if (data.breakMinutes >= plannedSpan ||
-      data.actualStart && (data.actualBreakMinutes ?? data.breakMinutes) >= duration(data.actualStart, data.actualEnd)) throw new HrError(400, "Pauza mora biti kraća od smene.");
     for (const other of schedule.filter(s => s.employeeId === e.id && s.id !== old?.id)) {
       const otherShift = all.find(s => s.kind === "shiftTypes" && s.id === other.shiftTypeId);
       if (otherShift?.category !== "work") continue;
@@ -86,7 +81,7 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: { le
         all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category === "vacation").length;
       if (used >= e.annualLeaveDays) throw new HrError(409, "Nema preostalih dana godišnjeg odmora za ovu godinu.");
     }
-    data.plannedStart = "00:00"; data.plannedEnd = "00:00"; data.breakMinutes = 0; data.actualBreakMinutes = null;
+    data.plannedStart = "00:00"; data.plannedEnd = "00:00";
   }
   const id = old?.id || randomUUID(), version = (old?.version || 0) + 1;
   await c.query("INSERT INTO hr_schedule(id,employee_id,date,shift_type_id,payload,version) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET employee_id=$2,date=$3,shift_type_id=$4,payload=$5,version=$6",

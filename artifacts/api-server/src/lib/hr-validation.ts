@@ -23,7 +23,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   departments: z.object({ ...base, name, color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#3b82f6") }),
   positions: z.object({ ...base, name, departmentId: name, hourlyRate: money.default(0) }),
   shiftTypes: z.object({ ...base, name, code: z.string().trim().min(1).max(12), color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    category: z.enum(["work", "off", "vacation", "sick", "other"]), start: time, end: time, breakMinutes: z.coerce.number().int().min(0).max(1439) }),
+    category: z.enum(["work", "off", "vacation", "sick", "other"]), start: time, end: time }),
   leaves: z.object({ ...base, employeeId: name, type: z.enum(["vacation", "sick", "other"]), startDate: day, endDate: day,
     status: z.enum(["pending", "approved", "rejected"]), note: z.string().max(20000).default("") }),
   adjustments: z.object({ ...base, employeeId: name, month, label: name,

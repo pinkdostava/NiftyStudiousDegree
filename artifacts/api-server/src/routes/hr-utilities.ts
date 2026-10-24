@@ -46,7 +46,7 @@ router.post("/demo", async (req, res) => {
           const off = d % 7 === 0;
           const shift = all.find(r => r.kind === "shiftTypes" && r.category === (off ? "off" : "work"));
           if (shift) await saveCell(c, { employeeId: employee.id, date: `${month}-${String(d).padStart(2, "0")}`, shiftTypeId: shift.id,
-            ...(off ? {} : { actualStart: shift.start, actualEnd: shift.end, actualBreakMinutes: shift.breakMinutes }) }, req.hr.userId);
+            ...(off ? {} : { actualStart: shift.start, actualEnd: shift.end }) }, req.hr.userId);
         }
         await audit(c, req.hr.userId, "DEMO unos", "employees", employee.id, null, employee);
       }
@@ -108,14 +108,13 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Pauza min", "Stvarni početak", "Stvarni kraj", "Stvarna pauza min", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
+  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
     const calculated = shift?.category === "work" ? hours(s, shift, rules) : null;
     detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", shift?.code ?? "", s.plannedStart, s.plannedEnd,
-      s.extraPlannedMinutes ?? 0,
-      s.breakMinutes, s.actualStart ?? "", s.actualEnd ?? "", s.actualBreakMinutes ?? "",
+      s.extraPlannedMinutes ?? 0, s.actualStart ?? "", s.actualEnd ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
       calculated?.actual ?? "", calculated?.night ?? ""].map(v => typeof v === "number" ? v : cleanText(v)));
   });

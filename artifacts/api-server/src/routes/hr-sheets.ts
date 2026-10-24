@@ -142,7 +142,7 @@ function parseSheet(values: string[][], tabTitle: string, all: Data[], schedule:
             departmentId: department.id, departmentName: department.name, shiftTypeId: shiftType.id,
             shiftCode: time ? `${time.start}–${time.end}` : shiftType.code, category, shiftLabel,
             plannedStart: time?.start ?? "00:00", plannedEnd: time?.end ?? "00:00",
-            breakMinutes: shiftType.breakMinutes ?? 0, note: status.note,
+            note: status.note,
           });
         }
       }
@@ -263,7 +263,7 @@ router.post("/sheets/import", async (req, res) => {
         const saved = await saveCell(c, {
           employeeId: entry.employeeId, date: entry.date, departmentId: entry.departmentId,
           shiftTypeId: entry.shiftTypeId, plannedStart: entry.plannedStart, plannedEnd: entry.plannedEnd,
-          breakMinutes: entry.breakMinutes, note: entry.note,
+          note: entry.note,
           confirmMultiAssignment: same.length > 0 && input.confirmConflicts,
         }, req.hr.userId);
         currentSchedule.push(saved);

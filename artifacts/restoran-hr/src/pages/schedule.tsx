@@ -151,7 +151,7 @@ export default function SchedulePage() {
       return `"${text.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Dodatni minuti', 'Pauza min', 'Stvarno od', 'Stvarno do', 'Napomena'],
+      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Dodatni minuti', 'Stvarno od', 'Stvarno do', 'Napomena'],
       ...scheduleLines.map(({ entry, employee, department, shift }) => [
         entry.date.slice(0, 10),
         weekdayShort[weekday(entry.date.slice(0, 10))],
@@ -163,7 +163,6 @@ export default function SchedulePage() {
         entry.plannedStart ?? '',
         entry.plannedEnd ?? '',
         entry.extraPlannedMinutes ?? 0,
-        entry.breakMinutes ?? 0,
         entry.actualStart ?? '',
         entry.actualEnd ?? '',
         entry.note ?? '',
@@ -358,7 +357,7 @@ export default function SchedulePage() {
         <p>{monthLabel(month)} · {dep === 'all' ? 'Svi sektori' : ws.departments.find((d) => d.id === dep)?.name ?? 'Sektor'}</p>
         {scheduleLines.length === 0 ? <p>Nema unosa za izabrani period i sektor.</p> : (
           <table>
-            <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Dodatno</th><th>Pauza</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
+            <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Dodatno</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
             <tbody>{scheduleLines.map(({ entry, employee, department, shift }) => {
               const date = entry.date.slice(0, 10);
               return <tr key={entry.id}>
@@ -367,7 +366,6 @@ export default function SchedulePage() {
                 <td>{shift?.name ?? shift?.code ?? '—'}</td>
                 <td>{entry.plannedStart ?? '—'}–{entry.plannedEnd ?? '—'}</td>
                 <td>{entry.extraPlannedMinutes ? `+${fmtNum(entry.extraPlannedMinutes / 60)} h` : '—'}</td>
-                <td>{fmtNum(entry.breakMinutes ?? 0, 0)} min</td>
                 <td>{entry.actualStart && entry.actualEnd ? `${entry.actualStart}–${entry.actualEnd}` : 'Nije posebno uneto'}</td>
                 <td>{entry.note ?? ''}</td>
               </tr>;

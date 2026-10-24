@@ -63,13 +63,13 @@ export const defaultSettings = {
   workDays: [1, 2, 3, 4, 5], currency: "RSD",
 };
 export const defaultShifts = [
-  { id: "shift-1", name: "Prva smena", code: "I", color: "#3b82f6", category: "work", start: "08:00", end: "16:00", breakMinutes: 0 },
-  { id: "shift-2", name: "Druga smena", code: "II", color: "#8b5cf6", category: "work", start: "16:00", end: "00:00", breakMinutes: 0 },
-  { id: "shift-3", name: "Treća smena", code: "III", color: "#f59e0b", category: "work", start: "00:00", end: "08:00", breakMinutes: 0 },
-  { id: "shift-off", name: "Slobodan dan", code: "S", color: "#94a3b8", category: "off", start: "00:00", end: "00:00", breakMinutes: 0 },
-  { id: "shift-vacation", name: "Godišnji odmor", code: "GO", color: "#10b981", category: "vacation", start: "00:00", end: "00:00", breakMinutes: 0 },
-  { id: "shift-sick", name: "Bolovanje", code: "B", color: "#ef4444", category: "sick", start: "00:00", end: "00:00", breakMinutes: 0 },
-  { id: "shift-other", name: "Drugo odsustvo", code: "O", color: "#ec4899", category: "other", start: "00:00", end: "00:00", breakMinutes: 0 },
+  { id: "shift-1", name: "Prva smena", code: "I", color: "#3b82f6", category: "work", start: "08:00", end: "16:00" },
+  { id: "shift-2", name: "Druga smena", code: "II", color: "#8b5cf6", category: "work", start: "16:00", end: "00:00" },
+  { id: "shift-3", name: "Treća smena", code: "III", color: "#f59e0b", category: "work", start: "00:00", end: "08:00" },
+  { id: "shift-off", name: "Slobodan dan", code: "S", color: "#94a3b8", category: "off", start: "00:00", end: "00:00" },
+  { id: "shift-vacation", name: "Godišnji odmor", code: "GO", color: "#10b981", category: "vacation", start: "00:00", end: "00:00" },
+  { id: "shift-sick", name: "Bolovanje", code: "B", color: "#ef4444", category: "sick", start: "00:00", end: "00:00" },
+  { id: "shift-other", name: "Drugo odsustvo", code: "O", color: "#ec4899", category: "other", start: "00:00", end: "00:00" },
 ];
 export async function initializeHr() {
   await atomic(async c => {

@@ -15,13 +15,13 @@ import { can, categoryLabel, errorMessage, fmtDateTime, roleLabel } from '@/lib/
 
 function ShiftDialog({ open, onOpenChange, st }: { open: boolean; onOpenChange: (o: boolean) => void; st: ShiftType | null }) {
   const { saveRecord } = useHrMutations();
-  const [f, setF] = useState({ name: '', code: '', color: '#1f56d6', category: 'work' as ShiftTypeCategory, start: '08:00', end: '16:00', breakMinutes: '30' });
+  const [f, setF] = useState({ name: '', code: '', color: '#1f56d6', category: 'work' as ShiftTypeCategory, start: '08:00', end: '16:00' });
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { if (open) { setErr(null); setF(st ? { name: st.name, code: st.code, color: st.color, category: st.category, start: st.start, end: st.end, breakMinutes: String(st.breakMinutes) } : { name: '', code: '', color: '#1f56d6', category: 'work', start: '08:00', end: '16:00', breakMinutes: '30' }); } }, [open, st]);
+  useEffect(() => { if (open) { setErr(null); setF(st ? { name: st.name, code: st.code, color: st.color, category: st.category, start: st.start, end: st.end } : { name: '', code: '', color: '#1f56d6', category: 'work', start: '08:00', end: '16:00' }); } }, [open, st]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!f.name.trim() || !f.code.trim()) return setErr('Naziv i šifra su obavezni.');
-    const data: Record<string, unknown> = { ...f, name: f.name.trim(), code: f.code.trim(), breakMinutes: Number(f.breakMinutes) || 0 };
+    const data: Record<string, unknown> = { ...f, name: f.name.trim(), code: f.code.trim() };
     if (st) { data.id = st.id; data.version = st.version; }
     saveRecord.mutate({ kind: 'shiftTypes', data }, { onSuccess: () => onOpenChange(false), onError: (x) => setErr(errorMessage(x)) });
   };
@@ -37,10 +37,9 @@ function ShiftDialog({ open, onOpenChange, st }: { open: boolean; onOpenChange: 
           </div>
           <Field label="Kategorija"><Select value={f.category} onValueChange={(v) => setF({ ...f, category: v as ShiftTypeCategory })}><SelectTrigger data-testid="select-shift-type-category"><SelectValue /></SelectTrigger>
             <SelectContent>{(Object.keys(categoryLabel) as ShiftTypeCategory[]).map((c) => <SelectItem key={c} value={c}>{categoryLabel[c]}</SelectItem>)}</SelectContent></Select></Field>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             <Field label="Početak"><Input type="time" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} data-testid="input-shift-type-start" /></Field>
             <Field label="Kraj"><Input type="time" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} data-testid="input-shift-type-end" /></Field>
-            <Field label="Pauza min"><Input type="number" min={0} value={f.breakMinutes} onChange={(e) => setF({ ...f, breakMinutes: e.target.value })} data-testid="input-shift-type-break" /></Field>
           </div>
           {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}
           <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending} data-testid="button-save-shift-type">Sačuvaj</Button></DialogFooter>
@@ -126,7 +125,7 @@ export default function SettingsPage() {
                 <span className="tnum grid h-7 w-10 place-items-center rounded-md text-xs font-semibold" style={{ background: `${s.color}22`, color: s.color }}>{s.code}</span>
                 <span className="flex-1 font-medium">{s.name}</span>
                 <span className="text-xs text-muted-foreground w-24">{categoryLabel[s.category]}</span>
-                <span className="tnum text-xs w-28 text-right">{s.category === 'work' ? `${s.start}–${s.end} · ${s.breakMinutes}′` : '—'}</span>
+                <span className="tnum text-xs w-28 text-right">{s.category === 'work' ? `${s.start}–${s.end}` : '—'}</span>
                 {editable && <>
                   <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setSEdit(s); setSOpen(true); }} data-testid={`button-edit-shift-type-${s.id}`}><Pencil className="h-3 w-3" /></Button>
                   <ConfirmButton title={`Obrisati ${s.name}?`} description="Tip smene koji se koristi u rasporedu ne može se obrisati." onConfirm={() => deleteRecord.mutate({ kind: 'shiftTypes', id: s.id })}

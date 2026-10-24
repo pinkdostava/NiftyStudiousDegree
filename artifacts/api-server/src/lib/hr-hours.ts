@@ -45,23 +45,21 @@ function nightWindowOverlapMinutes(start: string, span: number, aStart: string, 
   return total;
 }
 export function hours(e: Data, shift: Data, rules: Data) {
-  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, breakMinutes: 0, actualEntered: false };
+  if (shift.category !== "work") return { planned: 0, actual: 0, night: 0, legalNight: 0, nightOverlap: 0, actualEntered: false };
   const extraPlannedMinutes = Number(e.extraPlannedMinutes ?? 0);
-  const planned = (duration(e.plannedStart, e.plannedEnd) - e.breakMinutes + extraPlannedMinutes) / 60;
+  const planned = (duration(e.plannedStart, e.plannedEnd) + extraPlannedMinutes) / 60;
   const actualEntered = Boolean(e.actualStart && e.actualEnd);
   const countedStart = actualEntered ? e.actualStart : e.plannedStart;
   const countedEnd = actualEntered ? e.actualEnd : e.plannedEnd;
   const countedExtraMinutes = actualEntered ? 0 : extraPlannedMinutes;
   const span = duration(countedStart, countedEnd) + countedExtraMinutes;
-  const breakMinutes = actualEntered ? (e.actualBreakMinutes ?? e.breakMinutes) : e.breakMinutes;
   const nightMinutes = nightMinutesInSpan(countedStart, span, rules.nightStart, rules.nightEnd);
   const legalNightMinutes = nightMinutesInSpan(countedStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
   const overlapMinutes = nightWindowOverlapMinutes(countedStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
-  // Break placement is unknown; allocate break pro-rata between night and day.
-  return { planned: round(planned), actual: round((span - breakMinutes) / 60),
-    night: round(nightMinutes * (span - breakMinutes) / span / 60),
-    legalNight: round(legalNightMinutes * (span - breakMinutes) / span / 60),
-    nightOverlap: round(overlapMinutes * (span - breakMinutes) / span / 60), breakMinutes, actualEntered,
+  return { planned: round(planned), actual: round(span / 60),
+    night: round(nightMinutes / 60),
+    legalNight: round(legalNightMinutes / 60),
+    nightOverlap: round(overlapMinutes / 60), actualEntered,
     countedStart, countedEnd, countedExtraMinutes, hoursSource: actualEntered ? "stvarno" : "plan" };
 }
 const metricKeys = ["plannedHours", "plannedExtraHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "sickDays", "otherDays", "estimatedPay"];
@@ -139,7 +137,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd, extraPlannedHours,
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: h.planned, actualHours: h.actual, nightHours: h.night,
         countedStart: h.countedStart, countedEnd: h.countedEnd, countedExtraMinutes: h.countedExtraMinutes,
-        hoursSource: h.hoursSource, breakMinutes: h.breakMinutes, actualEntered: h.actualEntered });
+        hoursSource: h.hoursSource, actualEntered: h.actualEntered });
     }
     row.workDays = actualWorkDates.size;
     let payOvertimeHours = 0;
@@ -211,9 +209,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       salarySource: salaryChange ? "istorija promena plate" : contract ? "ugovor" : "profil zaposlenog",
     };
     row.calculation = [
-      `Plan: trajanje smena umanjeno za pauze i uvećano za ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
-      `Obračunato: uneto stvarno vreme ako postoji; u suprotnom planirano vreme i dodatni minuti, umanjeni za pauzu = ${row.actualHours} h. Svaka uneta radna smena računa se kao radni dan.`,
-      `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h. Pauza se srazmerno raspodeljuje.`,
+      `Plan: trajanje smena plus ${round(row.plannedExtraHours)} h dodatnog planiranog vremena = ${row.plannedHours} h.`,
+      `Obračunato: uneto stvarno vreme ako postoji; u suprotnom planirano vreme i dodatni minuti. Svaka uneta radna smena računa se kao radni dan.`,
+      `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h.`,
       rules.overtimeMode === "monthly"
         ? `Prekovremeno: max(0, ukupni sati zaposlenog − ${e.monthlyHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}.`
         : `Prekovremeno: dnevni zbir max(0, sati − ${rules.dailyOvertimeHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}.`,
@@ -251,5 +249,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-    rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Pauze se odbijaju od ukupnih sati i srazmerno od noćnih. Ako postoje stvarna vremena, ona se koriste; u suprotnom se obračunava planirano vreme i dodatni minuti. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
+     rules: "Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto. Ako postoje stvarna vremena, ona zamenjuju plan. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme." };
 }

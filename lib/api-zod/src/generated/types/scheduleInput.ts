@@ -13,7 +13,6 @@ export interface ScheduleInput {
   departmentId?: string;
   plannedStart?: string;
   plannedEnd?: string;
-  breakMinutes?: number;
   /**
      * @minimum 0
      * @maximum 1440
@@ -24,8 +23,6 @@ export interface ScheduleInput {
   actualStart?: string | null;
   /** @nullable */
   actualEnd?: string | null;
-  /** @nullable */
-  actualBreakMinutes?: number | null;
   note?: string;
   version?: number;
 }
