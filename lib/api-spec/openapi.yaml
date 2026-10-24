@@ -414,14 +414,14 @@ components:
         nightEnd: {type: string}
         legalNightStart: {type: string}
         legalNightEnd: {type: string}
-        legalNightPremiumFloorPercent: {type: number, minimum: 26}
-        applyLegalPremiumFloor: {type: boolean, enum: [true]}
+        legalNightPremiumFloorPercent: {type: number, minimum: 0}
+        applyLegalPremiumFloor: {type: boolean}
         overtimeApprovalRequired: {type: boolean}
         contractAlertDays: {type: array, items: {type: integer, minimum: 0, maximum: 365}}
         overtimeMode: {type: string, enum: [daily]}
         dailyOvertimeHours: {type: number}
         nightPremiumPercent: {type: number}
-        overtimePremiumPercent: {type: number, minimum: 26}
+        overtimePremiumPercent: {type: number, minimum: 0}
         workDays: {type: array, items: {type: integer}}
         currency: {type: string}
         monthlyOffDayQuota: {type: integer, minimum: 0, maximum: 31}

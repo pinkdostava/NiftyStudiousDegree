@@ -12,12 +12,12 @@ export const HealthCheckResponse = zod.object({
 })
 
 
-export const getWorkspaceResponseSettingsLegalNightPremiumFloorPercentMin = 26;
+export const getWorkspaceResponseSettingsLegalNightPremiumFloorPercentMin = 0;
 
 export const getWorkspaceResponseSettingsContractAlertDaysItemMin = 0;
 export const getWorkspaceResponseSettingsContractAlertDaysItemMax = 365;
 
-export const getWorkspaceResponseSettingsOvertimePremiumPercentMin = 26;
+export const getWorkspaceResponseSettingsOvertimePremiumPercentMin = 0;
 
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMin = 0;
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMax = 31;
@@ -52,7 +52,7 @@ export const GetWorkspaceResponse = zod.object({
   "legalNightStart": zod.string(),
   "legalNightEnd": zod.string(),
   "legalNightPremiumFloorPercent": zod.number().min(getWorkspaceResponseSettingsLegalNightPremiumFloorPercentMin),
-  "applyLegalPremiumFloor": zod.literal(true),
+  "applyLegalPremiumFloor": zod.boolean(),
   "overtimeApprovalRequired": zod.boolean(),
   "contractAlertDays": zod.array(zod.number().int().min(getWorkspaceResponseSettingsContractAlertDaysItemMin).max(getWorkspaceResponseSettingsContractAlertDaysItemMax)),
   "overtimeMode": zod.enum(['daily']),
@@ -370,12 +370,12 @@ export const DeleteRecordResponse = zod.object({
 })
 
 
-export const saveSettingsBodyLegalNightPremiumFloorPercentMin = 26;
+export const saveSettingsBodyLegalNightPremiumFloorPercentMin = 0;
 
 export const saveSettingsBodyContractAlertDaysItemMin = 0;
 export const saveSettingsBodyContractAlertDaysItemMax = 365;
 
-export const saveSettingsBodyOvertimePremiumPercentMin = 26;
+export const saveSettingsBodyOvertimePremiumPercentMin = 0;
 
 export const saveSettingsBodyMonthlyOffDayQuotaMin = 0;
 export const saveSettingsBodyMonthlyOffDayQuotaMax = 31;
@@ -390,7 +390,7 @@ export const SaveSettingsBody = zod.object({
   "legalNightStart": zod.string(),
   "legalNightEnd": zod.string(),
   "legalNightPremiumFloorPercent": zod.number().min(saveSettingsBodyLegalNightPremiumFloorPercentMin),
-  "applyLegalPremiumFloor": zod.literal(true),
+  "applyLegalPremiumFloor": zod.boolean(),
   "overtimeApprovalRequired": zod.boolean(),
   "contractAlertDays": zod.array(zod.number().int().min(saveSettingsBodyContractAlertDaysItemMin).max(saveSettingsBodyContractAlertDaysItemMax)),
   "overtimeMode": zod.enum(['daily']),
@@ -403,12 +403,12 @@ export const SaveSettingsBody = zod.object({
   "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
 })
 
-export const saveSettingsResponseLegalNightPremiumFloorPercentMin = 26;
+export const saveSettingsResponseLegalNightPremiumFloorPercentMin = 0;
 
 export const saveSettingsResponseContractAlertDaysItemMin = 0;
 export const saveSettingsResponseContractAlertDaysItemMax = 365;
 
-export const saveSettingsResponseOvertimePremiumPercentMin = 26;
+export const saveSettingsResponseOvertimePremiumPercentMin = 0;
 
 export const saveSettingsResponseMonthlyOffDayQuotaMin = 0;
 export const saveSettingsResponseMonthlyOffDayQuotaMax = 31;
@@ -423,7 +423,7 @@ export const SaveSettingsResponse = zod.object({
   "legalNightStart": zod.string(),
   "legalNightEnd": zod.string(),
   "legalNightPremiumFloorPercent": zod.number().min(saveSettingsResponseLegalNightPremiumFloorPercentMin),
-  "applyLegalPremiumFloor": zod.literal(true),
+  "applyLegalPremiumFloor": zod.boolean(),
   "overtimeApprovalRequired": zod.boolean(),
   "contractAlertDays": zod.array(zod.number().int().min(saveSettingsResponseContractAlertDaysItemMin).max(saveSettingsResponseContractAlertDaysItemMax)),
   "overtimeMode": zod.enum(['daily']),

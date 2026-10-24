@@ -54,11 +54,11 @@ export const defaultSettings = {
   restaurantName: "Moj restoran", setupComplete: false,
   nightStart: "22:00", nightEnd: "04:00",
   legalNightStart: "22:00", legalNightEnd: "06:00",
-  legalNightPremiumFloorPercent: 26, applyLegalPremiumFloor: true,
+   legalNightPremiumFloorPercent: 0, applyLegalPremiumFloor: false,
   overtimeApprovalRequired: true,
   contractAlertDays: [60, 30, 15, 7, 0],
   overtimeMode: "daily",
-  dailyOvertimeHours: 8.5, nightPremiumPercent: 0, overtimePremiumPercent: 26,
+   dailyOvertimeHours: 8.5, nightPremiumPercent: 10, overtimePremiumPercent: 9.89,
   monthlyOffDayQuota: 4, extraOffDayPolicy: "review",
   workDays: [1, 2, 3, 4, 5], currency: "RSD",
 };
@@ -116,6 +116,21 @@ export async function initializeHr() {
           to_jsonb(GREATEST(COALESCE((data->>'overtimePremiumPercent')::numeric, 26), 26)), true
         ) WHERE id='main'`);
       await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-premium-floors-26',$1)", [{}]);
+    }
+    const ownerPremiumRatesMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-owner-premium-rates-10-989'");
+    if (!ownerPremiumRatesMigration.rowCount) {
+      await c.query(`UPDATE hr_settings SET data =
+        jsonb_set(
+          jsonb_set(
+            jsonb_set(
+              jsonb_set(data, '{nightPremiumPercent}', '10'::jsonb, true),
+              '{overtimePremiumPercent}', '9.89'::jsonb, true
+            ),
+            '{legalNightPremiumFloorPercent}', '0'::jsonb, true
+          ),
+          '{applyLegalPremiumFloor}', 'false'::jsonb, true
+        ) WHERE id='main'`);
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-owner-premium-rates-10-989',$1)", [{}]);
     }
     const startingPayMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-starting-salary-65000'");
     if (!startingPayMigration.rowCount) {
