@@ -165,6 +165,13 @@ export default function SchedulePage() {
       (a.shift?.code ?? '').localeCompare(b.shift?.code ?? '', 'sr') ||
       fullName(a.employee).localeCompare(fullName(b.employee), 'sr')),
   [sched.data, month, dep, employeeMap, depMap, typeMap]);
+  const staffScheduleLines = useMemo(() => scheduleLines
+    .filter(({ employee, shift }) => Boolean(employee && shift?.category === 'work'))
+    .sort((a, b) => a.entry.date.localeCompare(b.entry.date) ||
+      (a.department?.name ?? '').localeCompare(b.department?.name ?? '', 'sr') ||
+      (a.entry.plannedStart ?? '').localeCompare(b.entry.plannedStart ?? '') ||
+      fullName(a.employee).localeCompare(fullName(b.employee), 'sr')),
+  [scheduleLines]);
   const exportScheduleCsv = () => {
     const quote = (value: unknown) => {
       let text = String(value ?? '');
@@ -206,6 +213,13 @@ export default function SchedulePage() {
     window.setTimeout(() => window.print(), 120);
     window.setTimeout(clean, 2500);
   };
+  const printStaffSchedule = () => {
+    document.body.classList.add('print-staff-schedule');
+    const clean = () => document.body.classList.remove('print-staff-schedule');
+    window.addEventListener('afterprint', clean, { once: true });
+    window.setTimeout(() => window.print(), 120);
+    window.setTimeout(clean, 2500);
+  };
   const cellMap = useMemo(() => {
     const m = new Map<string, ScheduleEntry[]>();
     (sched.data ?? []).forEach((entry) => {
@@ -239,6 +253,7 @@ export default function SchedulePage() {
           <MonthPicker value={month} onChange={setMonth} />
           <Button variant="outline" size="sm" onClick={exportScheduleCsv} data-testid="button-export-schedule"><Download className="mr-1 h-4 w-4" />CSV</Button>
           <Button variant="outline" size="sm" onClick={printSchedule} data-testid="button-print-schedule"><Printer className="mr-1 h-4 w-4" />Štampa</Button>
+          <Button variant="outline" size="sm" onClick={printStaffSchedule} data-testid="button-print-staff-schedule"><Printer className="mr-1 h-4 w-4" />Štampa za zaposlene</Button>
           {editable && <Button variant="outline" onClick={() => setCopyOpen(true)} data-testid="button-open-copy"><Copy className="h-4 w-4 mr-1.5" />Kopiraj</Button>}
         </>} />
       {!editable && <ReadOnlyNote />}
@@ -400,6 +415,29 @@ export default function SchedulePage() {
           </table>
         )}
         <footer>Izvoz štampe iz evidencije rasporeda · {new Date().toLocaleDateString('sr-Latn-RS')}</footer>
+      </section>
+      <section className="print-only staff-schedule-print">
+        <h1>Raspored smena za zaposlene</h1>
+        <p>{monthLabel(month)} · {dep === 'all' ? 'Svi sektori' : ws.departments.find((d) => d.id === dep)?.name ?? 'Sektor'} · prikazane su samo popunjene radne smene</p>
+        {staffScheduleLines.length === 0 ? <p>Nema popunjenih radnih smena za izabrani period i sektor.</p> : (
+          <table>
+            <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Smena</th><th>Planirano vreme</th><th>Zaposleni</th></tr></thead>
+            <tbody>{staffScheduleLines.map(({ entry, employee, department, shift }) => {
+              const date = entry.date.slice(0, 10);
+              const modifiers = [
+                Number(entry.extraPlannedMinutes) > 0 ? `+${fmtNum(Number(entry.extraPlannedMinutes) / 60)} h dodatno` : '',
+                Number(entry.reducedWorkMinutes) > 0 ? `−${fmtNum(Number(entry.reducedWorkMinutes) / 60)} h` : '',
+              ].filter(Boolean);
+              return <tr key={entry.id}>
+                <td>{date}</td><td>{weekdayShort[weekday(date)]}</td><td>{department?.name ?? '—'}</td>
+                <td>{shift ? `${shift.code} · ${shift.name}` : '—'}</td>
+                <td>{entry.plannedStart && entry.plannedEnd ? `${entry.plannedStart}–${entry.plannedEnd}` : 'Vreme nije podešeno'}{modifiers.length ? ` (${modifiers.join(', ')})` : ''}</td>
+                <td>{fullName(employee)}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        )}
+        <footer>Raspored smena za zaposlene · {new Date().toLocaleDateString('sr-Latn-RS')}</footer>
       </section>
     </div>
   );

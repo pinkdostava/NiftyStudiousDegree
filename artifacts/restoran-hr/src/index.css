@@ -458,6 +458,13 @@
     display: block !important; position: static !important; width: 100%; color: #111;
     background: #fff; font: 10px Arial, sans-serif; page: schedule;
   }
+  body.print-staff-schedule * { visibility: hidden !important; }
+  body.print-staff-schedule .staff-schedule-print, body.print-staff-schedule .staff-schedule-print * { visibility: visible !important; }
+  body.print-staff-schedule .schedule-screen { display: none !important; }
+  body.print-staff-schedule .staff-schedule-print {
+    display: block !important; position: static !important; width: 100%; color: #111;
+    background: #fff; font: 11px Arial, sans-serif; page: schedule;
+  }
   body.print-payslip > *:not(.payslip-print) { display: none !important; }
   body.print-payslip .payslip-print {
     display: block !important; position: static !important;
@@ -467,12 +474,17 @@
   .schedule-print h1, .payslip-print h1 { margin: 0 0 4px; font-size: 20px; }
   .schedule-print > p, .payslip-subtitle { margin: 0 0 14px; color: #444; }
   .schedule-print table, .payslip-print table { width: 100%; border-collapse: collapse; font-size: 9px; }
+  .staff-schedule-print table { width: 100%; border-collapse: collapse; font-size: 10px; }
   .schedule-print th, .schedule-print td, .payslip-print th, .payslip-print td {
     border: 1px solid #cbd5e1; padding: 4px 5px; text-align: left; vertical-align: top;
   }
+  .staff-schedule-print th, .staff-schedule-print td { border: 1px solid #cbd5e1; padding: 6px 7px; text-align: left; vertical-align: top; }
   .schedule-print th, .payslip-print th { background: #f1f5f9; font-weight: 700; }
+  .staff-schedule-print th { background: #f1f5f9; font-weight: 700; }
   .schedule-print tr, .payslip-print tr { break-inside: avoid; }
+  .staff-schedule-print tr { break-inside: avoid; }
   .schedule-print footer, .payslip-footer { margin-top: 14px; color: #555; font-size: 9px; }
+  .staff-schedule-print footer { margin-top: 14px; color: #555; font-size: 9px; }
   .payslip-identity { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
   .payslip-identity > div, .payslip-metrics > div { border: 1px solid #cbd5e1; padding: 7px; }
   .payslip-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 10px 0 16px; }
