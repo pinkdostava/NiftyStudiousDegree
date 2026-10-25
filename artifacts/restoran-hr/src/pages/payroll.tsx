@@ -468,9 +468,9 @@ export default function PayrollPage() {
                   <li key={a.id} className="flex items-center gap-2 px-4 py-2 text-xs" data-testid={`row-adjustment-${a.id}`}>
                     <div className="flex-1 min-w-0"><div className="font-medium truncate">{fullName(empMap.get(a.employeeId))}</div><div className="text-muted-foreground truncate">{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</div></div>
                     <span className={`tnum font-semibold ${a.amount < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{a.amount > 0 ? '+' : ''}{fmtMoney(a.amount, cur)}</span>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEdit(a); setOpen(true); }} data-testid={`button-edit-adjustment-${a.id}`}><Pencil className="h-3 w-3" /></Button>
+                    <Button size="sm" variant="outline" className="h-7 shrink-0 px-2 text-[11px]" aria-label={`Ispravi stavku: ${a.label}`} title="Ispravi stavku obračuna" onClick={() => { setEdit(a); setOpen(true); }} data-testid={`button-edit-adjustment-${a.id}`}><Pencil className="mr-1 h-3 w-3" />Ispravi</Button>
                     <ConfirmButton title="Obrisati korekciju?" description={a.label} onConfirm={() => deleteRecord.mutate({ kind: 'adjustments', id: a.id })}
-                      trigger={(o) => <Button size="icon" variant="ghost" className="h-7 w-7 hover:text-destructive" onClick={o} data-testid={`button-delete-adjustment-${a.id}`}><Trash2 className="h-3 w-3" /></Button>} />
+                      trigger={(o) => <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 hover:text-destructive" aria-label={`Obriši stavku: ${a.label}`} title="Obriši stavku obračuna" onClick={o} data-testid={`button-delete-adjustment-${a.id}`}><Trash2 className="h-3 w-3" /></Button>} />
                   </li>
                 ))}</ul>
               )}
