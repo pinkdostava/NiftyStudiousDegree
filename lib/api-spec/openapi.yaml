@@ -292,6 +292,7 @@ components:
         hourlyRate: {type: number}
         annualLeaveDays: {type: ["number", "null"]}
         leaveYear: {type: integer}
+        mealEligible: {type: boolean, description: Whether the employee receives the per-workday meal allowance}
         note: {type: string}
         demo: {type: boolean}
         version: {type: integer}

@@ -101,6 +101,7 @@ export const GetWorkspaceResponse = zod.object({
   "hourlyRate": zod.number().optional(),
   "annualLeaveDays": zod.number().nullable(),
   "leaveYear": zod.number().int().optional(),
+  "mealEligible": zod.boolean().optional().describe('Whether the employee receives the per-workday meal allowance'),
   "note": zod.string().optional(),
   "demo": zod.boolean(),
   "version": zod.number().int(),

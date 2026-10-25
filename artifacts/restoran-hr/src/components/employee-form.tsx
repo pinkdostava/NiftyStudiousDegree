@@ -16,7 +16,7 @@ type FormState = {
   departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
   monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
   salary: string; hourlyRate: string; salaryEffectiveMonth: string; transportAmount: string; transportEffectiveMonth: string;
-  annualLeaveDays: string; leaveYear: string; note: string;
+  annualLeaveDays: string; leaveYear: string; mealEligible: boolean; note: string;
 };
 
 function toForm(e?: Employee | null): FormState {
@@ -30,7 +30,8 @@ function toForm(e?: Employee | null): FormState {
     payMode: e?.payMode ?? (e ? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly') : 'fixed_monthly'), contractType: e?.contractType ?? 'other',
     salary: e?.salary != null ? String(e.salary) : e ? '' : '65000', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
     salaryEffectiveMonth: currentMonth(), transportAmount: '0', transportEffectiveMonth: currentMonth(),
-    annualLeaveDays: e?.annualLeaveDays != null ? String(e.annualLeaveDays) : '', leaveYear: String(e?.leaveYear ?? new Date().getFullYear()), note: e?.note ?? '',
+    annualLeaveDays: e?.annualLeaveDays != null ? String(e.annualLeaveDays) : '', leaveYear: String(e?.leaveYear ?? new Date().getFullYear()),
+    mealEligible: e?.mealEligible ?? true, note: e?.note ?? '',
   };
 }
 
@@ -115,7 +116,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
       departmentId: f.departmentId, positionId: f.positionId, status: f.status, hiredAt: f.hiredAt, leftAt: f.leftAt,
       monthlyHours: Number(f.monthlyHours) || 0,
       annualLeaveDays: f.annualLeaveDays.trim() === '' ? null : Number(f.annualLeaveDays),
-      leaveYear: Number(f.leaveYear) || new Date().getFullYear(), note: f.note,
+      leaveYear: Number(f.leaveYear) || new Date().getFullYear(), mealEligible: f.mealEligible, note: f.note,
     };
     if (owner) {
       data.address = f.address.trim();
@@ -223,6 +224,10 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>
             <Field label="Za godinu" className="sm:col-span-2"><Input type="number" value={f.leaveYear} onChange={(e) => set('leaveYear', e.target.value)} data-testid="input-leave-year" /></Field>
+            <label className="sm:col-span-4 flex items-start gap-2 rounded-md border px-3 py-2 text-xs">
+              <input type="checkbox" checked={f.mealEligible} onChange={(e) => set('mealEligible', e.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-meal-eligible" />
+              <span><b>Ostvaruje pravo na obrok</b><span className="mt-0.5 block text-muted-foreground">Ako je uključeno, obrok se obračunava po podešenoj ceni za svaki radni dan.</span></span>
+            </label>
             {money && <>
               <Field label="Način obračuna zarade"><Select value={f.payMode} onValueChange={(v) => setPayMode(v as PayMode)}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem></SelectContent></Select></Field>
               <Field label="Vrsta ugovora"><Select value={f.contractType} onValueChange={(v) => set('contractType', v as FormState['contractType'])}><SelectTrigger data-testid="select-employee-contract-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="indefinite">Na neodređeno</SelectItem><SelectItem value="fixed_term">Na određeno</SelectItem><SelectItem value="temporary">Privremeni i povremeni poslovi</SelectItem><SelectItem value="student">Studentska zadruga</SelectItem><SelectItem value="other">Drugo</SelectItem></SelectContent></Select></Field>

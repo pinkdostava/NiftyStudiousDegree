@@ -37,6 +37,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     contractType: z.enum(["indefinite", "fixed_term", "temporary", "student", "other"]).optional(),
     annualLeaveDays: z.coerce.number().min(0).max(366).nullable().default(null),
     leaveYear: z.coerce.number().int().min(2000).max(2200).default(new Date().getFullYear()),
+    mealEligible: z.boolean().default(true),
     note: z.string().max(20000).default(""),
   }).superRefine((employee, ctx) => {
     if (Boolean(employee.slavaName) !== Boolean(employee.slavaMonthDay)) {

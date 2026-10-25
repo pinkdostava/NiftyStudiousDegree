@@ -314,7 +314,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const sickPaidAmount = round(sickPaidDays * FIXED_MONTHLY_SICK_DAY_PAY);
     const transportAllowance = round(transportRate * transportEligibleDays);
     const mealRate = Math.max(0, Number(rules.mealRate ?? 0));
-    const mealDays = actualWorkDates.size;
+    const mealDays = e.mealEligible === false ? 0 : actualWorkDates.size;
     const mealAllowance = round(mealRate * mealDays);
     const monthlyFundHours = Number(e.monthlyHours) > 0
       ? Number(e.monthlyHours)

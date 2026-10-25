@@ -37,6 +37,8 @@ export interface Employee {
   /** @nullable */
   annualLeaveDays: number | null;
   leaveYear?: number;
+  /** Whether the employee receives the per-workday meal allowance */
+  mealEligible?: boolean;
   note?: string;
   demo: boolean;
   version: number;
