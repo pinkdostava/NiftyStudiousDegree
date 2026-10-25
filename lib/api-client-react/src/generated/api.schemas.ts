@@ -211,6 +211,26 @@ export interface Adjustment {
   version: number;
 }
 
+export type OffDayResolutionPolicy = typeof OffDayResolutionPolicy[keyof typeof OffDayResolutionPolicy];
+
+
+export const OffDayResolutionPolicy = {
+  pending: 'pending',
+  carry_unused: 'carry_unused',
+  pay_unused: 'pay_unused',
+  deduct_excess: 'deduct_excess',
+  reduce_next_month: 'reduce_next_month',
+} as const;
+
+export interface OffDayResolution {
+  id: string;
+  employeeId: string;
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string;
+  policy: OffDayResolutionPolicy;
+  version: number;
+}
+
 export interface PayrollPayment {
   id: string;
   employeeId: string;
@@ -538,6 +558,8 @@ export type HourRowPayBreakdown = {
   fine: number;
   shortage: number;
   executorDeduction?: number;
+  offDayPayout?: number;
+  offDayDeduction?: number;
   dailySectorWageTotal: number;
   dailySectorWages: HourRowPayBreakdownDailySectorWagesItem[];
   loanDeduction: number;
@@ -587,6 +609,7 @@ export interface HourRow {
   offDays: number;
   offDayExcess: number;
   offDayQuota: number;
+  offDayPaymentEligible?: boolean;
   vacationDays: number;
   vacationPaidHours?: number;
   sickDays: number;
@@ -627,6 +650,7 @@ export interface Workspace {
   adjustments: Adjustment[];
   payrollPayments: PayrollPayment[];
   employeeLoans: EmployeeLoan[];
+  offDayResolutions: OffDayResolution[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

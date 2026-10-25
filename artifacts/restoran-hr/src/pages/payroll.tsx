@@ -14,6 +14,8 @@ import { useAnalytics, useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
 
+type OffDayPolicy = 'pending' | 'carry_unused' | 'pay_unused' | 'deduct_excess' | 'reduce_next_month';
+
 function SalaryChangeDialog({ open, onOpenChange, change, month }: {
   open: boolean; onOpenChange: (open: boolean) => void; change: SalaryChange | null; month: string;
 }) {
@@ -238,6 +240,8 @@ export default function PayrollPage() {
   const totalCash = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.cashPayment ?? 0), 0) ?? 0;
   const totalTransport = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.transportAllowance ?? 0), 0) ?? 0;
   const totalLoanDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.loanDeduction ?? 0), 0) ?? 0;
+  const totalOffDayPayout = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayPayout ?? 0), 0) ?? 0;
+  const totalOffDayDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayDeduction ?? 0), 0) ?? 0;
   const totalNetPay = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.netPay ?? r.estimatedPay ?? 0), 0) ?? 0;
   const reconciledCashRows = an.data?.rows.filter(r => r.payBreakdown?.actualCashPaid != null) ?? [];
   const totalActualCash = reconciledCashRows.reduce((sum, r) => sum + Number(r.payBreakdown?.actualCashPaid ?? 0), 0);
@@ -268,6 +272,15 @@ export default function PayrollPage() {
       onError: e => toast({ title: errorMessage(e), variant: 'destructive' }),
     });
   };
+  const saveOffDayPolicy = (employeeId: string, policy: OffDayPolicy) => {
+    const existing = ws.offDayResolutions.find(r => r.employeeId === employeeId && r.month === month);
+    const data: Record<string, unknown> = { employeeId, month, policy };
+    if (existing) { data.id = existing.id; data.version = existing.version; }
+    saveRecord.mutate({ kind: 'offDayResolutions', data }, {
+      onSuccess: () => toast({ title: 'Odluka o slobodnim danima je sačuvana' }),
+      onError: e => toast({ title: errorMessage(e), variant: 'destructive' }),
+    });
+  };
   const openNewAdjustment = (employeeId = '') => {
     setEdit(null);
     setAdjustmentEmployeeId(employeeId);
@@ -292,12 +305,17 @@ export default function PayrollPage() {
             <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+       <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
+         Za svaki višak ili neiskorišćenu kvotu izaberite postupak po zaposlenom. Kod mesečne plate novčana vrednost dana je plata ÷ 26; kod satnice nema dodatne isplate ni odbitka, već se menja samo prenos kvote. Preneti dani ostaju u saldu dok se ne iskoriste.
+       </div>
+       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <Stat label="Stvarno dato na ruke" value={reconciledCashRows.length ? fmtMoney(totalActualCash, cur) : '—'}
               hint={`${reconciledCashRows.length} zaposlenih sa unetom isplatom`} />
             <Stat label="Prenos za sledeći mesec" value={reconciledCashRows.length ? fmtMoney(totalCarryOut, cur) : '—'}
               hint="Pozitivno: dug zaposlenom · negativno: preplata" />
             <Stat label="Rate pozajmica po planu" value={fmtMoney(totalLoanDeduction, cur)} />
+             <Stat label="Isplata neiskorišćenih slobodnih dana" value={fmtMoney(totalOffDayPayout, cur)} />
+             <Stat label="Odbitak za višak slobodnih dana" value={fmtMoney(totalOffDayDeduction, cur)} />
             <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa i prevoza" />
           </div>
           {ws.settings.extraOffDayPolicy === 'unpaid' && num(an.data?.totals.offDayExcess) > 0 && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
@@ -333,6 +351,33 @@ export default function PayrollPage() {
                         const carryOut = parsedCash === null || !Number.isFinite(parsedCash)
                           ? r.payBreakdown?.cashCarryOut ?? null
                           : Math.round((cashBeforeFloor - parsedCash + Number.EPSILON) * 100) / 100;
+                        const offDayDifference = r.offDayQuota - r.offDays;
+                        const offDayResolution = ws.offDayResolutions.find(item => item.employeeId === r.employeeId && item.month === month);
+                        const offDayOptions: { value: OffDayPolicy; label: string }[] = offDayDifference > 0
+                          ? [
+                              { value: 'carry_unused', label: 'Preneti u sledeći mesec' },
+                              ...(r.offDayPaymentEligible ? [{ value: 'pay_unused' as const, label: 'Isplatiti dan(e)' }] : []),
+                            ]
+                          : [
+                              ...(r.offDayPaymentEligible ? [{ value: 'deduct_excess' as const, label: 'Odbiti od plate' }] : []),
+                              { value: 'reduce_next_month', label: 'Smanjiti kvotu sledećeg meseca' },
+                            ];
+                        const globalDefault: OffDayPolicy | undefined = offDayDifference < 0 && ws.settings.extraOffDayPolicy === 'reduce_next_month'
+                          ? 'reduce_next_month' : undefined;
+                        const selectedOffDayPolicy = (offDayResolution?.policy as OffDayPolicy | undefined) ?? globalDefault;
+                        const policyIsValid = selectedOffDayPolicy === 'pending' || offDayOptions.some(option => option.value === selectedOffDayPolicy);
+                        const shownOffDayPolicy = policyIsValid ? selectedOffDayPolicy : undefined;
+                        const offDayResolutionText = shownOffDayPolicy === 'carry_unused'
+                          ? `${offDayDifference} dan(a) se prenosi u sledeći mesec.`
+                          : shownOffDayPolicy === 'pay_unused'
+                            ? `Isplata: ${fmtMoney(r.payBreakdown?.offDayPayout ?? 0, cur)}`
+                            : shownOffDayPolicy === 'deduct_excess'
+                              ? `Odbitak: ${fmtMoney(r.payBreakdown?.offDayDeduction ?? 0, cur)}`
+                              : shownOffDayPolicy === 'reduce_next_month'
+                                ? `Kvota sledećeg meseca se smanjuje za ${Math.abs(offDayDifference)} dan(a).`
+                                : shownOffDayPolicy === 'pending'
+                                  ? 'Bez prenosa i novčane korekcije.'
+                                  : 'Izaberite postupak.';
                         return <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-pay-${r.employeeId}`}>
                             <td className="px-4 py-2 font-medium">{r.name}
                               <div><Button size="sm" variant="ghost" className="mt-1 h-6 px-1.5 text-[10px] text-primary" onClick={() => openNewAdjustment(r.employeeId)}
@@ -344,7 +389,19 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.actualHours)}</td>
                           <td className="px-2 py-2 text-right tnum" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtNum(r.nightHours)} / {fmtNum(r.legalNightHours)}</td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
-                          <td className="px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
+                           <td className="min-w-48 px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>
+                             {fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}
+                             {offDayDifference !== 0 && <div className="mt-1 space-y-1 text-left">
+                               <Select value={shownOffDayPolicy ?? ''} onValueChange={value => saveOffDayPolicy(r.employeeId, value as OffDayPolicy)} disabled={saveRecord.isPending}>
+                                 <SelectTrigger className="h-8 text-[11px]" aria-label={`Postupak za slobodne dane: ${r.name}`} data-testid={`select-offday-policy-${r.employeeId}`}><SelectValue placeholder="Izaberite postupak" /></SelectTrigger>
+                                 <SelectContent>
+                                   <SelectItem value="pending">Bez odluke / bez korekcije</SelectItem>
+                                   {offDayOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                                 </SelectContent>
+                               </Select>
+                               <div className="text-[10px] font-normal leading-tight text-muted-foreground">{offDayResolutionText}</div>
+                             </div>}
+                           </td>
                           <td className="px-2 py-2 text-right tnum font-semibold">
                             {fmtMoney(r.estimatedPay, cur)}
                             <div className={`text-[10px] font-normal ${Number(r.payBreakdown?.loanDeduction ?? 0) > Number(r.estimatedPay ?? 0) ? 'text-amber-700' : 'text-muted-foreground'}`}>

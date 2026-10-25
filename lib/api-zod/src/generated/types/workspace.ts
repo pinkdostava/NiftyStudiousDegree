@@ -14,6 +14,7 @@ import type { EmployeeDocument } from './employeeDocument';
 import type { EmployeeLoan } from './employeeLoan';
 import type { Leave } from './leave';
 import type { Member } from './member';
+import type { OffDayResolution } from './offDayResolution';
 import type { PayrollPayment } from './payrollPayment';
 import type { PayrollRun } from './payrollRun';
 import type { Position } from './position';
@@ -35,6 +36,7 @@ export interface Workspace {
   adjustments: Adjustment[];
   payrollPayments: PayrollPayment[];
   employeeLoans: EmployeeLoan[];
+  offDayResolutions: OffDayResolution[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

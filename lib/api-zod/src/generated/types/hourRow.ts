@@ -22,6 +22,7 @@ export interface HourRow {
   offDays: number;
   offDayExcess: number;
   offDayQuota: number;
+  offDayPaymentEligible?: boolean;
   vacationDays: number;
   vacationPaidHours?: number;
   sickDays: number;

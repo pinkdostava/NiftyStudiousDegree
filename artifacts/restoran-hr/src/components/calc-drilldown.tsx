@@ -115,6 +115,8 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
             <tr><td>Odbitak izvršitelja</td><td>{fmtMoney(row.payBreakdown.executorDeduction ?? 0, currency)}</td></tr>
             <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
+            <tr><td>Isplata neiskorišćenih slobodnih dana</td><td>{fmtMoney(row.payBreakdown.offDayPayout ?? 0, currency)}</td></tr>
+            <tr><td>Odbitak za dane preko kvote</td><td>{fmtMoney(row.payBreakdown.offDayDeduction ?? 0, currency)}</td></tr>
             <tr><td>Dnevnice po sektorima · ukupno</td><td>{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</td></tr>
             {(row.payBreakdown.dailySectorWages ?? []).map(item => <tr key={item.departmentId}>
               <td>Dnevnica · {item.departmentName}</td>
@@ -174,6 +176,8 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
                   <div>Odbitak izvršitelja <b className="block tnum">{fmtMoney(row.payBreakdown.executorDeduction ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
+                  <div>Isplata neiskorišćenih slobodnih dana <b className="block tnum">{fmtMoney(row.payBreakdown.offDayPayout ?? 0, currency)}</b></div>
+                  <div>Odbitak za dane preko kvote <b className="block tnum">{fmtMoney(row.payBreakdown.offDayDeduction ?? 0, currency)}</b></div>
                    <div>Dnevnice po sektorima · ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</b></div>
                    {(row.payBreakdown.dailySectorWages ?? []).map(item => <div key={item.departmentId}>
                      Dnevnica · {item.departmentName}

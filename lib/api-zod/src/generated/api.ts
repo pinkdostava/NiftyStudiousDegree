@@ -41,6 +41,7 @@ export const getWorkspaceResponseEmployeeLoansItemPrincipalMin = 0.01;
 export const getWorkspaceResponseEmployeeLoansItemStartMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponseEmployeeLoansItemMonthsMax = 120;
 
+export const getWorkspaceResponseOffDayResolutionsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
 export const getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -165,6 +166,13 @@ export const GetWorkspaceResponse = zod.object({
   "note": zod.string(),
   "version": zod.number().int()
 })),
+  "offDayResolutions": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "month": zod.string().regex(getWorkspaceResponseOffDayResolutionsItemMonthRegExp),
+  "policy": zod.enum(['pending', 'carry_unused', 'pay_unused', 'deduct_excess', 'reduce_next_month']),
+  "version": zod.number().int()
+})),
   "members": zod.array(zod.object({
   "id": zod.string(),
   "email": zod.string(),
@@ -264,6 +272,7 @@ export const GetWorkspaceResponse = zod.object({
   "offDays": zod.number().int(),
   "offDayExcess": zod.number().int(),
   "offDayQuota": zod.number().int(),
+  "offDayPaymentEligible": zod.boolean().optional(),
   "vacationDays": zod.number().int(),
   "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
@@ -285,6 +294,8 @@ export const GetWorkspaceResponse = zod.object({
   "fine": zod.number(),
   "shortage": zod.number(),
   "executorDeduction": zod.number().optional(),
+  "offDayPayout": zod.number().optional(),
+  "offDayDeduction": zod.number().optional(),
   "dailySectorWageTotal": zod.number(),
   "dailySectorWages": zod.array(zod.object({
   "departmentId": zod.string(),
@@ -346,7 +357,7 @@ export const GetWorkspaceResponse = zod.object({
 
 
 export const SaveRecordParams = zod.object({
-  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'transportChanges', 'payrollPayments', 'employeeLoans'])
+  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'transportChanges', 'payrollPayments', 'employeeLoans', 'offDayResolutions'])
 })
 
 export const saveRecordBodySalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -706,6 +717,7 @@ export const GetAnalyticsResponse = zod.object({
   "offDays": zod.number().int(),
   "offDayExcess": zod.number().int(),
   "offDayQuota": zod.number().int(),
+  "offDayPaymentEligible": zod.boolean().optional(),
   "vacationDays": zod.number().int(),
   "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
@@ -727,6 +739,8 @@ export const GetAnalyticsResponse = zod.object({
   "fine": zod.number(),
   "shortage": zod.number(),
   "executorDeduction": zod.number().optional(),
+  "offDayPayout": zod.number().optional(),
+  "offDayDeduction": zod.number().optional(),
   "dailySectorWageTotal": zod.number(),
   "dailySectorWages": zod.array(zod.object({
   "departmentId": zod.string(),
@@ -809,6 +823,7 @@ export const SavePayrollRunResponse = zod.object({
   "offDays": zod.number().int(),
   "offDayExcess": zod.number().int(),
   "offDayQuota": zod.number().int(),
+  "offDayPaymentEligible": zod.boolean().optional(),
   "vacationDays": zod.number().int(),
   "vacationPaidHours": zod.number().optional(),
   "sickDays": zod.number().int(),
@@ -830,6 +845,8 @@ export const SavePayrollRunResponse = zod.object({
   "fine": zod.number(),
   "shortage": zod.number(),
   "executorDeduction": zod.number().optional(),
+  "offDayPayout": zod.number().optional(),
+  "offDayDeduction": zod.number().optional(),
   "dailySectorWageTotal": zod.number(),
   "dailySectorWages": zod.array(zod.object({
   "departmentId": zod.string(),

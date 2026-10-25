@@ -1,6 +1,7 @@
 - [HR privacy boundary](hr-privacy-boundary.md) — employee, contract, salary, bank-account and document data must remain private and role-restricted.
 - [Schedule hours rule](schedule-hours-rule.md) — every saved work shift counts in calculations; use actual times when entered, otherwise the planned shift.
 - [Salary split and adjustments](salary-split-and-adjustments.md) — baseline pay is 65,000 RSD; bank payment is entered, cash is the remainder, and bonuses/fines/shortages stay distinct.
+- [Free-day quota choices](off-day-quota-policy.md) — owners choose per employee/month; fixed pay uses salary ÷ 26, while hourly pay has no cash adjustment.
 - [Taxi route inputs](taxi-routing-inputs.md) — restaurant location is Luja Pastera br. 2; employees are in Kragujevac.
 - [Employee start dates](employee-start-dates.md) — all currently existing employee profiles use 2026-01-01 as the hire date.
 - [Schedule import safety](schedule-import-safety.md) — skip ambiguous imports; owners may add past shifts before hire date without changing profiles.

@@ -22,6 +22,8 @@ export type HourRowPayBreakdown = {
   fine: number;
   shortage: number;
   executorDeduction?: number;
+  offDayPayout?: number;
+  offDayDeduction?: number;
   dailySectorWageTotal: number;
   dailySectorWages: HourRowPayBreakdownDailySectorWagesItem[];
   loanDeduction: number;

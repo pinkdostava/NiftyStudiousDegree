@@ -49,6 +49,8 @@ export * from './leaveStatus';
 export * from './leaveType';
 export * from './member';
 export * from './memberRole';
+export * from './offDayResolution';
+export * from './offDayResolutionPolicy';
 export * from './payrollPayment';
 export * from './payrollRun';
 export * from './payrollRunInput';

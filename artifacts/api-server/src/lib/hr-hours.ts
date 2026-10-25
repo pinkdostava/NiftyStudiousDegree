@@ -123,6 +123,51 @@ function loanScheduleForMonth(all: Data[], employeeId: string, month: string) {
       };
     });
 }
+function nextMonth(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 7);
+}
+function offDaysForMonth(schedule: Data[], shifts: Map<string, Data>, month: string) {
+  return new Set(schedule
+    .filter(s => s.date.startsWith(month) && shifts.get(s.shiftTypeId)?.category === "off")
+    .map(s => s.date)).size;
+}
+function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], employeeSchedule: Data[], shifts: Map<string, Data>, rules: Data) {
+  const baseQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
+  const decisionByMonth = new Map(all
+    .filter(r => r.kind === "offDayResolutions" && r.employeeId === employee.id)
+    .map(r => [String(r.month), r]));
+  const candidateMonths = [
+    String(employee.hiredAt ?? "").slice(0, 7),
+    ...employeeSchedule.map(s => String(s.date ?? "").slice(0, 7)),
+    ...[...decisionByMonth.keys()],
+  ].filter(value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value < targetMonth);
+  let month = candidateMonths.length ? candidateMonths.sort()[0] : targetMonth;
+  let carry = 0;
+  while (month < targetMonth) {
+    const carryIn = carry;
+    const monthlyQuota = Math.max(0, baseQuota + carryIn);
+    const offDays = offDaysForMonth(employeeSchedule, shifts, month);
+    const difference = monthlyQuota - offDays;
+    const decision = decisionByMonth.get(month);
+    if (decision) {
+      if (difference > 0 && decision.policy === "carry_unused") carry = difference;
+      else if (difference < 0 && decision.policy === "reduce_next_month") carry = difference;
+      else if (decision.policy === "pending" && carryIn > 0) {
+        carry = Math.max(0, carryIn - Math.max(0, offDays - baseQuota));
+      } else carry = 0;
+    } else if (rules.extraOffDayPolicy === "reduce_next_month" && difference < 0) {
+      carry = difference;
+    } else if (carryIn > 0) {
+      // Previously carried days remain available until used; baseline unused days expire unless carried explicitly.
+      carry = Math.max(0, carryIn - Math.max(0, offDays - baseQuota));
+    } else {
+      carry = 0;
+    }
+    month = nextMonth(month);
+  }
+  return Math.max(0, baseQuota + carry);
+}
 function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, role: string, departmentId?: string, employeeId?: string) {
   const employees = all.filter(r => r.kind === "employees" &&
     (!departmentId || r.departmentId === departmentId || schedule.some(s => s.employeeId === r.id && s.date.startsWith(month) && (s.departmentId ?? r.departmentId) === departmentId)) &&
@@ -172,17 +217,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
     const payMode = salaryChange?.payMode ?? contract?.payMode ?? e.payMode ?? (e.salary > 0 ? "fixed_monthly" : "hourly");
     const fixedMonthly = payMode === "fixed_monthly";
-    const dayCount = (period: string) => allEmployeeSchedule.filter(s => s.date.startsWith(period) && shifts.get(s.shiftTypeId)?.category === "off").length;
-    const quota = Number(rules.monthlyOffDayQuota ?? 4);
-    let effectiveQuota = quota;
-    if (rules.extraOffDayPolicy === "reduce_next_month") {
-      const [year, monthNumber] = month.split("-").map(Number);
-      const previousMonth = new Date(Date.UTC(year, monthNumber - 2, 1)).toISOString().slice(0, 7);
-      const twoMonthsAgo = new Date(Date.UTC(year, monthNumber - 3, 1)).toISOString().slice(0, 7);
-      const previousQuota = Math.max(0, quota - Math.max(0, dayCount(twoMonthsAgo) - quota));
-      const previousExcess = Math.max(0, dayCount(previousMonth) - previousQuota);
-      effectiveQuota = Math.max(0, quota - previousExcess);
-    }
+    const dayCount = (period: string) => offDaysForMonth(allEmployeeSchedule, shifts, period);
+    const baseOffDayQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
+    const effectiveQuota = effectiveOffDayQuota(e, month, all, allEmployeeSchedule, shifts, rules);
     const days: Data[] = [];
     let internalLegalOverlapHours = 0;
     let payActualHours = 0;
@@ -201,7 +238,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     }
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: departmentId ?? e.departmentId,
       plannedHours: 0, plannedExtraHours: 0, reducedWorkHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
-      dailySectorWageTotal,
+      dailySectorWageTotal, offDayPaymentEligible: false,
       offDayQuota: effectiveQuota, vacationDays: 0, vacationPaidHours: 0, sickDays: 0, otherDays: 0, slavaDays: 0, slavaPaidHours: 0 };
     const transportChange = all.filter(r => r.kind === "transportChanges" && r.employeeId === e.id && r.effectiveMonth <= month)
       .sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth))[0];
@@ -309,6 +346,18 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       : contract ? (contract.payMode === "hourly" ? contract.agreedAmount : 0) : e.hourlyRate;
     const rate = hourlyAmount > 0 ? hourlyAmount :
       fixedMonthly && salaryAmount > 0 ? salaryAmount / FIXED_SALARY_HOUR_BASIS : pos?.hourlyRate || 0;
+    const offDayDifference = effectiveQuota - dayCount(month);
+    const offDayResolution = all.find(r => r.kind === "offDayResolutions" && r.employeeId === e.id && r.month === month);
+    const offDayPaymentEligible = role === "owner" && fixedMonthly && salaryAmount > 0 &&
+      (!departmentId || departmentId === e.departmentId);
+    const offDayDailyValue = offDayPaymentEligible ? salaryAmount / FIXED_SALARY_WORK_DAYS : 0;
+    const offDayPayoutDays = offDayPaymentEligible && offDayDifference > 0 && offDayResolution?.policy === "pay_unused"
+      ? offDayDifference : 0;
+    const offDayDeductionDays = offDayPaymentEligible && offDayDifference < 0 && offDayResolution?.policy === "deduct_excess"
+      ? Math.abs(offDayDifference) : 0;
+    const offDayPayout = round(offDayPayoutDays * offDayDailyValue);
+    const offDayDeduction = round(offDayDeductionDays * offDayDailyValue);
+    row.offDayPaymentEligible = offDayPaymentEligible;
     const payrollHours = payActualHours + employeeSlavaPaidHours + employeeVacationPaidHours;
     const base = fixedMonthly ? salaryAmount : payrollHours * rate;
     const rawHoursAdjustment = fixedMonthly ? round((payrollHours - monthlyFundHours) * rate) : 0;
@@ -338,7 +387,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const loanDeduction = round(loanDetails.reduce((total, loan) => total + loan.scheduledInstallment, 0));
     const payment = all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month);
     const bankPayment = Number(payment?.accountAmount ?? 0);
-    const salaryTotal = round(base + hoursAdjustment + sickPaidAmount + nightExtra + overtimeExtra + adjustments + dailySectorWageTotal);
+    const salaryTotal = round(base + hoursAdjustment + sickPaidAmount + nightExtra + overtimeExtra + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction);
     const netPay = round(Math.max(0, salaryTotal - loanDeduction));
     const currentCashBaseDue = round(netPay - bankPayment + transportAllowance);
     const cashCarryIn = cashCarryForMonth(all, e.id, month);
@@ -356,6 +405,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       basePay: round(base), hoursAdjustment: round(hoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
       sickPaidDays, sickDailyRate: FIXED_MONTHLY_SICK_DAY_PAY, sickPaidAmount,
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
+       offDayPayout, offDayDeduction,
       bonus: round(bonus), fine: round(fine), shortage: round(shortage), executorDeduction: round(executorDeduction),
       dailySectorWageTotal, dailySectorWages,
       loanDeduction, loanDetails, netPay,
@@ -389,16 +439,27 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
           : `Satni obračun: (${round(payActualHours)} odrađeno + ${round(employeeVacationPaidHours)} plaćeni godišnji + ${round(employeeSlavaPaidHours)} plaćena slava) h × ${round(rate)} ${rules.currency}/h = ${round(base)} ${rules.currency}; bolovanje i druga odsustva se ne plaćaju.`,
        role === "owner" && fixedMonthly ? `Naknada za bolovanje se obračunava odvojeno od korekcije sati: ${sickPaidDays} dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} = ${sickPaidAmount} ${rules.currency}.` : "",
       `Prekovremeni dodatak: ${round(payOvertimeHours)} h × ${round(rate)} ${rules.currency}/h × ${rules.overtimePremiumPercent}% = ${round(overtimeExtra)} ${rules.currency}; osnovna vrednost tih sati obračunata je kroz satnu korekciju ili satni model.`,
-      `Slobodni dani: ${row.offDays} evidentirano; kvota za ${month} je ${effectiveQuota}${rules.extraOffDayPolicy === "reduce_next_month" && effectiveQuota !== quota ? ` (osnovna kvota ${quota}, umanjena zbog prethodnog meseca)` : ""}; preko kvote ${row.offDayExcess}.`,
-      row.offDayExcess && rules.extraOffDayPolicy === "unpaid" ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Unesite provereni iznos kao korekciju zarade.` : "",
-      row.offDayExcess && rules.extraOffDayPolicy === "review" ? `Prekoračenje slobodnih dana čeka ručnu odluku vlasnika; plata nije automatski menjana.` : "",
+       `Slobodni dani: ${row.offDays} evidentirano; osnovna kvota ${baseOffDayQuota}, primenjena kvota za ${month} ${effectiveQuota}; preko kvote ${row.offDayExcess}.`,
+       role === "owner" && offDayPayoutDays > 0
+         ? `Isplata za ${offDayPayoutDays} neiskorišćenih slobodnih dana: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayPayoutDays} = ${offDayPayout} ${rules.currency}.`
+         : role === "owner" && offDayDeductionDays > 0
+           ? `Odbitak za ${offDayDeductionDays} dana preko kvote: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayDeductionDays} = ${offDayDeduction} ${rules.currency}.`
+           : role === "owner" && !fixedMonthly && offDayResolution?.policy !== "pending" && (offDayResolution?.policy === "pay_unused" || offDayResolution?.policy === "deduct_excess")
+             ? "Novčana korekcija slobodnih dana se ne primenjuje na satničare."
+             : "",
+       row.offDayExcess && (!offDayResolution || offDayResolution.policy === "pending") && rules.extraOffDayPolicy === "unpaid"
+         ? `Višak je označen kao neplaćen, ali nije automatski pretvoren u novčani odbitak. Izaberite postupak za ovaj mesec ili unesite provereni iznos kao korekciju zarade.`
+         : "",
+       row.offDayExcess && (!offDayResolution || offDayResolution.policy === "pending") && rules.extraOffDayPolicy === "review"
+         ? `Prekoračenje slobodnih dana čeka odluku vlasnika; plata nije automatski menjana.`
+         : "",
       role === "owner" ? `Broj taksi vožnji: jedna po zaposlenom i danu kada se smena završava posle 22:00 ili do 06:00 narednog dana, uključujući smenu 22:00–06:00. U obračunskom listu su označeni dani koji ispunjavaju pravilo.` : "",
       role === "owner" && dailySectorWages.length
         ? `Dnevnice sektora: ${dailySectorWages.map(item => `${item.departmentName}: ${item.days} dana × ${item.dailyRate} ${rules.currency} = ${item.amount} ${rules.currency} (${item.dates.join(", ")})`).join("; ")}. Dodato uz redovnu zaradu: ${dailySectorWageTotal} ${rules.currency}.`
         : "",
       role === "owner" ? `Pozajmice: planirani odbitak za ${month} je ${loanDeduction} ${rules.currency}; neto zarada nakon rata je ${netPay} ${rules.currency}. Preostali dug prikazan je po ugovorenom planu otplate.` : "",
       role === "owner" ? `Gotovina: osnovni iznos ${cashBaseDue} ${rules.currency} (neto posle rate − uplata preko računa + prevoz) + prenos iz prethodnog meseca ${cashCarryIn} ${rules.currency} = za isplatu ${cashPayment} ${rules.currency}. Stvarno dato na ruke: ${actualCashPaid == null ? "nije uneto" : `${actualCashPaid} ${rules.currency}`}; prenos za sledeći mesec: ${cashCarryOut == null ? "čeka unos stvarne gotovine" : `${cashCarryOut} ${rules.currency}`} (pozitivno = dug zaposlenom, negativno = preplata).` : "",
-      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + naknada bolovanja ${sickPaidAmount} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}; dodat je uz gotovinu, odvojeno od zarade. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + naknada bolovanja ${sickPaidAmount} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}; dodat je uz gotovinu, odvojeno od zarade. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
@@ -423,5 +484,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-      rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; prekoračenja kvote se prikazuju odvojeno. Kod mesečne plate, godišnji i slava se plaćaju kao ${FIXED_SALARY_HOURS_PER_DAY} sati po danu, a bolovanje kao ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} po danu. Kod satnice se ne plaćaju bolovanje, slava, godišnji ni druga odsustva. Plaćena odsustva ne ulaze u odrađene, noćne, prekovremene ili taksi sate. Neplaćeni dani sami ne menjaju platu; vlasnik unosi potvrđeni odbitak kao korekciju. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
+      rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; vlasnik bira postupak po zaposlenom i mesecu. Kod mesečne plate vrednost dana je plata ÷ 26; kod satnice nema dodatne novčane korekcije, već se primenjuje samo prenos kvote. Kod mesečne plate, godišnji i slava se plaćaju kao ${FIXED_SALARY_HOURS_PER_DAY} sati po danu, a bolovanje kao ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} po danu. Kod satnice se ne plaćaju bolovanje, slava, godišnji ni druga odsustva. Plaćena odsustva ne ulaze u odrađene, noćne, prekovremene ili taksi sate. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
 }
