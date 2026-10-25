@@ -423,6 +423,11 @@ export interface Settings {
      */
   monthlyOffDayQuota: number;
   extraOffDayPolicy: SettingsExtraOffDayPolicy;
+  /**
+     * Cena obroka po radnom danu
+     * @minimum 0
+     */
+  mealRate: number;
 }
 
 export interface AuditEntry {
@@ -574,6 +579,9 @@ export type HourRowPayBreakdown = {
   transportAllowance?: number;
   /** @nullable */
   transportEffectiveMonth?: string | null;
+  mealRate?: number;
+  mealDays?: number;
+  mealAllowance?: number;
   cashBaseDue: number;
   cashCarryIn: number;
   /** @nullable */

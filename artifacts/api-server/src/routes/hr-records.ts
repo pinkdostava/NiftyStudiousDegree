@@ -278,7 +278,10 @@ router.post("/records/:kind", async (req, res) => {
       if (input.accountAmount > netPay) throw new HrError(400, "Iznos isplaćen preko računa ne može biti veći od procene nakon odbitka rate pozajmice.");
       input.cashBaseDue = input.actualCashPaid == null
         ? null
-        : Math.round((netPay - input.accountAmount + Number(payRow?.payBreakdown?.transportAllowance ?? 0) + Number.EPSILON) * 100) / 100;
+        : Math.round((netPay - input.accountAmount +
+          Number(payRow?.payBreakdown?.transportAllowance ?? 0) +
+          Number(payRow?.payBreakdown?.mealAllowance ?? 0) +
+          Number.EPSILON) * 100) / 100;
     }
     if (kind === "documents" && old) input.objectPath = old.objectPath;
     if (kind === "alertAcknowledgements") {

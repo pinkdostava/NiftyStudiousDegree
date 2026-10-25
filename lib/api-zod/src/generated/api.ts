@@ -22,6 +22,8 @@ export const getWorkspaceResponseSettingsOvertimePremiumPercentMin = 0;
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMin = 0;
 export const getWorkspaceResponseSettingsMonthlyOffDayQuotaMax = 31;
 
+export const getWorkspaceResponseSettingsMealRateMin = 0;
+
 export const getWorkspaceResponseEmployeesItemAddressMax = 500;
 
 export const getWorkspaceResponseEmployeesItemSlavaNameMax = 160;
@@ -72,7 +74,8 @@ export const GetWorkspaceResponse = zod.object({
   "workDays": zod.array(zod.number().int()),
   "currency": zod.string(),
   "monthlyOffDayQuota": zod.number().int().min(getWorkspaceResponseSettingsMonthlyOffDayQuotaMin).max(getWorkspaceResponseSettingsMonthlyOffDayQuotaMax),
-  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
+  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month']),
+  "mealRate": zod.number().min(getWorkspaceResponseSettingsMealRateMin).describe('Cena obroka po radnom danu')
 }),
   "employees": zod.array(zod.object({
   "id": zod.string(),
@@ -325,6 +328,9 @@ export const GetWorkspaceResponse = zod.object({
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
+  "mealRate": zod.number().optional(),
+  "mealDays": zod.number().int().optional(),
+  "mealAllowance": zod.number().optional(),
   "cashBaseDue": zod.number(),
   "cashCarryIn": zod.number(),
   "actualCashPaid": zod.number().nullable(),
@@ -439,6 +445,8 @@ export const saveSettingsBodyOvertimePremiumPercentMin = 0;
 export const saveSettingsBodyMonthlyOffDayQuotaMin = 0;
 export const saveSettingsBodyMonthlyOffDayQuotaMax = 31;
 
+export const saveSettingsBodyMealRateMin = 0;
+
 
 
 export const SaveSettingsBody = zod.object({
@@ -459,7 +467,8 @@ export const SaveSettingsBody = zod.object({
   "workDays": zod.array(zod.number().int()),
   "currency": zod.string(),
   "monthlyOffDayQuota": zod.number().int().min(saveSettingsBodyMonthlyOffDayQuotaMin).max(saveSettingsBodyMonthlyOffDayQuotaMax),
-  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
+  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month']),
+  "mealRate": zod.number().min(saveSettingsBodyMealRateMin).describe('Cena obroka po radnom danu')
 })
 
 export const saveSettingsResponseLegalNightPremiumFloorPercentMin = 0;
@@ -471,6 +480,8 @@ export const saveSettingsResponseOvertimePremiumPercentMin = 0;
 
 export const saveSettingsResponseMonthlyOffDayQuotaMin = 0;
 export const saveSettingsResponseMonthlyOffDayQuotaMax = 31;
+
+export const saveSettingsResponseMealRateMin = 0;
 
 
 
@@ -492,7 +503,8 @@ export const SaveSettingsResponse = zod.object({
   "workDays": zod.array(zod.number().int()),
   "currency": zod.string(),
   "monthlyOffDayQuota": zod.number().int().min(saveSettingsResponseMonthlyOffDayQuotaMin).max(saveSettingsResponseMonthlyOffDayQuotaMax),
-  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month'])
+  "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month']),
+  "mealRate": zod.number().min(saveSettingsResponseMealRateMin).describe('Cena obroka po radnom danu')
 })
 
 
@@ -770,6 +782,9 @@ export const GetAnalyticsResponse = zod.object({
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
+  "mealRate": zod.number().optional(),
+  "mealDays": zod.number().int().optional(),
+  "mealAllowance": zod.number().optional(),
   "cashBaseDue": zod.number(),
   "cashCarryIn": zod.number(),
   "actualCashPaid": zod.number().nullable(),
@@ -876,6 +891,9 @@ export const SavePayrollRunResponse = zod.object({
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
   "transportEffectiveMonth": zod.string().nullish(),
+  "mealRate": zod.number().optional(),
+  "mealDays": zod.number().int().optional(),
+  "mealAllowance": zod.number().optional(),
   "cashBaseDue": zod.number(),
   "cashCarryIn": zod.number(),
   "actualCashPaid": zod.number().nullable(),

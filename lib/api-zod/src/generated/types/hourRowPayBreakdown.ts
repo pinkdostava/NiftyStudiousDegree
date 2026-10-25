@@ -38,6 +38,9 @@ export type HourRowPayBreakdown = {
   transportAllowance?: number;
   /** @nullable */
   transportEffectiveMonth?: string | null;
+  mealRate?: number;
+  mealDays?: number;
+  mealAllowance?: number;
   cashBaseDue: number;
   cashCarryIn: number;
   /** @nullable */

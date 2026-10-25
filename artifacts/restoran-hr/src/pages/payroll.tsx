@@ -101,7 +101,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
@@ -116,6 +116,12 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
               {row.payBreakdown?.transportRate != null && <div className="text-[10px] font-normal text-muted-foreground">
                 {fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} × {fmtMoney(row.payBreakdown.transportRate, run.currency)}/vožnja
               </div>}
+            </td>
+            <td className="px-2 py-2 text-right tnum">
+              {fmtMoney(row.payBreakdown?.mealAllowance ?? 0, run.currency)}
+              <div className="text-[10px] font-normal text-muted-foreground">
+                {fmtNum(row.payBreakdown?.mealDays ?? row.workDays, 0)} × {fmtMoney(row.payBreakdown?.mealRate ?? 0, run.currency)}
+              </div>
             </td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bankPayment ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.cashPayment ?? row.estimatedPay, run.currency)}
@@ -239,6 +245,7 @@ export default function PayrollPage() {
   const totalBank = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.bankPayment ?? 0), 0) ?? 0;
   const totalCash = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.cashPayment ?? 0), 0) ?? 0;
   const totalTransport = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.transportAllowance ?? 0), 0) ?? 0;
+  const totalMeal = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.mealAllowance ?? 0), 0) ?? 0;
   const totalLoanDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.loanDeduction ?? 0), 0) ?? 0;
   const totalOffDayPayout = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayPayout ?? 0), 0) ?? 0;
   const totalOffDayDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayDeduction ?? 0), 0) ?? 0;
@@ -295,12 +302,13 @@ export default function PayrollPage() {
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-3 mb-4">
             <Stat label="Procena ukupno" value={fmtMoney(totalPay, cur)} testId="stat-total-pay" />
             <Stat label="Korekcije neto" value={fmtMoney(totalAdj, cur)} hint={`${adjs.length} stavki`} />
             <Stat label="Preko računa" value={fmtMoney(totalBank, cur)} />
             <Stat label="Prevoz (odvojeno)" value={fmtMoney(totalTransport, cur)} hint="Podešava se u profilu zaposlenog." />
-            <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa + prevoz + prethodni prenos" />
+            <Stat label="Obrok (odvojeno)" value={fmtMoney(totalMeal, cur)} hint={`Cena po danu: ${fmtMoney(ws.settings.mealRate, cur)}`} />
+            <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa + prevoz + obrok + prethodni prenos" />
             <Stat label="Obračunato sati" value={fmtNum(num(an.data?.totals.actualHours))} />
             <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
@@ -330,7 +338,7 @@ export default function PayrollPage() {
                   {payrollRows.length === 0 ? <p className="p-4 text-center text-xs text-muted-foreground">Nema zaposlenih koji odgovaraju pretrazi.</p> : <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
+                      <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {payrollRows.map((r) => {
@@ -341,8 +349,9 @@ export default function PayrollPage() {
                         const cashValue = cashAmounts[cashKey] ?? (savedPayment?.actualCashPaid == null ? '' : String(savedPayment.actualCashPaid));
                         const bank = Number(value);
                         const transport = Number(r.payBreakdown?.transportAllowance ?? 0);
+                        const meal = Number(r.payBreakdown?.mealAllowance ?? 0);
                         const carryIn = Number(r.payBreakdown?.cashCarryIn ?? 0);
-                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) + transport;
+                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) + transport + meal;
                         const cashBeforeFloor = bankAmounts[fieldKey] === undefined
                           ? Number(r.payBreakdown?.cashBaseDue ?? currentBaseCash) + carryIn
                           : currentBaseCash + carryIn;
@@ -415,6 +424,12 @@ export default function PayrollPage() {
                             {fmtMoney(transport, cur)}
                             {r.payBreakdown && <div className="text-[10px] text-muted-foreground">
                               {fmtNum(r.payBreakdown.transportEligibleDays ?? 0, 0)} × {fmtMoney(r.payBreakdown.transportRate ?? 0, cur)}/vožnja
+                            </div>}
+                          </td>
+                          <td className="px-2 py-2 text-right tnum">
+                            {fmtMoney(r.payBreakdown?.mealAllowance ?? 0, cur)}
+                            {r.payBreakdown && <div className="text-[10px] text-muted-foreground">
+                              {fmtNum(r.payBreakdown.mealDays ?? r.workDays, 0)} × {fmtMoney(r.payBreakdown.mealRate ?? 0, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right">

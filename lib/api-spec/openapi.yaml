@@ -444,7 +444,7 @@ components:
         objectPath: {type: string}
     Settings:
       type: object
-      required: [restaurantName, setupComplete, nightStart, nightEnd, legalNightStart, legalNightEnd, legalNightPremiumFloorPercent, applyLegalPremiumFloor, overtimeApprovalRequired, contractAlertDays, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency, monthlyOffDayQuota, extraOffDayPolicy]
+      required: [restaurantName, setupComplete, nightStart, nightEnd, legalNightStart, legalNightEnd, legalNightPremiumFloorPercent, applyLegalPremiumFloor, overtimeApprovalRequired, contractAlertDays, overtimeMode, dailyOvertimeHours, nightPremiumPercent, overtimePremiumPercent, workDays, currency, monthlyOffDayQuota, extraOffDayPolicy, mealRate]
       properties:
         restaurantName: {type: string}
         setupComplete: {type: boolean}
@@ -464,6 +464,7 @@ components:
         currency: {type: string}
         monthlyOffDayQuota: {type: integer, minimum: 0, maximum: 31}
         extraOffDayPolicy: {type: string, enum: [review, unpaid, reduce_next_month]}
+        mealRate: {type: number, minimum: 0, description: Cena obroka po radnom danu}
     AuditEntry:
       type: object
       required: [id, action, entity, entityId, actor, createdAt, detail]
@@ -684,6 +685,9 @@ components:
             transportEligibleDays: {type: integer}
             transportAllowance: {type: number}
             transportEffectiveMonth: {type: ["string", "null"]}
+            mealRate: {type: number}
+            mealDays: {type: integer}
+            mealAllowance: {type: number}
             cashBaseDue: {type: number}
             cashCarryIn: {type: number}
             actualCashPaid: {type: ["number", "null"]}

@@ -92,6 +92,7 @@ router.get("/export", async (req, res) => {
     "Dnevnički dani po sektorima", "Dnevnice po sektorima", `Dnevnice ukupno (${rules.currency})`,
     `Odbitak rate pozajmice (${rules.currency})`, `Neto zarada posle rate (${rules.currency})`, "Pozajmice po planu",
     "Taksi vožnje — noćni dani", `Cena jedne vožnje (${rules.currency})`, `Prevoz ukupno (${rules.currency})`,
+     "Obrok — radni dani", `Cena obroka po danu (${rules.currency})`, `Obrok ukupno (${rules.currency})`,
     `Korekcije neto (${rules.currency})`, `Isplaćeno preko računa (${rules.currency})`,
     `Prenos iz prethodnog meseca (${rules.currency})`, `Gotovina za isplatu (${rules.currency})`,
     `Stvarno dato na ruke (${rules.currency})`, `Prenos za sledeći mesec (${rules.currency})`,
@@ -113,6 +114,7 @@ router.get("/export", async (req, res) => {
          pay?.loanDeduction ?? 0, pay?.netPay ?? r.estimatedPay ?? "",
          (pay?.loanDetails ?? []).map((loan: Data) => `${loan.startMonth}: ${loan.scheduledInstallment} ${rules.currency} (${loan.installmentNumber}/${loan.months}; saldo ${loan.remainingBalance})`).join(" | "),
         pay?.transportEligibleDays ?? 0, pay?.transportRate ?? 0, pay?.transportAllowance ?? 0,
+         pay?.mealDays ?? r.workDays, pay?.mealRate ?? rules.mealRate ?? 0, pay?.mealAllowance ?? 0,
         pay?.adjustments ?? "", pay?.bankPayment ?? "", pay?.cashCarryIn ?? 0, pay?.cashPayment ?? "",
         pay?.actualCashPaid ?? "", pay?.cashCarryOut ?? "", r.estimatedPay);
     }

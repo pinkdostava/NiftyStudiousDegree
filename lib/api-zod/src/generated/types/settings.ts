@@ -36,4 +36,9 @@ export interface Settings {
      */
   monthlyOffDayQuota: number;
   extraOffDayPolicy: SettingsExtraOffDayPolicy;
+  /**
+     * Cena obroka po radnom danu
+     * @minimum 0
+     */
+  mealRate: number;
 }

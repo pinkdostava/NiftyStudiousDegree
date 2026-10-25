@@ -125,13 +125,14 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Rate pozajmica</td><td>{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</td></tr>
             <tr className="payslip-total"><td>Neto zarada nakon rate</td><td>{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</td></tr>
             <tr><td>Taksi prevoz</td><td>{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
+            <tr><td>Obrok</td><td>{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</td></tr>
             {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
             <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
             <tr><td>Prenos iz prethodnog meseca</td><td>{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</td></tr>
             <tr><td>Očekivana gotovina</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
             <tr><td>Stvarno dato na ruke</td><td>{row.payBreakdown.actualCashPaid == null ? 'Nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, currency)}</td></tr>
             <tr><td>Prenos za sledeći mesec</td><td>{row.payBreakdown.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(row.payBreakdown.cashCarryOut, currency)}</td></tr>
-            <tr className="payslip-total"><td>Procena zarade (bez prevoza)</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
+            <tr className="payslip-total"><td>Procena zarade (bez prevoza i obroka)</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
           </tbody></table>
         </div>
       )}
@@ -186,12 +187,13 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                    <div>Rate pozajmica <b className="block tnum">{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</b></div>
                    <div>Neto zarada nakon odbitaka <b className="block tnum">{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</b></div>
                   <div>Taksi prevoz <b className="block tnum">{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
+                  <div>Obrok <b className="block tnum">{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</b></div>
                    <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
                    <div>Prenos iz prethodnog meseca <b className="block tnum">{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</b></div>
                    <div>Očekivana gotovina <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>
                    <div>Stvarno dato na ruke <b className="block tnum">{row.payBreakdown.actualCashPaid == null ? 'Nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, currency)}</b></div>
                    <div>Prenos za sledeći mesec <b className="block tnum">{row.payBreakdown.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(row.payBreakdown.cashCarryOut, currency)}</b></div>
-                  <div>Procena zarade (bez prevoza) <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
+                  <div>Procena zarade (bez prevoza i obroka) <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
                 </div>
                 {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
               </div>}

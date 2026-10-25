@@ -123,6 +123,7 @@ export const ruleSchema = z.object({
   nightPremiumPercent: z.number().min(0).max(1000), overtimePremiumPercent: z.number().min(0).max(1000),
   monthlyOffDayQuota: z.number().int().min(0).max(31),
   extraOffDayPolicy: z.enum(["review", "unpaid", "reduce_next_month"]),
+  mealRate: money,
   workDays: z.array(z.number().int().min(0).max(6)).min(1).max(7), currency: z.string().regex(/^[A-Z]{3}$/),
 }).refine(s => s.nightStart !== s.nightEnd, "Početak i kraj internog noćnog perioda ne smeju biti isti.")
   .refine(s => s.legalNightStart !== s.legalNightEnd, "Početak i kraj referentnog noćnog perioda ne smeju biti isti.");

@@ -60,7 +60,7 @@ export const defaultSettings = {
   overtimeMode: "daily",
    dailyOvertimeHours: 8.5, nightPremiumPercent: 10, overtimePremiumPercent: 9.89,
   monthlyOffDayQuota: 4, extraOffDayPolicy: "review",
-  workDays: [1, 2, 3, 4, 5], currency: "RSD",
+  workDays: [1, 2, 3, 4, 5], currency: "RSD", mealRate: 0,
 };
 export const defaultShifts = [
   { id: "shift-1", name: "Prva smena", code: "I", color: "#3b82f6", category: "work", start: "08:00", end: "16:00" },
