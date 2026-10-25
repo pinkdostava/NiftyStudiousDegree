@@ -12,5 +12,6 @@ export const AdjustmentAdjustmentType = {
   bonus: 'bonus',
   fine: 'fine',
   shortage: 'shortage',
+  executor: 'executor',
   other: 'other',
 } as const;

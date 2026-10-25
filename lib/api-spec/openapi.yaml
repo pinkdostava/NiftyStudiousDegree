@@ -349,7 +349,7 @@ components:
         month: {type: string}
         label: {type: string}
         amount: {type: number}
-        adjustmentType: {type: string, enum: [bonus, fine, shortage, other]}
+        adjustmentType: {type: string, enum: [bonus, fine, shortage, executor, other]}
         version: {type: integer}
     PayrollPayment:
       type: object
@@ -633,6 +633,7 @@ components:
             bonus: {type: number}
             fine: {type: number}
             shortage: {type: number}
+            executorDeduction: {type: number}
             dailySectorWageTotal: {type: number}
             dailySectorWages:
               type: array

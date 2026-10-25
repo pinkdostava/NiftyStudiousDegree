@@ -197,6 +197,7 @@ export const AdjustmentAdjustmentType = {
   bonus: 'bonus',
   fine: 'fine',
   shortage: 'shortage',
+  executor: 'executor',
   other: 'other',
 } as const;
 
@@ -536,6 +537,7 @@ export type HourRowPayBreakdown = {
   bonus: number;
   fine: number;
   shortage: number;
+  executorDeduction?: number;
   dailySectorWageTotal: number;
   dailySectorWages: HourRowPayBreakdownDailySectorWagesItem[];
   loanDeduction: number;

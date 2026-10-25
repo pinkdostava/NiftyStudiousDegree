@@ -126,7 +126,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
               <td>{fmtMoney(loan.scheduledInstallment, currency)} · preostalo po planu {fmtMoney(loan.remainingBalance, currency)}</td>
             </tr>)}
             <tr><td>Taksi prevoz (dani × cena po vožnji)</td><td>{fmtNum(row.payBreakdown.transportEligibleDays ?? 0, 0)} dana × {fmtMoney(row.payBreakdown.transportRate ?? 0, currency)}/vožnja = {fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
-            {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
+            {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
             <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
             <tr><td>Prenos iz prethodnog meseca</td><td>{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</td></tr>
             <tr><td>Očekivana gotovina (zarada + prevoz + prenos)</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
@@ -178,6 +178,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                   <div>Nagrada <b className="block tnum">{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</b></div>
                   <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
                   <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
+                  <div>Odbitak izvršitelja <b className="block tnum">{fmtMoney(row.payBreakdown.executorDeduction ?? 0, currency)}</b></div>
                   <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
                    <div>Dnevnice po sektorima · ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</b></div>
                    {(row.payBreakdown.dailySectorWages ?? []).map(item => <div key={item.departmentId}>
@@ -198,7 +199,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                    <div>Prenos za sledeći mesec (plus dug · minus preplata) <b className="block tnum">{row.payBreakdown.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(row.payBreakdown.cashCarryOut, currency)}</b></div>
                   <div>Procena zarade (bez prevoza) <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
                 </div>
-                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
+                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
               </div>}
               <CalcTable row={row} currency={currency} showMoney={showMoney} />
               <div className="flex flex-wrap items-center justify-between gap-2">

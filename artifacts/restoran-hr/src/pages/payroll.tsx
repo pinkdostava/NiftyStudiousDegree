@@ -99,7 +99,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
@@ -107,6 +107,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.executorDeduction ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.loanDeduction ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">
               {fmtMoney(row.payBreakdown?.transportAllowance ?? 0, run.currency)}
@@ -136,7 +137,7 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
   const [employeeId, setEmp] = useState('');
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
-  const [adjustmentType, setAdjustmentType] = useState<'bonus' | 'fine' | 'shortage' | 'other'>('other');
+  const [adjustmentType, setAdjustmentType] = useState<'bonus' | 'fine' | 'shortage' | 'executor' | 'other'>('other');
   const [m, setM] = useState(month);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (open) {
@@ -156,7 +157,7 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle className="font-display">{adj ? 'Izmena stavke obračuna' : 'Nagrada, kazna ili manjak'}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle className="font-display">{adj ? 'Izmena stavke obračuna' : 'Nova stavka obračuna'}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="space-y-3" data-testid="form-adjustment">
           <Field label="Zaposleni">
             <SearchableSelect
@@ -175,7 +176,7 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Vrsta stavke"><Select value={adjustmentType} onValueChange={v => setAdjustmentType(v as typeof adjustmentType)}><SelectTrigger data-testid="select-adjustment-type"><SelectValue /></SelectTrigger><SelectContent>
-              <SelectItem value="bonus">Nagrada · uvećava</SelectItem><SelectItem value="fine">Kazna · umanjuje</SelectItem><SelectItem value="shortage">Manjak · umanjuje</SelectItem><SelectItem value="other">Ostala korekcija</SelectItem>
+              <SelectItem value="bonus">Nagrada · uvećava</SelectItem><SelectItem value="fine">Kazna · umanjuje</SelectItem><SelectItem value="shortage">Manjak · umanjuje</SelectItem><SelectItem value="executor">Izvršitelj · umanjuje</SelectItem><SelectItem value="other">Ostala korekcija</SelectItem>
             </SelectContent></Select></Field>
             <Field label="Mesec"><Input type="month" value={m} onChange={(e) => setM(e.target.value)} data-testid="input-adjustment-month" /></Field>
             <Field label={`Iznos (${ws.settings.currency})`} hint={adjustmentType === 'other' ? 'Ostala korekcija može biti plus ili minus.' : 'Unesite iznos kao pozitivan broj.'} className="col-span-2"><Input type="number" step="0.01" min={adjustmentType === 'other' ? undefined : 0} value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="input-adjustment-amount" /></Field>
@@ -276,7 +277,7 @@ export default function PayrollPage() {
   return (
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
-        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Nagrada / kazna / manjak</Button></>} />
+        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod mesečne plate ostvareni sati se porede sa ugovorenim mesečnim fondom; manjak umanjuje, a višak uvećava platu po toj satnici. Prekovremeni procenat prikazuje se posebno. Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
@@ -335,9 +336,9 @@ export default function PayrollPage() {
                         return <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-pay-${r.employeeId}`}>
                             <td className="px-4 py-2 font-medium">{r.name}
                               <div><Button size="sm" variant="ghost" className="mt-1 h-6 px-1.5 text-[10px] text-primary" onClick={() => openNewAdjustment(r.employeeId)}
-                                data-testid={`button-add-employee-adjustment-${r.employeeId}`}><Plus className="mr-1 h-3 w-3" />Dodaj nagradu / kaznu / manjak</Button></div>
+                                data-testid={`button-add-employee-adjustment-${r.employeeId}`}><Plus className="mr-1 h-3 w-3" />Dodaj stavku obračuna</Button></div>
                             {r.payBreakdown && <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                              Korekcija sati {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)}
+                              Korekcija sati {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.actualHours)}</td>
@@ -393,7 +394,7 @@ export default function PayrollPage() {
               {adjs.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Nema unetih nagrada, kazni, manjkova ni drugih stavki za ovaj mesec.</p> : (
                 <ul className="divide-y">{adjs.map((a) => (
                   <li key={a.id} className="flex items-center gap-2 px-4 py-2 text-xs" data-testid={`row-adjustment-${a.id}`}>
-                    <div className="flex-1 min-w-0"><div className="font-medium truncate">{fullName(empMap.get(a.employeeId))}</div><div className="text-muted-foreground truncate">{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</div></div>
+                    <div className="flex-1 min-w-0"><div className="font-medium truncate">{fullName(empMap.get(a.employeeId))}</div><div className="text-muted-foreground truncate">{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</div></div>
                     <span className={`tnum font-semibold ${a.amount < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{a.amount > 0 ? '+' : ''}{fmtMoney(a.amount, cur)}</span>
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEdit(a); setOpen(true); }} data-testid={`button-edit-adjustment-${a.id}`}><Pencil className="h-3 w-3" /></Button>
                     <ConfirmButton title="Obrisati korekciju?" description={a.label} onConfirm={() => deleteRecord.mutate({ kind: 'adjustments', id: a.id })}

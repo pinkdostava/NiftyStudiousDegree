@@ -144,7 +144,7 @@ export const GetWorkspaceResponse = zod.object({
   "month": zod.string(),
   "label": zod.string(),
   "amount": zod.number(),
-  "adjustmentType": zod.enum(['bonus', 'fine', 'shortage', 'other']).optional(),
+  "adjustmentType": zod.enum(['bonus', 'fine', 'shortage', 'executor', 'other']).optional(),
   "version": zod.number().int()
 })),
   "payrollPayments": zod.array(zod.object({
@@ -284,6 +284,7 @@ export const GetWorkspaceResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "executorDeduction": zod.number().optional(),
   "dailySectorWageTotal": zod.number(),
   "dailySectorWages": zod.array(zod.object({
   "departmentId": zod.string(),
@@ -725,6 +726,7 @@ export const GetAnalyticsResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "executorDeduction": zod.number().optional(),
   "dailySectorWageTotal": zod.number(),
   "dailySectorWages": zod.array(zod.object({
   "departmentId": zod.string(),
@@ -827,6 +829,7 @@ export const SavePayrollRunResponse = zod.object({
   "bonus": zod.number(),
   "fine": zod.number(),
   "shortage": zod.number(),
+  "executorDeduction": zod.number().optional(),
   "dailySectorWageTotal": zod.number(),
   "dailySectorWages": zod.array(zod.object({
   "departmentId": zod.string(),

@@ -56,11 +56,11 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     status: z.enum(["pending", "approved", "rejected"]), note: z.string().max(20000).default("") }),
   adjustments: z.object({ ...base, employeeId: name, month, label: name,
     amount: z.coerce.number().finite().min(-1e10).max(1e10),
-    adjustmentType: z.enum(["bonus", "fine", "shortage", "other"]).default("other"),
+    adjustmentType: z.enum(["bonus", "fine", "shortage", "executor", "other"]).default("other"),
   }).transform(r => ({
     ...r,
     amount: r.adjustmentType === "bonus" ? Math.abs(r.amount)
-      : r.adjustmentType === "fine" || r.adjustmentType === "shortage" ? -Math.abs(r.amount) : r.amount,
+      : r.adjustmentType === "fine" || r.adjustmentType === "shortage" || r.adjustmentType === "executor" ? -Math.abs(r.amount) : r.amount,
   })),
   payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money,
     actualCashPaid: z.preprocess(value => value === "" ? null : value, z.union([z.null(), money]).optional()),
