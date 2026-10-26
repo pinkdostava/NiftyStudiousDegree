@@ -29,7 +29,7 @@ function SalaryChangeDialog({ open, onOpenChange, change, month }: {
   const [error, setError] = useState('');
   useEffect(() => {
     if (!open) return;
-    setEmployeeId(change?.employeeId ?? ws.employees[0]?.id ?? '');
+    setEmployeeId(change?.employeeId ?? ws.employees.find(employee => employee.status === 'active')?.id ?? '');
     setEffectiveMonth(change?.effectiveMonth ?? month);
     setPayMode(change?.payMode ?? 'fixed_monthly');
     setAmount(change ? String(change.amount) : '');
@@ -60,7 +60,7 @@ function SalaryChangeDialog({ open, onOpenChange, change, month }: {
             placeholder="Izaberite zaposlenog"
             searchPlaceholder="Pretraži ime ili nadimak…"
             testId="select-salary-change-employee"
-            options={ws.employees.map(e => ({
+            options={ws.employees.filter(e => e.status === 'active' || e.id === employeeId).map(e => ({
               value: e.id,
               label: `${fullName(e)}${e.nickname ? ` · ${e.nickname}` : ''}`,
               searchText: `${fullName(e)} ${e.nickname ?? ''}`,
@@ -176,7 +176,7 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
               searchPlaceholder="Pretraži ime ili nadimak…"
               testId="select-adjustment-employee"
               inputTestId="input-search-adjustment-employee"
-              options={ws.employees.map((e) => ({
+              options={ws.employees.filter((e) => e.status === 'active' || e.id === employeeId).map((e) => ({
                 value: e.id,
                 label: fullName(e),
                 searchText: `${fullName(e)} ${e.nickname ?? ''}`,

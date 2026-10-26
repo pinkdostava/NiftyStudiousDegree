@@ -179,6 +179,7 @@ function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], 
 }
 function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, role: string, departmentId?: string, employeeId?: string) {
   const employees = all.filter(r => r.kind === "employees" &&
+    (r.status !== "former" || !r.leftAt || String(r.leftAt).slice(0, 7) >= month) &&
     (!departmentId || r.departmentId === departmentId || schedule.some(s => s.employeeId === r.id && s.date.startsWith(month) && (s.departmentId ?? r.departmentId) === departmentId)) &&
     (!employeeId || r.id === employeeId));
   const shifts = new Map(all.filter(r => r.kind === "shiftTypes").map(r => [r.id, r]));

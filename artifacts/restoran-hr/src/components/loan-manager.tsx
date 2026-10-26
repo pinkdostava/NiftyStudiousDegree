@@ -36,7 +36,7 @@ function LoanDialog({ open, onOpenChange, loan, month, employees, currency }: {
 
   useEffect(() => {
     if (!open) return;
-    setEmployeeId(loan?.employeeId ?? employees[0]?.id ?? '');
+    setEmployeeId(loan?.employeeId ?? employees.find(employee => employee.status === 'active')?.id ?? '');
     setPrincipal(loan ? String(loan.principal) : '');
     setStartMonth(loan?.startMonth ?? month);
     setMonths(loan ? String(loan.months) : '1');
@@ -86,7 +86,7 @@ function LoanDialog({ open, onOpenChange, loan, month, employees, currency }: {
             onValueChange={setEmployeeId}
             placeholder="Izaberite zaposlenog"
             searchPlaceholder="Pretraži ime ili nadimak…"
-            options={employees.map(employee => ({
+            options={employees.filter(employee => employee.status === 'active' || employee.id === loan?.employeeId).map(employee => ({
               value: employee.id,
               label: `${fullName(employee)}${employee.nickname ? ` · ${employee.nickname}` : ''}`,
               searchText: `${fullName(employee)} ${employee.nickname ?? ''}`,
@@ -148,6 +148,7 @@ export function LoanManager({ month, loans, employees, rows, currency }: {
   const sortedLoans = useMemo(() => [...loans].sort((a, b) =>
     b.startMonth.localeCompare(a.startMonth) || fullName(employeeById.get(a.employeeId)).localeCompare(fullName(employeeById.get(b.employeeId)), 'sr'),
   ), [loans, employeeById]);
+  const hasActiveEmployees = employees.some(employee => employee.status === 'active');
 
   const openNew = () => {
     setEditing(null);
@@ -156,7 +157,7 @@ export function LoanManager({ month, loans, employees, rows, currency }: {
 
   return <>
     <Panel title={`Pozajmice zaposlenima · ${monthLabel(month)}`}
-      actions={<Button size="sm" onClick={openNew} disabled={employees.length === 0} data-testid="button-add-employee-loan">
+      actions={<Button size="sm" onClick={openNew} disabled={!hasActiveEmployees} data-testid="button-add-employee-loan">
         <Plus className="mr-1 h-3.5 w-3.5" />Nova pozajmica
       </Button>}>
       {sortedLoans.length === 0 ? <EmptyBlock title="Nema evidentiranih pozajmica"

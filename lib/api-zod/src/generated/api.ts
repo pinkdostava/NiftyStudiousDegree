@@ -93,7 +93,7 @@ export const GetWorkspaceResponse = zod.object({
   "bankAccount": zod.string().max(getWorkspaceResponseEmployeesItemBankAccountMax).optional(),
   "departmentId": zod.string(),
   "positionId": zod.string(),
-  "status": zod.enum(['active', 'inactive']),
+  "status": zod.enum(['active', 'inactive', 'former']),
   "hiredAt": zod.string(),
   "leftAt": zod.string().optional(),
   "monthlyHours": zod.number(),

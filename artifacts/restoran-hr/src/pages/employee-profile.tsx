@@ -96,7 +96,7 @@ export default function EmployeeProfile() {
     <div>
       <Link href="/employees" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary" data-testid="link-back-employees"><ArrowLeft className="h-3.5 w-3.5" />Svi zaposleni</Link>
       <PageHeader eyebrow={dep?.name ?? 'Zaposleni'} title={fullName(e)}
-        subtitle={<span className="inline-flex flex-wrap items-center gap-2">„{e.nickname}“ · {pos?.name ?? 'Bez pozicije'} <Badge variant={e.status === 'active' ? 'default' : 'secondary'}>{e.status === 'active' ? 'Aktivan' : 'Arhiviran'}</Badge></span>}
+        subtitle={<span className="inline-flex flex-wrap items-center gap-2">„{e.nickname}“ · {pos?.name ?? 'Bez pozicije'} <Badge variant={e.status === 'active' ? 'default' : 'secondary'}>{e.status === 'active' ? 'Aktivan' : e.status === 'former' ? 'Bivši zaposleni' : 'Arhiviran'}</Badge></span>}
         actions={<>{can.edit(ws.role) && <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-edit-profile"><Pencil className="h-4 w-4 mr-1.5" />Izmeni</Button>}<MonthPicker value={month} onChange={setMonth} /></>} />
 
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">

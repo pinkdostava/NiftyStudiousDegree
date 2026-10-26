@@ -29,7 +29,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     ]).default(""),
     profilePhotoMimeType: z.union([z.enum(["image/jpeg", "image/png"]), z.literal("")]).default(""),
     profilePhotoSizeBytes: z.coerce.number().int().min(0).max(5 * 1024 * 1024).default(0),
-    departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive"]).default("active"),
+    departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive", "former"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
      monthlyHours: z.coerce.number().min(0).max(744).default(221), salary: money.optional(), hourlyRate: money.optional(),
     weeklyHours: z.coerce.number().min(0).max(168).default(0),
@@ -42,6 +42,9 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   }).superRefine((employee, ctx) => {
     if (Boolean(employee.slavaName) !== Boolean(employee.slavaMonthDay)) {
       ctx.addIssue({ code: "custom", message: "Unesite i naziv slave i njen datum.", path: ["slavaMonthDay"] });
+    }
+    if (employee.status === "former" && !employee.leftAt) {
+      ctx.addIssue({ code: "custom", message: "Za bivšeg zaposlenog unesite datum poslednjeg radnog dana.", path: ["leftAt"] });
     }
     const hasPhotoPath = Boolean(employee.profilePhotoObjectPath);
     if (hasPhotoPath !== Boolean(employee.profilePhotoMimeType) ||

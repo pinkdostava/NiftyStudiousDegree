@@ -281,7 +281,7 @@ components:
         bankAccount: {type: string, maxLength: 64}
         departmentId: {type: string}
         positionId: {type: string}
-        status: {type: string, enum: [active, inactive]}
+        status: {type: string, enum: [active, inactive, former]}
         hiredAt: {type: string}
         leftAt: {type: string}
         monthlyHours: {type: number}

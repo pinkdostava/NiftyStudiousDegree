@@ -23,8 +23,7 @@ export function withSlavaSchedule(
   endDate: string,
   role = "owner",
 ) {
-  const today = belgradeToday();
-  const from = startDate < today ? today : startDate;
+  const from = startDate;
   if (endDate < from) return schedule;
 
   const existing = new Set(schedule.map(entry => `${entry.employeeId}|${String(entry.date).slice(0, 10)}`));
@@ -32,8 +31,11 @@ export function withSlavaSchedule(
   const firstYear = Number(from.slice(0, 4));
   const lastYear = Number(endDate.slice(0, 4));
 
-  for (const employee of all.filter(item => item.kind === "employees" && item.slavaMonthDay)) {
-    if (employee.status === "inactive" && !employee.leftAt) continue;
+  for (const employee of all.filter(item =>
+    item.kind === "employees" &&
+    (item.status === "active" || item.status === "former" && item.leftAt) &&
+    item.slavaMonthDay
+  )) {
     for (let year = firstYear; year <= lastYear; year++) {
       const date = `${year}-${employee.slavaMonthDay}`;
       if (!dateValid(date) || date < from || date > endDate ||

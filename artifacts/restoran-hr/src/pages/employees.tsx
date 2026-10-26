@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { Plus, Search, Pencil, Archive, ArchiveRestore, Trash2, Users } from 'lucide-react';
+import { Plus, Search, Pencil, Archive, ArchiveRestore, Trash2, Users, UserX } from 'lucide-react';
 import type { Employee } from '@workspace/api-client-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,7 @@ export default function EmployeesPage() {
   const { toast } = useToast();
   const [q, setQ] = useState('');
   const [dep, setDep] = useState('all');
-  const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
+  const [status, setStatus] = useState<Employee['status'] | 'all'>('active');
   const [editing, setEditing] = useState<Employee | null>(null);
   const [open, setOpen] = useState(false);
   const editable = can.edit(ws.role);
@@ -48,15 +48,26 @@ export default function EmployeesPage() {
     const next = e.status === 'active' ? 'inactive' : 'active';
     const { salary, hourlyRate, ...rest } = e;
     const base: Record<string, unknown> = money ? { ...rest, ...(salary != null ? { salary } : {}), ...(hourlyRate != null ? { hourlyRate } : {}) } : rest;
-    saveRecord.mutate({ kind: 'employees', data: { ...base, status: next, leftAt: next === 'inactive' && !e.leftAt ? new Date().toISOString().slice(0, 10) : e.leftAt ?? '' } },
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    saveRecord.mutate({ kind: 'employees', data: { ...base, status: next, leftAt: next === 'inactive' ? e.leftAt || today : '' } },
       { onSuccess: () => toast({ title: next === 'inactive' ? 'Zaposleni arhiviran' : 'Zaposleni vraćen u aktivne' }) });
   };
 
+  const markFormer = (e: Employee) => {
+    const { salary, hourlyRate, ...rest } = e;
+    const base: Record<string, unknown> = money ? { ...rest, ...(salary != null ? { salary } : {}), ...(hourlyRate != null ? { hourlyRate } : {}) } : rest;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    saveRecord.mutate({ kind: 'employees', data: { ...base, status: 'former', leftAt: e.leftAt || today } },
+      { onSuccess: () => toast({ title: 'Zaposleni je premešten u bivše' }) });
+  };
+
   const activeCount = ws.employees.filter((e) => e.status === 'active').length;
+  const formerCount = ws.employees.filter((e) => e.status === 'former').length;
+  const archivedCount = ws.employees.filter((e) => e.status === 'inactive').length;
 
   return (
     <div>
-      <PageHeader eyebrow="Osoblje" title="Zaposleni" subtitle={`${activeCount} aktivnih, ${ws.employees.length - activeCount} arhiviranih. Umesto brisanja preporučujemo arhiviranje, da istorija ostane sačuvana.`}
+      <PageHeader eyebrow="Osoblje" title="Zaposleni" subtitle={`${activeCount} aktivnih · ${formerCount} bivših · ${archivedCount} arhiviranih. Istorija zaposlenih ostaje sačuvana.`}
         actions={editable && <Button onClick={() => { setEditing(null); setOpen(true); }} disabled={ws.departments.length === 0} data-testid="button-add-employee"><Plus className="h-4 w-4 mr-1.5" />Novi zaposleni</Button>} />
       {!editable && <ReadOnlyNote />}
       {editable && ws.departments.length === 0 && <div className="mb-4 rounded-lg border bg-accent/60 px-3 py-2 text-xs">Prvo dodajte bar jedan sektor u <Link href="/departments" className="font-semibold underline">Sektorima</Link>.</div>}
@@ -70,10 +81,17 @@ export default function EmployeesPage() {
           <SelectTrigger className="sm:w-48" data-testid="select-filter-department"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-          <SelectTrigger className="sm:w-40" data-testid="select-filter-status"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="active">Aktivni</SelectItem><SelectItem value="inactive">Arhivirani</SelectItem><SelectItem value="all">Svi</SelectItem></SelectContent>
-        </Select>
+      </div>
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Grupe zaposlenih">
+        {[
+          { value: 'active' as const, label: `Aktivni (${activeCount})` },
+          { value: 'former' as const, label: `Bivši (${formerCount})` },
+          { value: 'inactive' as const, label: `Arhivirani (${archivedCount})` },
+          { value: 'all' as const, label: `Svi (${ws.employees.length})` },
+        ].map(tab => <Button key={tab.value} type="button" role="tab" aria-selected={status === tab.value}
+          variant={status === tab.value ? 'default' : 'outline'} size="sm" onClick={() => setStatus(tab.value)}>
+          {tab.label}
+        </Button>)}
       </div>
 
       {list.length === 0 ? (
@@ -97,7 +115,9 @@ export default function EmployeesPage() {
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-xs font-semibold text-white" style={{ background: d?.color || 'hsl(var(--primary))' }}>{initials(e)}</div>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-medium group-hover:text-primary">{fullName(e)} {e.demo && <Badge variant="outline" className="ml-1 text-[10px] py-0">demo</Badge>}</div>
-                      <div className="truncate text-xs text-muted-foreground">„{e.nickname}“ {e.status === 'inactive' && <span className="text-amber-700">· arhiviran</span>}</div>
+                      <div className="truncate text-xs text-muted-foreground">„{e.nickname}“ {e.status === 'former'
+                        ? <span className="text-slate-600">· bivši</span>
+                        : e.status === 'inactive' ? <span className="text-amber-700">· arhiviran</span> : null}</div>
                     </div>
                   </Link>
                   <div className="hidden md:block min-w-0 text-sm"><div className="flex items-center gap-1.5 truncate"><Dot color={d?.color} />{d?.name ?? '—'}</div><div className="text-xs text-muted-foreground truncate">{posMap.get(e.positionId)?.name ?? 'Bez pozicije'}</div></div>
@@ -106,10 +126,14 @@ export default function EmployeesPage() {
                   <div className="hidden md:block tnum text-xs" title={money ? payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu' : undefined}>
                     {money ? <>{fmtMoney(payAmount, ws.settings.currency)} <span className="text-muted-foreground">{payMode === 'fixed_monthly' ? '/mes' : '/h'}</span></> : `${e.monthlyHours} h`}
                   </div>
-                  <div className="flex justify-end gap-0.5 w-[104px]">
+                  <div className="flex justify-end gap-0.5 w-[144px]">
                     {editable && <>
                       <Button size="icon" variant="ghost" className="h-8 w-8" title="Izmeni" onClick={() => { setEditing(e); setOpen(true); }} data-testid={`button-edit-employee-${e.id}`}><Pencil className="h-3.5 w-3.5" /></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" title={e.status === 'active' ? 'Arhiviraj' : 'Vrati'} onClick={() => toggleArchive(e)} data-testid={`button-archive-employee-${e.id}`}>{e.status === 'active' ? <Archive className="h-3.5 w-3.5" /> : <ArchiveRestore className="h-3.5 w-3.5" />}</Button>
+                      {e.status !== 'former' && <Button size="icon" variant="ghost" className="h-8 w-8" title={e.status === 'active' ? 'Arhiviraj' : 'Vrati'} onClick={() => toggleArchive(e)} data-testid={`button-archive-employee-${e.id}`}>{e.status === 'active' ? <Archive className="h-3.5 w-3.5" /> : <ArchiveRestore className="h-3.5 w-3.5" />}</Button>}
+                      {e.status !== 'former' && <ConfirmButton title="Označiti zaposlenog kao bivšeg?"
+                        description={<>Zaposleni će biti premešten u odeljak „Bivši“, uklonjen iz aktivnih izbora i prestaće da dobija automatske datume slave. Njegovi raniji podaci i raspored ostaju sačuvani.</>}
+                        onConfirm={() => markFormer(e)}
+                        trigger={confirm => <Button size="icon" variant="ghost" className="h-8 w-8" title="Označi kao bivšeg" onClick={confirm} data-testid={`button-mark-former-${e.id}`}><UserX className="h-3.5 w-3.5" /></Button>} />}
                       <ConfirmButton title="Trajno obrisati zaposlenog?" description={<>Brisanje {fullName(e)} nije moguće ako postoje smene, odsustva ili korekcije. U tom slučaju koristite arhiviranje.</>}
                         onConfirm={() => deleteRecord.mutate({ kind: 'employees', id: e.id }, { onSuccess: () => toast({ title: 'Zaposleni obrisan' }) })}
                         trigger={(o) => <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" title="Obriši" onClick={o} data-testid={`button-delete-employee-${e.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>} />

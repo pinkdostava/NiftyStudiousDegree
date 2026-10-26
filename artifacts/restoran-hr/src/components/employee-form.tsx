@@ -13,11 +13,17 @@ import { can, convertPayAmount, currentMonth, errorMessage, type PayMode } from 
 
 type FormState = {
   firstName: string; lastName: string; nickname: string; phone: string; email: string; address: string; slavaName: string; slavaMonthDay: string; bankAccount: string;
-  departmentId: string; positionId: string; status: 'active' | 'inactive'; hiredAt: string; leftAt: string;
+  departmentId: string; positionId: string; status: Employee['status']; hiredAt: string; leftAt: string;
   monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
   salary: string; hourlyRate: string; salaryEffectiveMonth: string; transportAmount: string; transportEffectiveMonth: string;
   annualLeaveDays: string; leaveYear: string; mealEligible: boolean; note: string;
 };
+
+function todayInBelgrade() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+}
 
 function toForm(e?: Employee | null): FormState {
   return {
@@ -102,6 +108,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     if (!f.departmentId) return setErr('Izaberite sektor.');
     if (!f.nickname.trim()) return setErr('Nadimak je obavezan (koristi se za uparivanje sa tabelama).');
     if (owner && Boolean(f.slavaName.trim()) !== Boolean(f.slavaMonthDay)) return setErr('Unesite i naziv slave i njen datum.');
+    if (f.status === 'former' && !f.leftAt) return setErr('Unesite datum poslednjeg radnog dana za bivšeg zaposlenog.');
     if (f.monthlyHours.trim() === '') return setErr('Unesite ugovoreni mesečni fond sati.');
     if (employee && money && (f.salary.trim() === '' || !Number.isFinite(Number(f.salary)) || Number(f.salary) < 0)) {
       return setErr('Unesite važeću platu ili satnicu.');
@@ -212,13 +219,26 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
               </Select>
             </Field>
             <Field label="Status">
-              <Select value={f.status} onValueChange={(v) => set('status', v as 'active' | 'inactive')}>
+              <Select value={f.status} onValueChange={(v) => {
+                const next = v as Employee['status'];
+                setF(previous => ({
+                  ...previous,
+                  status: next,
+                  leftAt: next === 'former'
+                    ? previous.leftAt || todayInBelgrade()
+                    : next === 'active' && previous.status !== 'active' ? '' : previous.leftAt,
+                }));
+              }}>
                 <SelectTrigger data-testid="select-status"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="active">Aktivan</SelectItem><SelectItem value="inactive">Neaktivan (arhiviran)</SelectItem></SelectContent>
+                <SelectContent>
+                  <SelectItem value="active">Aktivan</SelectItem>
+                  <SelectItem value="inactive">Arhiviran</SelectItem>
+                  <SelectItem value="former">Bivši zaposleni</SelectItem>
+                </SelectContent>
               </Select>
             </Field>
             <Field label="Datum zaposlenja"><Input type="date" value={f.hiredAt} onChange={(e) => set('hiredAt', e.target.value)} data-testid="input-hired-at" /></Field>
-            <Field label="Datum odlaska"><Input type="date" value={f.leftAt} onChange={(e) => set('leftAt', e.target.value)} data-testid="input-left-at" /></Field>
+            <Field label="Datum poslednjeg radnog dana"><Input type="date" value={f.leftAt} onChange={(e) => set('leftAt', e.target.value)} data-testid="input-left-at" /></Field>
             <Field label="Mesečni fond sati" hint="Podrazumevano 221 h."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">

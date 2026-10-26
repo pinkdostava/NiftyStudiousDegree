@@ -180,7 +180,8 @@ router.post("/records/:kind", async (req, res) => {
           throw new HrError(409, `Za buduće datume slave već postoje unosi rasporeda (${conflictingDates.join(", ")}). Uklonite ili promenite te unose pre čuvanja.`);
         }
       }
-      if (old && (input.hiredAt !== old.hiredAt || input.leftAt !== old.leftAt)) {
+      if (old && (input.hiredAt !== old.hiredAt || input.leftAt !== old.leftAt ||
+        input.status === "former" && old.status !== "former")) {
         const schedule = await entries(c);
         if (schedule.some(s => s.employeeId === input.id && (s.date < input.hiredAt || input.leftAt && s.date > input.leftAt))) throw new HrError(409, "Postoje smene van novog perioda zaposlenja; prvo ispravite raspored.");
       }

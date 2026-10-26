@@ -25,6 +25,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
   if ((values.date < e.hiredAt && !historicalBeforeHireDate) || (e.leftAt && values.date > e.leftAt)) {
     throw new HrError(409, "Datum je van perioda zaposlenja.");
   }
+  if (e.status === "former" && values.date >= belgradeDate()) {
+    throw new HrError(409, "Bivšem zaposlenom se ne mogu dodeljivati nove smene.");
+  }
   if (e.status === "inactive" && !e.leftAt && values.date >= belgradeDate()) {
     throw new HrError(409, "Neaktivan zaposleni bez datuma odlaska može se rasporediti samo za raniji datum.");
   }

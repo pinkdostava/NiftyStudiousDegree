@@ -29,7 +29,8 @@ export default function GoogleSheetsPage() {
   const [busy, setBusy] = useState<'connect' | 'preview' | 'import' | ''>('');
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ imported: number; skipped: number; unknownNames: string[]; conflicts: string[]; message: string } | null>(null);
-  const employees = useMemo(() => ws.employees.slice().sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), [ws.employees]);
+  const employees = useMemo(() => ws.employees.filter(employee => employee.status === 'active')
+    .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), [ws.employees]);
   const hasMappableRows = preview?.unknownNames.some(unknown => Boolean(mappings[String(unknown.rawName ?? '')])) ?? false;
 
   if (ws.role !== 'owner') return <div><PageHeader eyebrow="Integracija" title="Google Sheets" /><EmptyBlock title="Pristup je dostupan samo vlasniku" text="Pregled i uvoz rasporeda mogu da menjaju raspored zaposlenih." /></div>;
