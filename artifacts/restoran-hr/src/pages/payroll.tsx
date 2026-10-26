@@ -246,6 +246,15 @@ export default function PayrollPage() {
   const totalCash = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.cashPayment ?? 0), 0) ?? 0;
   const totalTransport = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.transportAllowance ?? 0), 0) ?? 0;
   const totalMeal = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.mealAllowance ?? 0), 0) ?? 0;
+  const dailyWageRows = (an.data?.rows ?? []).flatMap(row =>
+    (row.payBreakdown?.dailySectorWages ?? []).map(item => ({
+      key: `${row.employeeId}:${item.departmentId}`,
+      employeeId: row.employeeId,
+      employeeName: row.name,
+      ...item,
+    })),
+  );
+  const totalDailySectorWages = dailyWageRows.reduce((sum, item) => sum + item.amount, 0);
   const totalLoanDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.loanDeduction ?? 0), 0) ?? 0;
   const totalOffDayPayout = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayPayout ?? 0), 0) ?? 0;
   const totalOffDayDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayDeduction ?? 0), 0) ?? 0;
@@ -330,6 +339,23 @@ export default function PayrollPage() {
              <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa i taksi prevoza" />
           </div>
            {ws.settings.extraOffDayPolicy === 'unpaid' && hasUnpaidMonthlyOffDayExcess && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote kod zaposlenih na mesečnoj plati su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
+           <div className="mb-4">
+             <Panel title="Zaposleni u sektorima sa dnevnicom" bodyClass="p-0"
+               actions={<span className="text-xs font-semibold text-orange-800">Ukupno: {fmtMoney(totalDailySectorWages, cur)}</span>}>
+               <p className="border-b px-4 py-2 text-[11px] text-muted-foreground">Prikazani su zaposleni raspoređeni u sektorima sa dnevnicom tokom izabranog meseca. Iznosi su već uračunati u procenu zarade.</p>
+               {dailyWageRows.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Nema zaposlenih sa smenama u sektorima sa dnevnicom za ovaj mesec.</p> : <div className="overflow-x-auto">
+                 <table className="w-full text-sm">
+                   <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
+                     <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-left">Sektor</th><th className="px-2 py-2 text-right">Dani</th><th className="px-2 py-2 text-left">Datumi</th><th className="px-2 py-2 text-right">Dnevnica / dan</th><th className="px-4 py-2 text-right">Ukupno</th>
+                   </tr></thead>
+                   <tbody className="divide-y">{dailyWageRows.map(item => <tr key={item.key} className="hover:bg-accent/30">
+                     <td className="px-4 py-2 font-medium">{item.employeeName}</td><td className="px-2 py-2">{item.departmentName}</td><td className="px-2 py-2 text-right tnum">{fmtNum(item.days, 0)}</td>
+                     <td className="px-2 py-2 text-xs text-muted-foreground">{item.dates.join(', ')}</td><td className="px-2 py-2 text-right tnum">{fmtMoney(item.dailyRate, cur)}</td><td className="px-4 py-2 text-right tnum font-semibold">{fmtMoney(item.amount, cur)}</td>
+                   </tr>)}</tbody>
+                 </table>
+               </div>}
+             </Panel>
+           </div>
           <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
             <Panel title="Po zaposlenom" bodyClass="p-0">
               {an.data && an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema podataka za ovaj mesec" /></div> : (
@@ -364,6 +390,11 @@ export default function PayrollPage() {
                           : Math.round((cashBeforeFloor - parsedCash + Number.EPSILON) * 100) / 100;
                         const offDayDifference = r.offDayQuota - r.offDays;
                         const monthlyPay = r.payBreakdown?.payMode?.startsWith('mesečna plata') === true;
+                        const employeeDepartmentId = empMap.get(r.employeeId)?.departmentId ?? r.departmentId;
+                        const primaryDepartmentHasDailyRate = ws.departments.some(department =>
+                          department.id === employeeDepartmentId && Number(department.dailyRate ?? 0) > 0,
+                        );
+                        const hasDailyWageSector = primaryDepartmentHasDailyRate || (r.payBreakdown?.dailySectorWages?.length ?? 0) > 0;
                         const offDayResolution = ws.offDayResolutions.find(item => item.employeeId === r.employeeId && item.month === month);
                         const offDayOptions: { value: OffDayPolicy; label: string }[] = offDayDifference > 0
                           ? [
@@ -403,7 +434,7 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
                            <td className="min-w-48 px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>
                              {fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}
-                              {offDayDifference !== 0 && monthlyPay && <div className="mt-1 space-y-1 text-left">
+                              {offDayDifference !== 0 && monthlyPay && !hasDailyWageSector && <div className="mt-1 space-y-1 text-left">
                                <Select value={shownOffDayPolicy ?? ''} onValueChange={value => saveOffDayPolicy(r.employeeId, value as OffDayPolicy)} disabled={saveRecord.isPending}>
                                  <SelectTrigger className="h-8 text-[11px]" aria-label={`Postupak za slobodne dane: ${r.name}`} data-testid={`select-offday-policy-${r.employeeId}`}><SelectValue placeholder="Izaberite postupak" /></SelectTrigger>
                                  <SelectContent>
