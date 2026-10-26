@@ -41,7 +41,12 @@ function toForm(e?: Employee | null): FormState {
   };
 }
 
-export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; onOpenChange: (o: boolean) => void; employee?: Employee | null }) {
+export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onStatusSaved?: (status: Employee['status']) => void;
+  employee?: Employee | null;
+}) {
   const ws = useWs();
   const { saveRecord } = useHrMutations();
   const { toast } = useToast();
@@ -173,7 +178,13 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
     if (salaryChange) data.salaryChange = salaryChange;
     if (transportChange) data.transportChange = transportChange;
     saveRecord.mutate({ kind: 'employees', data }, {
-      onSuccess: () => { toast({ title: employee ? 'Zaposleni ažuriran' : 'Zaposleni dodat' }); onOpenChange(false); },
+      onSuccess: () => {
+        onStatusSaved?.(f.status);
+        toast({ title: employee && employee.status !== f.status && f.status === 'former'
+          ? 'Zaposleni premešten u Bivše'
+          : employee ? 'Zaposleni ažuriran' : 'Zaposleni dodat' });
+        onOpenChange(false);
+      },
       onError: (e) => setErr(errorMessage(e)),
     });
   };

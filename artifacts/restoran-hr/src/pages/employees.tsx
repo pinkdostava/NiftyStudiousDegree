@@ -58,7 +58,7 @@ export default function EmployeesPage() {
     const base: Record<string, unknown> = money ? { ...rest, ...(salary != null ? { salary } : {}), ...(hourlyRate != null ? { hourlyRate } : {}) } : rest;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     saveRecord.mutate({ kind: 'employees', data: { ...base, status: 'former', leftAt: e.leftAt || today } },
-      { onSuccess: () => toast({ title: 'Zaposleni je premešten u bivše' }) });
+      { onSuccess: () => { setStatus('former'); toast({ title: 'Zaposleni je premešten u bivše' }); } });
   };
 
   const activeCount = ws.employees.filter((e) => e.status === 'active').length;
@@ -145,7 +145,8 @@ export default function EmployeesPage() {
           </ul>
         </div>
       )}
-      <EmployeeForm open={open} onOpenChange={setOpen} employee={editing} />
+      <EmployeeForm open={open} onOpenChange={setOpen} employee={editing}
+        onStatusSaved={(savedStatus) => { if (editing && savedStatus !== editing.status) setStatus(savedStatus); }} />
     </div>
   );
 }
