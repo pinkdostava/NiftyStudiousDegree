@@ -26,3 +26,6 @@ HR_OWNER_EMAIL = "pinkdostava@gmail.com"
 
 [nix]
 channel = "stable-25_05"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-8585261c-ce81-40c8-81c3-60f83b2b06b1"
