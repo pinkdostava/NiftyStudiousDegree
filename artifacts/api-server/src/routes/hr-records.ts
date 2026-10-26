@@ -275,6 +275,9 @@ router.post("/records/:kind", async (req, res) => {
       if (!Object.hasOwn(req.body, "actualCashPaid") && old?.actualCashPaid != null) {
         input.actualCashPaid = old.actualCashPaid;
       }
+      for (const field of ["accountDate", "advanceDate", "actualCashPaidDate"]) {
+        if (!Object.hasOwn(req.body, field) && old?.[field] != null) input[field] = old[field];
+      }
       const report = analytics(input.month, all, await entries(c), await settings(c), "owner");
       const payRow = report.rows.find(r => r.employeeId === input.employeeId);
       const employeePay = payRow?.estimatedPay ?? 0;

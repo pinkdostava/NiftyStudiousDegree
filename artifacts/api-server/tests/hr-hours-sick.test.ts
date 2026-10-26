@@ -23,10 +23,16 @@ function payrollFor({
   workedDays,
   sickDays = 1,
   payMode = "fixed_monthly",
+  paymentDates,
 }: {
   workedDays: number;
   sickDays?: number;
   payMode?: "fixed_monthly" | "hourly";
+  paymentDates?: {
+    accountDate?: string | null;
+    advanceDate?: string | null;
+    actualCashPaidDate?: string | null;
+  };
 }) {
   const employee = {
     id: "employee-1",
@@ -46,6 +52,15 @@ function payrollFor({
     employee,
     { ...workShift, kind: "shiftTypes" },
     { ...sickShift, kind: "shiftTypes" },
+    ...(paymentDates ? [{
+      kind: "payrollPayments",
+      employeeId: employee.id,
+      month,
+      accountAmount: 0,
+      advanceAmount: 0,
+      actualCashPaid: null,
+      ...paymentDates,
+    }] : []),
   ];
   const schedule = [
     ...Array.from({ length: workedDays }, (_, index) => ({
@@ -98,6 +113,22 @@ test("mesečna plata: bolovanje popunjava 8,5 sati fonda i zamenjuje redovnu dne
   assert.equal(pay.sickDayDeduction, 2_500);
   assert.equal(pay.hoursAdjustment, 0);
   assert.equal(row.estimatedPay, 64_000);
+});
+
+test("datumi isplata se pojavljuju u obračunskom snimku", () => {
+  const { pay } = payrollFor({
+    workedDays: 0,
+    sickDays: 0,
+    paymentDates: {
+      accountDate: "2026-10-05",
+      advanceDate: "2026-10-15",
+      actualCashPaidDate: "2026-10-31",
+    },
+  });
+
+  assert.equal(pay.accountDate, "2026-10-05");
+  assert.equal(pay.advanceDate, "2026-10-15");
+  assert.equal(pay.actualCashPaidDate, "2026-10-31");
 });
 
 test("mesečna plata: bolovanje ne pravi odbitak, ali se dodatni manjak sati i dalje odbija", () => {

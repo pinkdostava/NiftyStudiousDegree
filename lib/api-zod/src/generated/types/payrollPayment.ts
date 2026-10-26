@@ -13,15 +13,33 @@ export interface PayrollPayment {
   /** @minimum 0 */
   accountAmount: number;
   /**
+     * Date the bank transfer was made.
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  accountDate?: string | null;
+  /**
      * Advance paid during the month, separate from the bank transfer and deducted from the remaining payout.
      * @minimum 0
      */
   advanceAmount?: number;
   /**
+     * Date the advance was paid.
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  advanceDate?: string | null;
+  /**
      * @minimum 0
      * @nullable
      */
   actualCashPaid?: number | null;
+  /**
+     * Date the actual cash payout was handed over.
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualCashPaidDate?: string | null;
   note: string;
   version: number;
 }

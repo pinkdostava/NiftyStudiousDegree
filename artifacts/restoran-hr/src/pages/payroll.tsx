@@ -16,6 +16,10 @@ import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtMone
 
 type OffDayPolicy = 'pending' | 'carry_unused' | 'pay_unused' | 'deduct_excess' | 'reduce_next_month';
 
+function paymentDateLabel(date?: string | null) {
+  return date ? `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}` : '';
+}
+
 function SalaryChangeDialog({ open, onOpenChange, change, month }: {
   open: boolean; onOpenChange: (open: boolean) => void; change: SalaryChange | null; month: string;
 }) {
@@ -123,10 +127,15 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
                 {fmtNum(row.payBreakdown?.mealDays ?? row.workDays, 0)} × {fmtMoney(row.payBreakdown?.mealRate ?? 0, run.currency)}
               </div>
             </td>
-            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bankPayment ?? 0, run.currency)}</td>
-            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.advancePayment ?? 0, run.currency)}</td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bankPayment ?? 0, run.currency)}
+              {row.payBreakdown?.accountDate && <div className="text-[10px] text-muted-foreground">Datum: {paymentDateLabel(row.payBreakdown.accountDate)}</div>}
+            </td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.advancePayment ?? 0, run.currency)}
+              {row.payBreakdown?.advanceDate && <div className="text-[10px] text-muted-foreground">Datum: {paymentDateLabel(row.payBreakdown.advanceDate)}</div>}
+            </td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.cashPayment ?? row.estimatedPay, run.currency)}
               <div className="text-[10px] text-muted-foreground">dato {row.payBreakdown?.actualCashPaid == null ? 'nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, run.currency)}</div>
+              {row.payBreakdown?.actualCashPaidDate && <div className="text-[10px] text-muted-foreground">Datum: {paymentDateLabel(row.payBreakdown.actualCashPaidDate)}</div>}
               <div className="text-[10px] text-muted-foreground">prenos {row.payBreakdown?.cashCarryOut == null ? '—' : fmtMoney(row.payBreakdown.cashCarryOut, run.currency)}</div>
             </td>
             <td className="px-3 py-2 text-right tnum font-medium">{fmtMoney(row.estimatedPay, run.currency)}</td>
@@ -206,6 +215,7 @@ export default function PayrollPage() {
   const [bankAmounts, setBankAmounts] = useState<Record<string, string>>({});
   const [advanceAmounts, setAdvanceAmounts] = useState<Record<string, string>>({});
   const [cashAmounts, setCashAmounts] = useState<Record<string, string>>({});
+  const [paymentDates, setPaymentDates] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Adjustment | null>(null);
   const [adjustmentEmployeeId, setAdjustmentEmployeeId] = useState('');
@@ -232,6 +242,9 @@ export default function PayrollPage() {
   const paymentFor = (employeeId: string) => payments.find(p => p.employeeId === employeeId);
   const bankFieldKey = (employeeId: string) => `${month}:${employeeId}`;
   const cashFieldKey = (employeeId: string) => `${month}:${employeeId}`;
+  const paymentDateKey = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'actualCashPaidDate') => `${month}:${employeeId}:${field}`;
+  const paymentDateValue = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'actualCashPaidDate', saved?: string | null) =>
+    paymentDates[paymentDateKey(employeeId, field)] ?? saved?.slice(0, 10) ?? '';
 
   if (!owner) {
     return (
@@ -277,6 +290,9 @@ export default function PayrollPage() {
     const advanceAmount = Number(advanceRaw);
     const cashRaw = cashAmounts[cashFieldKey(row.employeeId)] ?? (existing?.actualCashPaid == null ? '' : String(existing.actualCashPaid));
     const actualCashPaid = cashRaw.trim() === '' ? null : Number(cashRaw);
+    const accountDate = paymentDateValue(row.employeeId, 'accountDate', existing?.accountDate);
+    const advanceDate = paymentDateValue(row.employeeId, 'advanceDate', existing?.advanceDate);
+    const actualCashPaidDate = paymentDateValue(row.employeeId, 'actualCashPaidDate', existing?.actualCashPaidDate);
     const total = Number(row.payBreakdown?.netPay ?? row.estimatedPay ?? 0);
     if (!Number.isFinite(amount) || amount < 0) {
       toast({ title: 'Unesite važeći iznos isplate preko računa.', variant: 'destructive' });
@@ -294,7 +310,11 @@ export default function PayrollPage() {
       toast({ title: 'Unesite važeći iznos stvarno date gotovine.', variant: 'destructive' });
       return;
     }
-    const data: Record<string, unknown> = { employeeId: row.employeeId, month, accountAmount: amount, advanceAmount, actualCashPaid, note: '' };
+    const data: Record<string, unknown> = {
+      employeeId: row.employeeId, month, accountAmount: amount, accountDate: accountDate || null,
+      advanceAmount, advanceDate: advanceDate || null, actualCashPaid,
+      actualCashPaidDate: actualCashPaidDate || null, note: '',
+    };
     if (existing) { data.id = existing.id; data.version = existing.version; }
     saveRecord.mutate({ kind: 'payrollPayments', data }, {
       onSuccess: () => toast({ title: 'Isplate i prenos su sačuvani' }),
@@ -388,6 +408,9 @@ export default function PayrollPage() {
                         const advanceValue = advanceAmounts[fieldKey] ?? String(savedPayment?.advanceAmount ?? 0);
                         const cashKey = cashFieldKey(r.employeeId);
                         const cashValue = cashAmounts[cashKey] ?? (savedPayment?.actualCashPaid == null ? '' : String(savedPayment.actualCashPaid));
+                        const accountDate = paymentDateValue(r.employeeId, 'accountDate', savedPayment?.accountDate);
+                        const advanceDate = paymentDateValue(r.employeeId, 'advanceDate', savedPayment?.advanceDate);
+                        const actualCashPaidDate = paymentDateValue(r.employeeId, 'actualCashPaidDate', savedPayment?.actualCashPaidDate);
                         const bank = Number(value);
                         const advance = Number(advanceValue);
                         const transport = Number(r.payBreakdown?.transportAllowance ?? 0);
@@ -484,25 +507,41 @@ export default function PayrollPage() {
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right">
-                            <div className="flex min-w-32 items-center justify-end gap-1">
-                              <Input aria-label={`Isplata preko računa za ${r.name}`} className="h-8 w-28 text-right tnum" type="number" min={0} step="0.01" value={value}
+                             <div className="ml-auto flex min-w-36 flex-col items-end gap-1">
+                               <Input aria-label={`Isplata preko računa za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={value}
                                 onChange={e => setBankAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
+                               <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum uplate
+                                 <Input aria-label={`Datum uplate preko računa za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" type="date" value={accountDate}
+                                   onChange={e => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'accountDate')]: e.target.value }))} data-testid={`input-bank-payment-date-${r.employeeId}`} />
+                               </label>
                             </div>
                           </td>
                           <td className="px-2 py-2 text-right">
-                            <Input aria-label={`Akontacija isplaćena tokom meseca za ${r.name}`} className="ml-auto h-8 w-28 text-right tnum" type="number" min={0} step="0.01" value={advanceValue}
-                              onChange={e => setAdvanceAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
+                             <div className="ml-auto flex min-w-36 flex-col items-end gap-1">
+                               <Input aria-label={`Akontacija isplaćena tokom meseca za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={advanceValue}
+                                 onChange={e => setAdvanceAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
+                               <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum akontacije
+                                 <Input aria-label={`Datum akontacije za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" type="date" value={advanceDate}
+                                   onChange={e => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'advanceDate')]: e.target.value }))} data-testid={`input-advance-payment-date-${r.employeeId}`} />
+                               </label>
+                             </div>
                           </td>
                           <td className="px-2 py-2 text-right tnum font-semibold">
                             {fmtMoney(cashDue, cur)}
                             <div className="text-[10px] font-normal text-muted-foreground">prenos {fmtMoney(carryIn, cur)}</div>
                           </td>
                           <td className="px-2 py-2 text-right">
-                            <div className="flex min-w-44 items-center justify-end gap-1">
-                              <Input aria-label={`Stvarno data gotovina za ${r.name}`} className="h-8 w-28 text-right tnum" type="number" min={0} step="0.01" value={cashValue}
-                                onChange={e => setCashAmounts(prev => ({ ...prev, [cashKey]: e.target.value }))} placeholder="Unesite iznos" />
-                              <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" aria-label={`Sačuvaj isplate za ${r.name}`} title="Sačuvaj uplatu preko računa, akontaciju i gotovinu" disabled={saveRecord.isPending}
-                                onClick={() => savePayment(r)}><Save className="h-3.5 w-3.5" /></Button>
+                             <div className="ml-auto flex min-w-44 items-end justify-end gap-1">
+                               <div className="flex min-w-36 flex-col items-end gap-1">
+                                 <Input aria-label={`Stvarno data gotovina za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={cashValue}
+                                   onChange={e => setCashAmounts(prev => ({ ...prev, [cashKey]: e.target.value }))} placeholder="Unesite iznos" />
+                                 <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum isplate
+                                   <Input aria-label={`Datum stvarne isplate u gotovini za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" type="date" value={actualCashPaidDate}
+                                     onChange={e => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'actualCashPaidDate')]: e.target.value }))} data-testid={`input-cash-payment-date-${r.employeeId}`} />
+                                 </label>
+                               </div>
+                               <Button size="icon" variant="outline" className="mb-0.5 h-8 w-8 shrink-0" aria-label={`Sačuvaj isplate za ${r.name}`} title="Sačuvaj iznose i datume isplata" disabled={saveRecord.isPending}
+                                 onClick={() => savePayment(r)}><Save className="h-3.5 w-3.5" /></Button>
                             </div>
                           </td>
                           <td className={`px-2 py-2 text-right tnum font-semibold ${carryOut != null && carryOut !== 0 ? carryOut > 0 ? 'text-amber-700' : 'text-blue-700' : 'text-muted-foreground'}`}>

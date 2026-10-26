@@ -37,8 +37,18 @@ export type HourRowPayBreakdown = {
   /** Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours. */
   sickDayDeduction?: number;
   bankPayment: number;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  accountDate?: string | null;
   /** Advance already paid during the month, separately deducted from the remaining cash payout. */
   advancePayment: number;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  advanceDate?: string | null;
   transportRate?: number;
   transportEligibleDays?: number;
   transportAllowance?: number;
@@ -52,6 +62,11 @@ export type HourRowPayBreakdown = {
   cashCarryIn: number;
   /** @nullable */
   actualCashPaid: number | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualCashPaidDate?: string | null;
   /** @nullable */
   cashCarryOut: number | null;
   cashPayment: number;
