@@ -194,17 +194,17 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <Field label="Dodatno planirano vreme (sati)">
-                      <Input type="number" min={0} max={24} step={0.5} value={extraPlannedHours}
+                      <Input type="number" min={0} max={24} step={0.25} value={extraPlannedHours}
                         onChange={(e) => setExtraPlannedHours(e.target.value)} data-testid="input-extra-planned-hours" />
                     </Field>
-                    <p className="mt-1 text-[11px] text-muted-foreground">Dodaje se na kraj smene. Ako stvarno vreme nije uneto, ulazi u obračunate sate.</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Koraci su po 0,25 h (15 min). Dodaje se na kraj smene i ulazi u obračun ako stvarno vreme nije uneto.</p>
                   </div>
                   <div>
                     <Field label="Umanjenje rada (sati)">
                       <Input type="number" min={0} max={24} step={0.25} value={reducedWorkHours}
                         onChange={(e) => setReducedWorkHours(e.target.value)} data-testid="input-reduced-work-hours" />
                     </Field>
-                    <p className="mt-1 text-[11px] text-muted-foreground">Oduzima se od sati kada stvarno vreme nije uneto. Ako znate kada je otišao, unesite stvarni završetak.</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Koraci su po 0,25 h (15 min). Oduzima se od obračunatih sati ako stvarno vreme nije uneto.</p>
                   </div>
                 </div>
               )}
