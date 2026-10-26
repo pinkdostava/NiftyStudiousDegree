@@ -546,6 +546,7 @@ export default function PayrollPage() {
         currency={cur}
         showMoney
         period={month}
+        monthlyOffDayQuota={ws.settings.monthlyOffDayQuota}
         employee={calc ? (() => {
           const e = ws.employees.find((item) => item.id === calc.employeeId);
           return e ? {

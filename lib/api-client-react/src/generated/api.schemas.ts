@@ -575,6 +575,8 @@ export type HourRowPayBreakdown = {
   sickPaidDays?: number;
   sickDailyRate?: number;
   sickPaidAmount?: number;
+  /** Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours. */
+  sickDayDeduction?: number;
   bankPayment: number;
   transportRate?: number;
   transportEligibleDays?: number;

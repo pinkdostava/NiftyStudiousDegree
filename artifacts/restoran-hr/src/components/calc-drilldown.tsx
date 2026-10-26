@@ -62,13 +62,112 @@ type EmployeeStatementInfo = {
 
 type StatementAdjustment = { id: string; label: string; amount: number; adjustmentType?: string };
 
-export function CalcDialog({ row, onClose, currency, showMoney, period, employee, adjustments = [] }: {
+type MoneySideLine = { label: string; amount: number };
+
+function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
+  row: HourRow;
+  currency: string;
+  monthlyOffDayQuota: number;
+}) {
+  const b = row.payBreakdown;
+  if (!b) return null;
+  const pluses: MoneySideLine[] = [];
+  const minuses: MoneySideLine[] = [];
+  const numeric = (value: unknown) => Number(value ?? 0) || 0;
+  const add = (lines: MoneySideLine[], label: string, value: unknown) => {
+    const amount = Math.abs(numeric(value));
+    if (amount > 0.009) lines.push({ label, amount });
+  };
+  const addPlus = (label: string, value: unknown) => add(pluses, label, value);
+  const addMinus = (label: string, value: unknown) => add(minuses, label, value);
+
+  const hoursAdjustment = numeric(b.hoursAdjustment);
+  const bonus = Math.max(0, numeric(b.bonus));
+  const fine = Math.abs(numeric(b.fine));
+  const shortage = Math.abs(numeric(b.shortage));
+  const executor = Math.abs(numeric(b.executorDeduction));
+  const otherAdjustments = numeric(b.adjustments) - (bonus - fine - shortage - executor);
+  const cashCarryIn = numeric(b.cashCarryIn);
+
+  addPlus('Osnovica', b.basePay);
+  if (hoursAdjustment > 0) addPlus('Više odrađenih sati', hoursAdjustment);
+  addPlus('Naknada bolovanja', b.sickPaidAmount);
+  addPlus('Noćni rad', b.nightPremium);
+  addPlus('Prekovremeni rad', b.overtimePay);
+  addPlus('Nagrada', bonus);
+  addPlus('Isplata slobodnih dana', b.offDayPayout);
+  (b.dailySectorWages ?? []).forEach(item => addPlus(`Dnevnica · ${item.departmentName}`, item.amount));
+  addPlus('Taksi prevoz · uz gotovinu', b.transportAllowance);
+  if (otherAdjustments > 0) addPlus('Ostale stavke', otherAdjustments);
+  if (cashCarryIn > 0) addPlus('Novčani prenos iz prethodnog meseca', cashCarryIn);
+
+  if (hoursAdjustment < 0) addMinus('Manje odrađenih sati', hoursAdjustment);
+  addMinus('Bolovanje · umanjenje redovne dnevne vrednosti', b.sickDayDeduction);
+  addMinus('Manjak', shortage);
+  addMinus('Kazna', fine);
+  addMinus('Rate pozajmice', b.loanDeduction);
+  addMinus('Izvršitelj', executor);
+  addMinus('Slobodni dani preko kvote', b.offDayDeduction);
+  addMinus('Isplaćeno preko računa', b.bankPayment);
+  if (otherAdjustments < 0) addMinus('Ostale stavke', otherAdjustments);
+  if (cashCarryIn < 0) addMinus('Preplata preneta iz prethodnog meseca', cashCarryIn);
+
+  const plusTotal = pluses.reduce((sum, line) => sum + line.amount, 0);
+  const minusTotal = minuses.reduce((sum, line) => sum + line.amount, 0);
+  const difference = plusTotal - minusTotal;
+  const carriedDays = Math.max(0, row.offDayQuota - monthlyOffDayQuota);
+  const reducedQuotaDays = Math.max(0, monthlyOffDayQuota - row.offDayQuota);
+
+  const sideTable = (title: string, lines: MoneySideLine[], total: number, sign: '+' | '−') => (
+    <section className="overflow-hidden rounded-lg border">
+      <h3 className="border-b bg-muted/50 px-3 py-2 text-sm font-semibold">{title}</h3>
+      <table className="w-full text-xs">
+        <tbody className="divide-y">
+          {lines.length === 0
+            ? <tr><td className="px-3 py-2 text-muted-foreground">Nema stavki</td><td className="px-3 py-2 text-right">—</td></tr>
+            : lines.map((line, index) => <tr key={`${line.label}-${index}`}>
+              <td className="px-3 py-2">{line.label}</td>
+              <td className="px-3 py-2 text-right tnum whitespace-nowrap">{sign} {fmtMoney(line.amount, currency)}</td>
+            </tr>)}
+        </tbody>
+        <tfoot className="border-t bg-muted/30 font-semibold">
+          <tr><td className="px-3 py-2">Ukupno {title.toLocaleLowerCase('sr-Latn')}</td><td className="px-3 py-2 text-right tnum whitespace-nowrap">{fmtMoney(total, currency)}</td></tr>
+        </tfoot>
+      </table>
+    </section>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {sideTable('Plusevi', pluses, plusTotal, '+')}
+        {sideTable('Minusi', minuses, minusTotal, '−')}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <div className="rounded-lg border px-3 py-2 text-xs"><span className="text-muted-foreground">Razlika · plusevi − minusi</span><b className="mt-1 block tnum text-sm">{fmtMoney(difference, currency)}</b></div>
+        <div className="rounded-lg border px-3 py-2 text-xs"><span className="text-muted-foreground">Očekivana gotovina za isplatu</span><b className="mt-1 block tnum text-sm">{fmtMoney(b.cashPayment ?? difference, currency)}</b></div>
+        <div className="rounded-lg border px-3 py-2 text-xs"><span className="text-muted-foreground">Obrok · informativno, nije isplata</span><b className="mt-1 block tnum text-sm">{fmtMoney(b.mealAllowance ?? 0, currency)}</b></div>
+      </div>
+      {numeric(b.slavaPaidAmount) > 0 && <p className="text-xs text-muted-foreground">Slava · {fmtMoney(b.slavaPaidAmount, currency)} (već je uključena u osnovicu)</p>}
+      {(carriedDays > 0 || reducedQuotaDays > 0) && <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        Preneti slobodni dani: {carriedDays > 0 ? `+${fmtNum(carriedDays, 0)} dana` : '0 dana'} · Umanjenje kvote zbog prenetih dana: {reducedQuotaDays > 0 ? `−${fmtNum(reducedQuotaDays, 0)} dana` : '0 dana'}. Dani su prikazani informativno i nisu deo novčanog zbira.
+      </p>}
+      <div className="grid gap-2 sm:grid-cols-2 text-xs">
+        <div className="rounded-lg border px-3 py-2"><span className="text-muted-foreground">Stvarno dato na ruke</span><b className="mt-1 block tnum">{b.actualCashPaid == null ? 'Nije uneto' : fmtMoney(b.actualCashPaid, currency)}</b></div>
+        <div className="rounded-lg border px-3 py-2"><span className="text-muted-foreground">Prenos za sledeći mesec</span><b className="mt-1 block tnum">{b.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(b.cashCarryOut, currency)}</b></div>
+      </div>
+    </div>
+  );
+}
+
+export function CalcDialog({ row, onClose, currency, showMoney, period, employee, monthlyOffDayQuota = 4, adjustments = [] }: {
   row: HourRow | null;
   onClose: () => void;
   currency: string;
   showMoney: boolean;
   period?: string;
   employee?: EmployeeStatementInfo;
+  monthlyOffDayQuota?: number;
   adjustments?: StatementAdjustment[];
 }) {
   const print = () => {
@@ -102,38 +201,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       {showMoney && row.payBreakdown && (
         <div className="payslip-pay">
           <h2>Procena zarade · {row.payBreakdown.payMode}</h2>
-          <table><tbody>
-            <tr><td>Osnovica</td><td>{fmtMoney(row.payBreakdown.basePay, currency)}</td></tr>
-            <tr><td>Korekcija sati</td><td>{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</td></tr>
-            <tr><td>Satnica za obračun</td><td>{fmtMoney(row.payBreakdown.hourlyRate, currency)}</td></tr>
-            <tr><td>Slava</td><td>{fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}</td></tr>
-            <tr><td>Naknada za bolovanje</td><td>{fmtMoney(row.payBreakdown.sickPaidAmount ?? 0, currency)}</td></tr>
-            <tr><td>Noćni dodatak</td><td>{fmtMoney(row.payBreakdown.nightPremium, currency)}</td></tr>
-            <tr><td>Dodatak za prekovremeni rad</td><td>{fmtMoney(row.payBreakdown.overtimePay, currency)}</td></tr>
-            <tr><td>Nagrada</td><td>{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</td></tr>
-            <tr><td>Kazna</td><td>{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</td></tr>
-            <tr><td>Manjak</td><td>{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</td></tr>
-            <tr><td>Odbitak izvršitelja</td><td>{fmtMoney(row.payBreakdown.executorDeduction ?? 0, currency)}</td></tr>
-            <tr><td>Korekcije ukupno</td><td>{fmtMoney(row.payBreakdown.adjustments, currency)}</td></tr>
-            <tr><td>Isplata neiskorišćenih slobodnih dana</td><td>{fmtMoney(row.payBreakdown.offDayPayout ?? 0, currency)}</td></tr>
-            <tr><td>Odbitak za dane preko kvote</td><td>{fmtMoney(row.payBreakdown.offDayDeduction ?? 0, currency)}</td></tr>
-            <tr><td>Dnevnice po sektorima · ukupno</td><td>{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</td></tr>
-            {(row.payBreakdown.dailySectorWages ?? []).map(item => <tr key={item.departmentId}>
-              <td>Dnevnica · {item.departmentName}</td>
-              <td>{fmtMoney(item.amount, currency)}</td>
-            </tr>)}
-            <tr><td>Rate pozajmica</td><td>{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</td></tr>
-            <tr className="payslip-total"><td>Neto zarada nakon rate</td><td>{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</td></tr>
-            <tr><td>Taksi prevoz</td><td>{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
-            <tr><td>Obrok korišćen od firme · informativno, nije deo isplate</td><td>{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</td></tr>
-            {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
-            <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
-            <tr><td>Prenos iz prethodnog meseca</td><td>{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</td></tr>
-            <tr><td>Očekivana gotovina</td><td>{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</td></tr>
-            <tr><td>Stvarno dato na ruke</td><td>{row.payBreakdown.actualCashPaid == null ? 'Nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, currency)}</td></tr>
-            <tr><td>Prenos za sledeći mesec</td><td>{row.payBreakdown.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(row.payBreakdown.cashCarryOut, currency)}</td></tr>
-            <tr className="payslip-total"><td>Procena zarade (bez prevoza i obroka)</td><td>{fmtMoney(row.payBreakdown.total, currency)}</td></tr>
-          </tbody></table>
+          <MoneyBreakdown row={row} currency={currency} monthlyOffDayQuota={monthlyOffDayQuota} />
         </div>
       )}
       <p className="payslip-footer">Generisano iz evidencije rasporeda · {new Date().toLocaleDateString('sr-Latn-RS')}</p>
@@ -164,37 +232,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
               </div>
               {showMoney && row.payBreakdown && <div className="rounded-lg border bg-muted/30 p-3 text-xs">
                 <div className="mb-2 font-semibold">Procena zarade · {row.payBreakdown.payMode}</div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <div>Osnovica <b className="block tnum">{fmtMoney(row.payBreakdown.basePay, currency)}</b></div>
-                  <div>Korekcija sati <b className="block tnum">{fmtMoney(row.payBreakdown.hoursAdjustment ?? 0, currency)}</b></div>
-                  <div>Satnica <b className="block tnum">{fmtMoney(row.payBreakdown.hourlyRate, currency)}</b></div>
-                  <div>Slava <b className="block tnum">{fmtMoney(row.payBreakdown.slavaPaidAmount ?? 0, currency)}</b></div>
-                  <div>Naknada za bolovanje <b className="block tnum">{fmtMoney(row.payBreakdown.sickPaidAmount ?? 0, currency)}</b></div>
-                  <div>Noćni dodatak <b className="block tnum">{fmtMoney(row.payBreakdown.nightPremium, currency)}</b></div>
-                  <div>Dodatak za prekovremene <b className="block tnum">{fmtMoney(row.payBreakdown.overtimePay, currency)}</b></div>
-                  <div>Nagrada <b className="block tnum">{fmtMoney(row.payBreakdown.bonus ?? 0, currency)}</b></div>
-                  <div>Kazna <b className="block tnum">{fmtMoney(row.payBreakdown.fine ?? 0, currency)}</b></div>
-                  <div>Manjak <b className="block tnum">{fmtMoney(row.payBreakdown.shortage ?? 0, currency)}</b></div>
-                  <div>Odbitak izvršitelja <b className="block tnum">{fmtMoney(row.payBreakdown.executorDeduction ?? 0, currency)}</b></div>
-                  <div>Korekcije ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.adjustments, currency)}</b></div>
-                  <div>Isplata neiskorišćenih slobodnih dana <b className="block tnum">{fmtMoney(row.payBreakdown.offDayPayout ?? 0, currency)}</b></div>
-                  <div>Odbitak za dane preko kvote <b className="block tnum">{fmtMoney(row.payBreakdown.offDayDeduction ?? 0, currency)}</b></div>
-                   <div>Dnevnice po sektorima · ukupno <b className="block tnum">{fmtMoney(row.payBreakdown.dailySectorWageTotal ?? 0, currency)}</b></div>
-                   {(row.payBreakdown.dailySectorWages ?? []).map(item => <div key={item.departmentId}>
-                     Dnevnica · {item.departmentName}
-                     <b className="block tnum">{fmtMoney(item.amount, currency)}</b>
-                   </div>)}
-                   <div>Rate pozajmica <b className="block tnum">{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</b></div>
-                   <div>Neto zarada nakon odbitaka <b className="block tnum">{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</b></div>
-                  <div>Taksi prevoz <b className="block tnum">{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
-                   <div>Obrok korišćen od firme · informativno, nije deo isplate <b className="block tnum">{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</b></div>
-                   <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
-                   <div>Prenos iz prethodnog meseca <b className="block tnum">{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</b></div>
-                   <div>Očekivana gotovina <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>
-                   <div>Stvarno dato na ruke <b className="block tnum">{row.payBreakdown.actualCashPaid == null ? 'Nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, currency)}</b></div>
-                   <div>Prenos za sledeći mesec <b className="block tnum">{row.payBreakdown.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(row.payBreakdown.cashCarryOut, currency)}</b></div>
-                  <div>Procena zarade (bez prevoza i obroka) <b className="block tnum">{fmtMoney(row.payBreakdown.total, currency)}</b></div>
-                </div>
+                <MoneyBreakdown row={row} currency={currency} monthlyOffDayQuota={monthlyOffDayQuota} />
                 {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
               </div>}
               {showMoney ? (

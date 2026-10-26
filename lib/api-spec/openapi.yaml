@@ -681,6 +681,7 @@ components:
             sickPaidDays: {type: integer}
             sickDailyRate: {type: number}
             sickPaidAmount: {type: number}
+            sickDayDeduction: {type: number, description: Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours.}
             bankPayment: {type: number}
             transportRate: {type: number}
             transportEligibleDays: {type: integer}
