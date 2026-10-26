@@ -124,6 +124,7 @@ router.post("/payroll-runs", async (req, res) => {
       const pay = row.payBreakdown;
       if (!pay) return sum;
       sum.bankPayment += pay.bankPayment;
+       sum.advancePayment += pay.advancePayment ?? 0;
       sum.transportAllowance += pay.transportAllowance ?? 0;
       sum.mealAllowance += pay.mealAllowance ?? 0;
       sum.cashPayment += pay.cashPayment ?? 0;
@@ -137,7 +138,7 @@ router.post("/payroll-runs", async (req, res) => {
       sum.fine += pay.fine;
       sum.shortage += pay.shortage;
       return sum;
-    }, { bankPayment: 0, cashPayment: 0, cashCarryIn: 0, actualCashPaid: 0, cashCarryOut: 0,
+    }, { bankPayment: 0, advancePayment: 0, cashPayment: 0, cashCarryIn: 0, actualCashPaid: 0, cashCarryOut: 0,
       cashReconciledEmployees: 0, transportAllowance: 0, mealAllowance: 0, loanDeduction: 0, netPay: 0, bonus: 0, fine: 0, shortage: 0 });
     const run = await putRecord(c, "payrollRuns", {
       month, createdAt: new Date().toISOString(), currency: (await settings(c)).currency,

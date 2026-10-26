@@ -369,6 +369,7 @@ components:
         employeeId: {type: string}
         month: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
         accountAmount: {type: number, minimum: 0}
+        advanceAmount: {type: number, minimum: 0, default: 0, description: "Advance paid during the month, separate from the bank transfer and deducted from the remaining payout."}
         actualCashPaid: {type: ["number", "null"], minimum: 0}
         note: {type: string}
         version: {type: integer}
@@ -634,7 +635,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, advancePayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -684,6 +685,7 @@ components:
             sickPaidAmount: {type: number}
             sickDayDeduction: {type: number, description: Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours.}
             bankPayment: {type: number}
+            advancePayment: {type: number, description: "Advance already paid during the month, separately deducted from the remaining cash payout."}
             transportRate: {type: number}
             transportEligibleDays: {type: integer}
             transportAllowance: {type: number}

@@ -36,6 +36,9 @@ export const getWorkspaceResponseDepartmentsItemDailyRateMin = 0;
 export const getWorkspaceResponsePayrollPaymentsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponsePayrollPaymentsItemAccountAmountMin = 0;
 
+export const getWorkspaceResponsePayrollPaymentsItemAdvanceAmountDefault = 0;
+export const getWorkspaceResponsePayrollPaymentsItemAdvanceAmountMin = 0;
+
 export const getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin = 0;
 
 export const getWorkspaceResponseEmployeeLoansItemPrincipalMin = 0.01;
@@ -157,6 +160,7 @@ export const GetWorkspaceResponse = zod.object({
   "employeeId": zod.string(),
   "month": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemMonthRegExp),
   "accountAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemAccountAmountMin),
+  "advanceAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemAdvanceAmountMin).default(getWorkspaceResponsePayrollPaymentsItemAdvanceAmountDefault).describe('Advance paid during the month, separate from the bank transfer and deducted from the remaining payout.'),
   "actualCashPaid": zod.number().min(getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin).nullish(),
   "note": zod.string(),
   "version": zod.number().int()
@@ -327,6 +331,7 @@ export const GetWorkspaceResponse = zod.object({
   "sickPaidAmount": zod.number().optional(),
   "sickDayDeduction": zod.number().optional().describe('Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours.'),
   "bankPayment": zod.number(),
+  "advancePayment": zod.number().describe('Advance already paid during the month, separately deducted from the remaining cash payout.'),
   "transportRate": zod.number().optional(),
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
@@ -783,6 +788,7 @@ export const GetAnalyticsResponse = zod.object({
   "sickPaidAmount": zod.number().optional(),
   "sickDayDeduction": zod.number().optional().describe('Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours.'),
   "bankPayment": zod.number(),
+  "advancePayment": zod.number().describe('Advance already paid during the month, separately deducted from the remaining cash payout.'),
   "transportRate": zod.number().optional(),
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
@@ -894,6 +900,7 @@ export const SavePayrollRunResponse = zod.object({
   "sickPaidAmount": zod.number().optional(),
   "sickDayDeduction": zod.number().optional().describe('Regular monthly-pay value replaced by the fixed sick-day payout; sick-leave hours are credited so they are not also deducted as missing hours.'),
   "bankPayment": zod.number(),
+  "advancePayment": zod.number().describe('Advance already paid during the month, separately deducted from the remaining cash payout.'),
   "transportRate": zod.number().optional(),
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),

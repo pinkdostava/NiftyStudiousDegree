@@ -66,7 +66,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   offDayResolutions: z.object({ ...base, employeeId: name, month,
     policy: z.enum(["pending", "carry_unused", "pay_unused", "deduct_excess", "reduce_next_month"]),
   }),
-  payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money,
+  payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money, advanceAmount: money.default(0),
     actualCashPaid: z.preprocess(value => value === "" ? null : value, z.union([z.null(), money]).optional()),
     note: z.string().max(20000).default("") }),
   employeeLoans: z.object({ ...base, employeeId: name, principal: money.min(0.01, "Iznos pozajmice mora biti najmanje 0,01 RSD."),

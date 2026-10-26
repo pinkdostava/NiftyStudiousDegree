@@ -101,7 +101,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Sati</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtNum(row.nightHours)}</td><td className="px-2 py-2 text-right tnum">{fmtNum(row.overtimeHours)}</td>
@@ -124,6 +124,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
               </div>
             </td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bankPayment ?? 0, run.currency)}</td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.advancePayment ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.cashPayment ?? row.estimatedPay, run.currency)}
               <div className="text-[10px] text-muted-foreground">dato {row.payBreakdown?.actualCashPaid == null ? 'nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, run.currency)}</div>
               <div className="text-[10px] text-muted-foreground">prenos {row.payBreakdown?.cashCarryOut == null ? '—' : fmtMoney(row.payBreakdown.cashCarryOut, run.currency)}</div>
@@ -189,7 +190,7 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
             <Field label="Mesec"><Input type="month" value={m} onChange={(e) => setM(e.target.value)} data-testid="input-adjustment-month" /></Field>
             <Field label={`Iznos (${ws.settings.currency})`} hint={adjustmentType === 'other' ? 'Ostala korekcija može biti plus ili minus.' : 'Unesite iznos kao pozitivan broj.'} className="col-span-2"><Input type="number" step="0.01" min={adjustmentType === 'other' ? undefined : 0} value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="input-adjustment-amount" /></Field>
           </div>
-          <Field label="Opis"><Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="npr. Bonus za vikend, akontacija" data-testid="input-adjustment-label" /></Field>
+          <Field label="Opis"><Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="npr. Bonus za vikend, manjak inventara" data-testid="input-adjustment-label" /></Field>
           {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}
           <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending} data-testid="button-save-adjustment">Sačuvaj</Button></DialogFooter>
         </form>
@@ -203,6 +204,7 @@ export default function PayrollPage() {
   const [month, setMonth] = useState(currentMonth());
   const [calc, setCalc] = useState<HourRow | null>(null);
   const [bankAmounts, setBankAmounts] = useState<Record<string, string>>({});
+  const [advanceAmounts, setAdvanceAmounts] = useState<Record<string, string>>({});
   const [cashAmounts, setCashAmounts] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
   const [edit, setEdit] = useState<Adjustment | null>(null);
@@ -244,6 +246,7 @@ export default function PayrollPage() {
   const totalAdj = adjs.reduce((s, a) => s + a.amount, 0);
   const totalBank = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.bankPayment ?? 0), 0) ?? 0;
   const totalCash = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.cashPayment ?? 0), 0) ?? 0;
+  const totalAdvance = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.advancePayment ?? 0), 0) ?? 0;
   const totalTransport = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.transportAllowance ?? 0), 0) ?? 0;
   const totalMeal = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.mealAllowance ?? 0), 0) ?? 0;
   const dailyWageRows = (an.data?.rows ?? []).flatMap(row =>
@@ -267,8 +270,11 @@ export default function PayrollPage() {
   const totalCarryOut = reconciledCashRows.reduce((sum, r) => sum + Number(r.payBreakdown?.cashCarryOut ?? 0), 0);
   const savePayment = (row: HourRow) => {
     const existing = paymentFor(row.employeeId);
-    const raw = bankAmounts[bankFieldKey(row.employeeId)] ?? String(existing?.accountAmount ?? 0);
+    const fieldKey = bankFieldKey(row.employeeId);
+    const raw = bankAmounts[fieldKey] ?? String(existing?.accountAmount ?? 0);
     const amount = Number(raw);
+    const advanceRaw = advanceAmounts[fieldKey] ?? String(existing?.advanceAmount ?? 0);
+    const advanceAmount = Number(advanceRaw);
     const cashRaw = cashAmounts[cashFieldKey(row.employeeId)] ?? (existing?.actualCashPaid == null ? '' : String(existing.actualCashPaid));
     const actualCashPaid = cashRaw.trim() === '' ? null : Number(cashRaw);
     const total = Number(row.payBreakdown?.netPay ?? row.estimatedPay ?? 0);
@@ -276,15 +282,19 @@ export default function PayrollPage() {
       toast({ title: 'Unesite važeći iznos isplate preko računa.', variant: 'destructive' });
       return;
     }
-    if (amount > total) {
-      toast({ title: 'Iznos preko računa ne može biti veći od procene nakon odbitka rate pozajmice.', variant: 'destructive' });
+    if (!Number.isFinite(advanceAmount) || advanceAmount < 0) {
+      toast({ title: 'Unesite važeći iznos akontacije.', variant: 'destructive' });
+      return;
+    }
+    if (amount + advanceAmount > total) {
+      toast({ title: 'Uplata preko računa i akontacija zajedno ne mogu biti veće od procene nakon odbitka rate pozajmice.', variant: 'destructive' });
       return;
     }
     if (actualCashPaid !== null && (!Number.isFinite(actualCashPaid) || actualCashPaid < 0)) {
       toast({ title: 'Unesite važeći iznos stvarno date gotovine.', variant: 'destructive' });
       return;
     }
-    const data: Record<string, unknown> = { employeeId: row.employeeId, month, accountAmount: amount, actualCashPaid, note: '' };
+    const data: Record<string, unknown> = { employeeId: row.employeeId, month, accountAmount: amount, advanceAmount, actualCashPaid, note: '' };
     if (existing) { data.id = existing.id; data.version = existing.version; }
     saveRecord.mutate({ kind: 'payrollPayments', data }, {
       onSuccess: () => toast({ title: 'Isplate i prenos su sačuvani' }),
@@ -310,17 +320,18 @@ export default function PayrollPage() {
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
         actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
-       <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod mesečne plate ostvareni sati se porede sa ugovorenim mesečnim fondom; manjak umanjuje, a višak uvećava platu po toj satnici. Prekovremeni procenat prikazuje se posebno. Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
+       <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod mesečne plate ostvareni sati se porede sa ugovorenim fondom; višak i manjak prikazuju se kao jedna neto korekcija. Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-9 gap-3 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-10 gap-3 mb-4">
             <Stat label="Procena ukupno" value={fmtMoney(totalPay, cur)} testId="stat-total-pay" />
             <Stat label="Korekcije neto" value={fmtMoney(totalAdj, cur)} hint={`${adjs.length} stavki`} />
             <Stat label="Preko računa" value={fmtMoney(totalBank, cur)} />
+            <Stat label="Akontacije" value={fmtMoney(totalAdvance, cur)} hint="Isplaćeno tokom meseca; odbija se od preostale isplate." />
             <Stat label="Prevoz (odvojeno)" value={fmtMoney(totalTransport, cur)} hint="Podešava se u profilu zaposlenog." />
              <Stat label="Obrok korišćen od firme" value={fmtMoney(totalMeal, cur)} hint={`${fmtNum(an.data?.rows.reduce((sum, row) => sum + Number(row.payBreakdown?.mealDays ?? 0), 0) ?? 0, 0)} dana · informativna vrednost, nije isplata`} />
-             <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa + prevoz + prethodni prenos" />
+             <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa − akontacija + prevoz + prethodni prenos" />
             <Stat label="Obračunato sati" value={fmtNum(num(an.data?.totals.actualHours))} />
             <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
@@ -336,7 +347,7 @@ export default function PayrollPage() {
             <Stat label="Rate pozajmica po planu" value={fmtMoney(totalLoanDeduction, cur)} />
               {hasMonthlyPayOffDayRows && <Stat label="Isplata neiskorišćenih slobodnih dana" value={fmtMoney(totalOffDayPayout, cur)} />}
               {hasMonthlyPayOffDayRows && <Stat label="Odbitak za višak slobodnih dana" value={fmtMoney(totalOffDayDeduction, cur)} />}
-             <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa i taksi prevoza" />
+              <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa, akontacije i taksi prevoza" />
           </div>
            {ws.settings.extraOffDayPolicy === 'unpaid' && hasUnpaidMonthlyOffDayExcess && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote kod zaposlenih na mesečnoj plati su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
            <div className="mb-4">
@@ -367,20 +378,23 @@ export default function PayrollPage() {
                   {payrollRows.length === 0 ? <p className="p-4 text-center text-xs text-muted-foreground">Nema zaposlenih koji odgovaraju pretrazi.</p> : <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
+                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Obračunato h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {payrollRows.map((r) => {
                         const savedPayment = paymentFor(r.employeeId);
                         const fieldKey = bankFieldKey(r.employeeId);
                         const value = bankAmounts[fieldKey] ?? String(savedPayment?.accountAmount ?? 0);
+                        const advanceValue = advanceAmounts[fieldKey] ?? String(savedPayment?.advanceAmount ?? 0);
                         const cashKey = cashFieldKey(r.employeeId);
                         const cashValue = cashAmounts[cashKey] ?? (savedPayment?.actualCashPaid == null ? '' : String(savedPayment.actualCashPaid));
                         const bank = Number(value);
+                        const advance = Number(advanceValue);
                         const transport = Number(r.payBreakdown?.transportAllowance ?? 0);
                         const carryIn = Number(r.payBreakdown?.cashCarryIn ?? 0);
-                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) + transport;
-                        const cashBeforeFloor = bankAmounts[fieldKey] === undefined
+                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) - (Number.isFinite(advance) ? advance : 0) + transport;
+                        const hasEditedPayout = bankAmounts[fieldKey] !== undefined || advanceAmounts[fieldKey] !== undefined;
+                        const cashBeforeFloor = !hasEditedPayout
                           ? Number(r.payBreakdown?.cashBaseDue ?? currentBaseCash) + carryIn
                           : currentBaseCash + carryIn;
                         const cashDue = Math.max(0, cashBeforeFloor);
@@ -472,6 +486,10 @@ export default function PayrollPage() {
                                 onChange={e => setBankAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
                             </div>
                           </td>
+                          <td className="px-2 py-2 text-right">
+                            <Input aria-label={`Akontacija isplaćena tokom meseca za ${r.name}`} className="ml-auto h-8 w-28 text-right tnum" type="number" min={0} step="0.01" value={advanceValue}
+                              onChange={e => setAdvanceAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
+                          </td>
                           <td className="px-2 py-2 text-right tnum font-semibold">
                             {fmtMoney(cashDue, cur)}
                             <div className="text-[10px] font-normal text-muted-foreground">prenos {fmtMoney(carryIn, cur)}</div>
@@ -480,7 +498,7 @@ export default function PayrollPage() {
                             <div className="flex min-w-44 items-center justify-end gap-1">
                               <Input aria-label={`Stvarno data gotovina za ${r.name}`} className="h-8 w-28 text-right tnum" type="number" min={0} step="0.01" value={cashValue}
                                 onChange={e => setCashAmounts(prev => ({ ...prev, [cashKey]: e.target.value }))} placeholder="Unesite iznos" />
-                              <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" aria-label={`Sačuvaj isplate za ${r.name}`} title="Sačuvaj uplatu preko računa i gotovinu" disabled={saveRecord.isPending}
+                              <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" aria-label={`Sačuvaj isplate za ${r.name}`} title="Sačuvaj uplatu preko računa, akontaciju i gotovinu" disabled={saveRecord.isPending}
                                 onClick={() => savePayment(r)}><Save className="h-3.5 w-3.5" /></Button>
                             </div>
                           </td>

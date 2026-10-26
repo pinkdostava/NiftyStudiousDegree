@@ -109,6 +109,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   addMinus('Izvršitelj', executor);
   addMinus('Slobodni dani preko kvote', b.offDayDeduction);
   addMinus('Isplaćeno preko računa', b.bankPayment);
+  addMinus('Akontacija isplaćena tokom meseca', b.advancePayment);
   if (otherAdjustments < 0) addMinus('Ostale stavke', otherAdjustments);
   if (cashCarryIn < 0) addMinus('Preplata preneta iz prethodnog meseca', cashCarryIn);
 

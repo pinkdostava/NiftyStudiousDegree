@@ -267,7 +267,10 @@ router.post("/records/:kind", async (req, res) => {
       if (!employee) throw new HrError(400, "Zaposleni ne postoji.");
       const existingPayment = all.find(r => r.kind === kind && r.id !== input.id &&
         r.employeeId === input.employeeId && r.month === input.month);
-      if (existingPayment) throw new HrError(409, "Isplata preko računa za ovog zaposlenog i mesec već postoji.");
+      if (existingPayment) throw new HrError(409, "Evidencija isplata za ovog zaposlenog i mesec već postoji.");
+      if (!Object.hasOwn(req.body, "advanceAmount") && old?.advanceAmount != null) {
+        input.advanceAmount = old.advanceAmount;
+      }
       if (!Object.hasOwn(req.body, "actualCashPaid") && old?.actualCashPaid != null) {
         input.actualCashPaid = old.actualCashPaid;
       }
@@ -275,10 +278,11 @@ router.post("/records/:kind", async (req, res) => {
       const payRow = report.rows.find(r => r.employeeId === input.employeeId);
       const employeePay = payRow?.estimatedPay ?? 0;
       const netPay = payRow?.payBreakdown?.netPay ?? employeePay;
-      if (input.accountAmount > netPay) throw new HrError(400, "Iznos isplaćen preko računa ne može biti veći od procene nakon odbitka rate pozajmice.");
+      const advanceAmount = Number(input.advanceAmount ?? 0);
+      if (input.accountAmount + advanceAmount > netPay) throw new HrError(400, "Uplata preko računa i akontacija zajedno ne mogu biti veće od procene nakon odbitka rate pozajmice.");
       input.cashBaseDue = input.actualCashPaid == null
         ? null
-        : Math.round((netPay - input.accountAmount +
+        : Math.round((netPay - input.accountAmount - advanceAmount +
           Number(payRow?.payBreakdown?.transportAllowance ?? 0) +
           Number.EPSILON) * 100) / 100;
     }

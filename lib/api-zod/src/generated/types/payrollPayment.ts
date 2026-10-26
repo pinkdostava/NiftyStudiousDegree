@@ -13,6 +13,11 @@ export interface PayrollPayment {
   /** @minimum 0 */
   accountAmount: number;
   /**
+     * Advance paid during the month, separate from the bank transfer and deducted from the remaining payout.
+     * @minimum 0
+     */
+  advanceAmount?: number;
+  /**
      * @minimum 0
      * @nullable
      */
