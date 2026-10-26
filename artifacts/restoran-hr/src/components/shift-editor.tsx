@@ -12,7 +12,8 @@ import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { effectivePlannedEnd, plannedShiftDeltaHours, shiftDurationMinutes } from '@/lib/shift-hours';
 
 export type CellTarget = {
   employee?: Employee;
@@ -31,8 +32,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
-  const [extraPlannedHours, setExtraPlannedHours] = useState('0');
-  const [reducedWorkHours, setReducedWorkHours] = useState('0');
   const [hasActual, setHasActual] = useState(false);
   const [as, setAs] = useState('');
   const [ae, setAe] = useState('');
@@ -47,9 +46,10 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
     setEmployeeId(target.employee?.id ?? '');
     setShiftTypeId(initialTypeId);
-    setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? '');
-    setExtraPlannedHours(String((en?.extraPlannedMinutes ?? 0) / 60));
-    setReducedWorkHours(String((en?.reducedWorkMinutes ?? 0) / 60));
+    setPs(en?.plannedStart ?? initialType?.start ?? '');
+    setPe(en?.plannedStart && en?.plannedEnd
+      ? effectivePlannedEnd(en)
+      : en?.plannedEnd ?? initialType?.end ?? '');
     setHasActual(!!(en?.actualStart || en?.actualEnd));
     setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? '');
     setNote(en?.note ?? ''); setErr(null); setConfirmMultiAssignment(false);
@@ -78,7 +78,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     setShiftTypeId(id);
     const t = ws.shiftTypes.find((s) => s.id === id);
     if (t) { setPs(t.start || ''); setPe(t.end || ''); }
-    if (t?.category !== 'work') { setExtraPlannedHours('0'); setReducedWorkHours('0'); }
   };
   const currentEmployeeId = target?.employee?.id ?? employeeId;
   const otherSameDayEntries = (target?.entriesForDay ?? []).filter((entry) =>
@@ -92,6 +91,13 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   }).filter(Boolean).join(', ');
   const overnight = ps && pe && pe <= ps && st?.category === 'work';
   const actualOvernight = hasActual && as && ae && ae <= as;
+  const plannedDeltaHours = st?.category === 'work' && ps && pe
+    ? plannedShiftDeltaHours({ plannedStart: ps, plannedEnd: pe }, st)
+    : null;
+  const plannedHours = ps && pe ? shiftDurationMinutes(ps, pe) / 60 : null;
+  const standardHours = st?.category === 'work' && st.start && st.end
+    ? shiftDurationMinutes(st.start, st.end) / 60
+    : null;
 
   const performSave = (confirmed: boolean) => {
     if (!target) return;
@@ -107,8 +113,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
         plannedStart: ps || undefined, plannedEnd: pe || undefined,
-        extraPlannedMinutes: st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
-        reducedWorkMinutes: st?.category === 'work' ? Math.round((Number(reducedWorkHours) || 0) * 60) : 0,
+        extraPlannedMinutes: 0,
+        reducedWorkMinutes: 0,
         ...(confirmed ? { confirmMultiAssignment: true } : {}),
         actualStart: hasActual ? as : null, actualEnd: hasActual ? ae : null,
         note,
@@ -190,29 +196,21 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <Field label="Od"><Input type="time" value={ps} onChange={(e) => setPs(e.target.value)} data-testid="input-planned-start" /></Field>
                 <Field label="Do"><Input type="time" value={pe} onChange={(e) => setPe(e.target.value)} data-testid="input-planned-end" /></Field>
               </div>
-              {st?.category === 'work' && (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <Field label="Dodatno planirano vreme (sati)">
-                      <Input type="number" min={0} max={24} step={0.25} value={extraPlannedHours}
-                        onChange={(e) => setExtraPlannedHours(e.target.value)} data-testid="input-extra-planned-hours" />
-                    </Field>
-                    <p className="mt-1 text-[11px] text-muted-foreground">Koraci su po 0,25 h (15 min). Dodaje se na kraj smene i ulazi u obračun ako stvarno vreme nije uneto.</p>
-                  </div>
-                  <div>
-                    <Field label="Umanjenje rada (sati)">
-                      <Input type="number" min={0} max={24} step={0.25} value={reducedWorkHours}
-                        onChange={(e) => setReducedWorkHours(e.target.value)} data-testid="input-reduced-work-hours" />
-                    </Field>
-                    <p className="mt-1 text-[11px] text-muted-foreground">Koraci su po 0,25 h (15 min). Oduzima se od obračunatih sati ako stvarno vreme nije uneto.</p>
-                  </div>
-                </div>
+              {plannedDeltaHours != null && plannedHours != null && standardHours != null && (
+                <p className="rounded-md bg-muted px-3 py-2 text-xs tnum" aria-live="polite" data-testid="planned-hours-delta">
+                  Standardna smena: {fmtNum(standardHours)} h · planirano: {fmtNum(plannedHours)} h ·{' '}
+                  {plannedDeltaHours > 0
+                    ? `višak +${fmtNum(plannedDeltaHours)} h`
+                    : plannedDeltaHours < 0
+                    ? `manjak −${fmtNum(Math.abs(plannedDeltaHours))} h`
+                    : 'bez viška ili manjka'}
+                </p>
               )}
               {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}
             </div>
             <div className="rounded-lg border p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <div><div className="text-xs font-semibold">Stvarno vreme</div><div className="text-[11px] text-muted-foreground">Uneto stvarno vreme ima prednost nad planom, dodatnim vremenom i umanjenjem rada.</div></div>
+                <div><div className="text-xs font-semibold">Stvarno vreme</div><div className="text-[11px] text-muted-foreground">Uneto stvarno vreme ima prednost nad planiranim vremenom u obračunu.</div></div>
                 <Switch checked={hasActual} onCheckedChange={setHasActual} data-testid="switch-actual" />
               </div>
               {hasActual && (

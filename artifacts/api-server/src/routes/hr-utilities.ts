@@ -81,7 +81,7 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Bolovanje dani", "Druga odsustva"];
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Višak prema standardnoj smeni sati", "Manjak prema standardnoj smeni sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Bolovanje dani", "Druga odsustva"];
   if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
@@ -132,14 +132,14 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Umanjenje rada min", "Umanjenje primenjeno min", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
+  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Višak prema standardnoj smeni h", "Manjak prema standardnoj smeni h", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
     const calculated = shift?.category === "work" ? hours(s, shift, rules) : null;
     const displayCode = req.hr.role !== "owner" && shift?.category === "slava" ? "PO" : shift?.code ?? "";
     detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", displayCode, s.plannedStart, s.plannedEnd,
-      s.extraPlannedMinutes ?? 0, s.reducedWorkMinutes ?? 0, calculated?.countedReductionMinutes ?? 0,
+      calculated?.plannedExtraHours ?? 0, calculated?.reducedWorkHours ?? 0,
       s.actualStart ?? "", s.actualEnd ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
       calculated?.actual ?? "", calculated?.night ?? ""].map(v => typeof v === "number" ? v : cleanText(v)));

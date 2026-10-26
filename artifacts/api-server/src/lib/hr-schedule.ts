@@ -76,9 +76,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
   if (shift.category === "work") {
     if (!Number.isInteger(extraPlannedMinutes) || extraPlannedMinutes < 0 || extraPlannedMinutes > 1440 || extraPlannedMinutes % 15 !== 0) throw new HrError(400, "Dodatno planirano vreme mora biti od 0 do 24 sata, u koracima od 0,25 sata.");
     if (!Number.isInteger(reducedWorkMinutes) || reducedWorkMinutes < 0 || reducedWorkMinutes > 1440 || reducedWorkMinutes % 15 !== 0) throw new HrError(400, "Umanjenje rada mora biti od 0 do 24 sata, u koracima od 0,25 sata.");
-    const plannedSpan = duration(data.plannedStart, data.plannedEnd) + extraPlannedMinutes;
-    if (data.plannedStart === data.plannedEnd || plannedSpan > 1440 || plannedSpan - reducedWorkMinutes <= 0 || data.actualStart && data.actualStart === data.actualEnd) {
-      throw new HrError(400, "Umanjenje mora biti kraće od trajanja smene, a obračunato trajanje manje od 24 sata.");
+    const plannedSpan = duration(data.plannedStart, data.plannedEnd) + extraPlannedMinutes - reducedWorkMinutes;
+    if (data.plannedStart === data.plannedEnd || plannedSpan > 1440 || plannedSpan <= 0 || data.actualStart && data.actualStart === data.actualEnd) {
+      throw new HrError(400, "Planirano trajanje smene mora biti veće od nule i najviše 24 sata.");
     }
     for (const other of schedule.filter(s => s.employeeId === e.id && s.id !== old?.id)) {
       const otherShift = all.find(s => s.kind === "shiftTypes" && s.id === other.shiftTypeId);

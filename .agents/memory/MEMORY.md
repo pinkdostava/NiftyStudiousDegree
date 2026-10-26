@@ -8,3 +8,4 @@
 - [Employee start dates](employee-start-dates.md) — all currently existing employee profiles use 2026-01-01 as the hire date.
 - [Schedule import safety](schedule-import-safety.md) — skip ambiguous imports; owners may add past shifts before hire date without changing profiles.
 - [Employee browsing](employee-browsing.md) — employee lists and pickers throughout the HR app must be scrollable and searchable by name or nickname.
+- [Workflow port conflicts](workflow-port-conflict.md) — check for a confirmed stale API process on the configured port before changing workflow settings.
