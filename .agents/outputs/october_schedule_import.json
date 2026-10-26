@@ -1,0 +1,6799 @@
+{
+  "records": [
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "text": "08:00–16:30: 1,2,5–13; 17:30–02:00: 15; 19:30–04:00: 16–18,23–25; 15:30–00:00: 19,20; 18:30–03:00: 22,26–28; 14:00–22:30: 30; 10:00–18:30: 31. Slobodno: 3,4,14,21,29.  "
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "text": "10:00–18:30: 1,2,11; 08:00–16:30: 3,4,20–25,27; 14:00–22:30: 6–9; 16:30–01:00: 10,31; 17:30–02:00: 13,14,28–30; 18:30–03:00: 15–18. Slobodno: 5,12,19,26.  "
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "text": "17:30–02:00: 1,2,4,12; 18:30–03:00: 5–11,29–31; 14:00–22:30: 16–18; 08:00–17:30: 19; 10:00–18:30: 20–27. Slobodno: 3,13–15,28.  "
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "text": "18:30–03:00: 1–4,12,14–20; 10:00–18:30: 6–10; 17:30–02:00: 11; 14:00–22:30: 21–25; 08:00–16:30: 26,28–30. Slobodno: 5,13,27,31.  "
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "text": "18:30–03:00: 1–9,13,21,23–26; 14:00–22:30: 11; 10:00–18:30: 12,14,28–30; 08:00–16:30: 15–18,31; 17:30–02:00: 22. Slobodno: 10,19,20,27.  "
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "text": "16:30–01:00: 1,3–9,11–13,21–23,25,30; 15:00–00:00: 2; 14:00–22:30: 14,20,26–29,31; 10:00–18:30: 15–19. Slobodno: 10,24.  "
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "text": "14:00–22:30: 1; 10:00–18:30: 3–5,13; 17:30–02:00: 7–10; 18:30–03:00: 11; 08:00–16:30: 14. Slobodno: 6.  "
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "text": "16:30–01:00: 14–18,26,27; 18:30–03:00: 19,20,29–31; 17:30–02:00: 21,23–25. Slobodno: 22,28.  "
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "text": "03:00–07:00: 1–13.  "
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Ložači",
+      "text": "03:00–07:00: 14–18.  "
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "text": "03:00–07:00: 19,20,22–28.  "
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Ložači",
+      "text": "03:00–07:00: 21.  "
+    },
+    {
+      "employee": "Darko",
+      "sector": "Ložači",
+      "text": "03:00–07:00: 29–31.  "
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "text": "05:00–09:00: 1–3,5–10,12–17,19–24,26–31.  "
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Čišćenje lokala",
+      "text": "05:00–09:00: 4,11.  "
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "text": "17:30–02:00: 1; 10:00–18:30: 2,15,20,21,26; 12:00–20:30: 3,6–13; 18:30–03:00: 3,4,16–18,28–31; 09:00–17:30: 22–25. Slobodno: 5,19,27. 14. oktobar: slava (upisano u koloni slobodan dan).  "
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "text": "18:30–03:00: 1,23; 20:00–03:00: 6,7; 17:30–02:00: 9,15–18,30,31; 15:30–00:00: 11,19; 14:30–20:00: 14. Slobodno: 2–6,8,10,13,20–22,24–29. 6. oktobar: smena i slobodan dan upisani istovremeno.  "
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "text": "18:30–03:00: 2–6,8–11,13,15,19–21,23–27; 15:30–00:00: 16,17,31; 12:00–20:30: 18; 14:30–23:00: 29,30. Slobodno: 1,7,12,22,28.  "
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "text": "18:30–03:00: 1,16–20,30,31; 10:00–18:30: 3–8,12–14; 09:00–17:30: 9,10; 08:00–16:30: 11; 12:00–20:30: 22–28. Slobodno: 2,15,21,29.  "
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "text": "17:30–02:00: 10; 20:00–03:00: 12; 20:00–01:00: 13,14. Slobodno: 2–5,7–9,11,15–28,30,31. Ostali dani nisu označeni u sektoru.  "
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "text": "15:30–00:00: 2; 10:00–18:30: 15–17,19,27–29; 12:00–20:30: 20,21; 18:30–03:00: 22; 17:30–02:00: 23–25; 08:00–16:30: 30,31. Slobodno: 12,18,26.  "
+    },
+    {
+      "employee": "Ognjen",
+      "sector": "Konobari",
+      "text": "18:30–03:00: 2.  "
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "text": "07:00–16:30: 1; 10:00–18:30: 2; 07:00–15:30: 3,4,6–14,19,20,22–28,31; 07:00–17:00: 15,29; 09:00–17:30: 16,18. Slobodno: 5,17,21,30.  "
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "text": "16:30–02:00: 1; 14:30–22:00: 2; 10:00–18:30: 3–5,7,15,19,28,29; 12:00–20:30: 6,16–18; 18:30–03:00: 9–13,21–26,30,31. Slobodno: 8,14,20,27.  "
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "text": "10:00–18:30: 1,13,14,21,26,27; 17:30–02:00: 2; 15:30–00:00: 3–5,9–12,22–25,30,31; 18:30–03:00: 7,8,16–18; do 01:00: 19; 17:00–03:00: 29. Slobodno: 6,15,20,28. 19. oktobar: u tabeli piše samo 'do 01.00' bez početka smene.  "
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "text": "18:30–03:00: 2–4,6–11,22–25,28; 15:30–00:00: 13,14,17; 17:00–03:00: 15,21; 17:30–02:00: 16,18; 15:30–02:00: 20,26,27; 10:00–18:30: 30,31. Slobodno: 1,5,12,19,29.      RASPORED 2026 • OKTOBAR                                                                                    Strana 2"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "text": "18:30–03:00: 1–6,27–31; 10:00–18:30: 8–12,22–25. Slobodno: 7,13,26. Bolovanje: 14–21. oktobar.  "
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "text": "07:00–15:30: 2,5,17,30; 10:00–18:30: 3,4; 18:30–03:00: 15,19,20. Slobodno: 1,6,25.  "
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Kuhinja",
+      "text": "07:00–15:30: 16,18; 07:00–17:00: 21. Ostalim evidentiranim danima nalazi se u proizvodnji.  "
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Kuhinja",
+      "text": "18:30–03:00: 16; 00:00–02:00: 17,18. Istovremeno ima upise u pekari (17. i 18. oktobar).  "
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Kuhinja",
+      "text": "18:30–03:00: 14. Takođe se pojavljuje u sektoru roštilja.  "
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "text": "07:00–15:30: 1–7,9–12,14–21,23–25,30,31; 13:30–22:00: 27; 10:00–18:30: 28,29. Slobodno: 8,13,22,26.  "
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "text": "18:30–03:00: 1–6,28,29; 07:00–15:30: 8,13,22; 12:00–20:30: 9–12,23,24; 14:30–23:00: 15; 16:30–00:00: 17,18; 17:30–03:00: 19,20,26; 16:30–02:00: 25,30,31. Slobodno: 7,14,21,27.  "
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "text": "15:30–00:00: 7,8; 18:30–03:00: 9–12,23,24; 17:30–03:00: 13,14,21; 14:30–23:00: 16; 16:30–02:00: 22; 07:00–15:30: 26–29. Slobodno: 1,6,18,25,31.  "
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "text": "06:00–14:30: 1,2,4–12,14,15,17,19,22–26,28–31. Slobodno: 3,13,20,27.  "
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "text": "06:00–14:30: 1–3,5–11,13–18,20–25,27–31. Slobodno: 4,12,19,26.  "
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "text": "06:00–14:30: 5–10,12–17,19–24,26–31. Slobodno: 11,18,25.  "
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "text": "06:00–14:30: 5–10,12–16,18–23,25–30. Slobodno: 11,17,24,31.   Kontrolne napomene  • 3. oktobar: Džina je u sektoru konobara upisana u dve smene koje se preklapaju.  • 6. oktobar: Filip je kod konobara upisan i u smenu 20:00–03:00 i kao slobodan.  • 26. oktobar: Nina je kod konobara upisana i u smenu 18:30–03:00 i kao slobodna.  • U tabeli se pojedini zaposleni pojavljuju u više sektora. Upisi nisu automatski ispravljani.   Napomena: Ovo je pregled upisanog plana rada, ne potvrda stvarno odrađenih sati ili obračuna zarada.      RASPORED 2026 • OKTOBAR                                                                                    Strana 3"
+    }
+  ],
+  "assignments": [
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "19:30",
+      "end": "04:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "19:30",
+      "end": "04:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "19:30",
+      "end": "04:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "19:30",
+      "end": "04:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "19:30",
+      "end": "04:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "19:30",
+      "end": "04:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "08:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-15",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Vanja",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "15:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Magdalena",
+      "sector": "Roštilj",
+      "date": "2026-10-24",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "14:00",
+      "end": "22:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Roštilj",
+      "date": "2026-10-06",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "16:30",
+      "end": "01:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-22",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Milan",
+      "sector": "Roštilj",
+      "date": "2026-10-28",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Ložači",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Ložači",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Ložači",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Ložači",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Ložači",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Miljan",
+      "sector": "Ložači",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Kristijan",
+      "sector": "Ložači",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Nenad",
+      "sector": "Ložači",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Ložači",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Ložači",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Darko",
+      "sector": "Ložači",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "03:00",
+      "end": "07:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Dragana K",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Jakov",
+      "sector": "Čišćenje lokala",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "05:00",
+      "end": "09:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Djina",
+      "sector": "Konobari",
+      "date": "2026-10-14",
+      "category": "slava",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "20:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "20:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "14:30",
+      "end": "20:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "14:30",
+      "end": "20:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "14:30",
+      "end": "20:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "14:30",
+      "end": "20:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "14:30",
+      "end": "20:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "14:30",
+      "end": "20:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-03",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-04",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-06",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-10",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-13",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-24",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-25",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Filip",
+      "sector": "Konobari",
+      "date": "2026-10-29",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-01",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-12",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "David",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Nevena",
+      "sector": "Konobari",
+      "date": "2026-10-29",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "20:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "20:00",
+      "end": "01:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-03",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-04",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-07",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-08",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-09",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-11",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-23",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-24",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-25",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-30",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Mihajlo",
+      "sector": "Konobari",
+      "date": "2026-10-31",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "08:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-12",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-18",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ivana S",
+      "sector": "Konobari",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ognjen",
+      "sector": "Konobari",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "07:00",
+      "end": "16:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "07:00",
+      "end": "17:00"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "07:00",
+      "end": "17:00"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "09:00",
+      "end": "17:30"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-21",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Helen",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "14:30",
+      "end": "22:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-08",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-14",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Goca",
+      "sector": "Kuhinja",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "17:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "17:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojna",
+      "sector": "Kuhinja",
+      "date": "2026-10-28",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "17:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "17:00",
+      "end": "03:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "17:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "15:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "15:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "15:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-01",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-12",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-19",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Fatima",
+      "sector": "Kuhinja",
+      "date": "2026-10-29",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-07",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-13",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-14",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-18",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-19",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-20",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dragana",
+      "sector": "Kuhinja",
+      "date": "2026-10-21",
+      "category": "sick",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-01",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-06",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Kuhinja",
+      "date": "2026-10-25",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Kuhinja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Kuhinja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Kuhinja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "00:00",
+      "end": "02:00"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "13:30",
+      "end": "22:00"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "10:00",
+      "end": "18:30"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-08",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-13",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-22",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Dubravka",
+      "sector": "Pekara",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-28",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-29",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "12:00",
+      "end": "20:30"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "16:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "16:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "17:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "17:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "17:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-30",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-07",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-14",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-21",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Gariga",
+      "sector": "Pekara",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "15:30",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "18:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "17:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "17:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "17:30",
+      "end": "03:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "14:30",
+      "end": "23:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "16:30",
+      "end": "02:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-31",
+      "category": "work",
+      "start": "07:00",
+      "end": "15:30"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-01",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-06",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-18",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-25",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Stojanovic",
+      "sector": "Pekara",
+      "date": "2026-10-31",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-04",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-27",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-03",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-13",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-20",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Ratka",
+      "sector": "Proizvodnja",
+      "date": "2026-10-27",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-01",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-02",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-03",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-11",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-26",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-04",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-12",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-19",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Elizabeta",
+      "sector": "Proizvodnja",
+      "date": "2026-10-26",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-25",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-11",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-18",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Maja",
+      "sector": "Proizvodnja",
+      "date": "2026-10-25",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-05",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-06",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-07",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-08",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-09",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-10",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-12",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-13",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-14",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-15",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-16",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-17",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-18",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-19",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-20",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-21",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-22",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-23",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-24",
+      "category": "work",
+      "start": "06:00",
+      "end": "14:30"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-11",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-17",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-24",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    },
+    {
+      "employee": "Zana",
+      "sector": "Proizvodnja",
+      "date": "2026-10-31",
+      "category": "off",
+      "start": "00:00",
+      "end": "00:00"
+    }
+  ],
+  "warnings": [
+    "Vreme početka nije navedeno: Stojna, Kuhinja, 2026-10-19"
+  ]
+}
