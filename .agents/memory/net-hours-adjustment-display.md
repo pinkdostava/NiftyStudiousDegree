@@ -7,4 +7,4 @@ On the payslip, combine the signed monthly hours adjustment and overtime premium
 
 **Why:** The owner chose to offset overtime and missing hours so the payroll statement shows only the net excess or shortfall.
 
-**How to apply:** Keep the component values available internally for audit, but calculate and display their signed sum as one line in the employee-facing payroll breakdown.
+**How to apply:** Keep the component values available internally for audit. On the employee-facing payslip, calculate and display their signed sum as one line. In the owner's payroll table, show the overtime premium amount and monthly-fund correction separately for clarity, while labeling that the overtime premium is already included in the net correction and must not be added twice.

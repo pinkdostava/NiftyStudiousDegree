@@ -440,12 +440,15 @@ export default function PayrollPage() {
                               <div><Button size="sm" variant="ghost" className="mt-1 h-6 px-1.5 text-[10px] text-primary" onClick={() => openNewAdjustment(r.employeeId)}
                                 data-testid={`button-add-employee-adjustment-${r.employeeId}`}><Plus className="mr-1 h-3 w-3" />Dodaj stavku obračuna</Button></div>
                             {r.payBreakdown && <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                              Korekcija sati {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
+                              Korekcija prema fondu {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)} · Prekovremeni dodatak {fmtMoney(r.payBreakdown.overtimePay ?? 0, cur)} · Neto korekcija sati {fmtMoney(r.payBreakdown.netHoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.actualHours)}</td>
                           <td className="px-2 py-2 text-right tnum" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtNum(r.nightHours)} / {fmtNum(r.legalNightHours)}</td>
-                          <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
+                          <td className="px-2 py-2 text-right tnum" title="Dodatak je već uključen u neto korekciju sati i ne sabira se ponovo.">
+                            {fmtNum(r.overtimeHours)}
+                            <div className="text-[10px] font-normal text-muted-foreground">dodatak {fmtMoney(r.payBreakdown?.overtimePay ?? 0, cur)}</div>
+                          </td>
                            <td className="min-w-48 px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>
                              {fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}
                               {offDayDifference !== 0 && monthlyPay && !hasDailyWageSector && <div className="mt-1 space-y-1 text-left">
