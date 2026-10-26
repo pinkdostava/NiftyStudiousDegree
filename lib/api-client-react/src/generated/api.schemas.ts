@@ -730,6 +730,16 @@ export interface SheetsImportResult {
   message: string;
 }
 
+/**
+ * The planned interval already includes its duration difference from the selected shift type.
+ */
+export type ScheduleInputDurationAdjustmentMode = typeof ScheduleInputDurationAdjustmentMode[keyof typeof ScheduleInputDurationAdjustmentMode];
+
+
+export const ScheduleInputDurationAdjustmentMode = {
+  relative_to_shift: 'relative_to_shift',
+} as const;
+
 export interface ScheduleInput {
   id?: string;
   employeeId: string;
@@ -748,6 +758,8 @@ export interface ScheduleInput {
      * @maximum 1440
      */
   reducedWorkMinutes?: number;
+  /** The planned interval already includes its duration difference from the selected shift type. */
+  durationAdjustmentMode?: ScheduleInputDurationAdjustmentMode;
   confirmMultiAssignment?: boolean;
   /** @nullable */
   actualStart?: string | null;

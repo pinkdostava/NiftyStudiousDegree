@@ -85,8 +85,11 @@ router.post("/schedule/copy", async (req, res) => {
         try {
           await saveCell(c, { employeeId: batch.employeeId, date: batch.date, shiftTypeId: cell.shiftTypeId,
             departmentId: cell.departmentId, plannedStart: cell.plannedStart, plannedEnd: cell.plannedEnd,
-            extraPlannedMinutes: cell.extraPlannedMinutes, reducedWorkMinutes: cell.reducedWorkMinutes, note: "",
-            confirmMultiAssignment: true }, req.hr.userId);
+            extraPlannedMinutes: cell.extraPlannedMinutes, reducedWorkMinutes: cell.reducedWorkMinutes,
+            durationAdjustmentMode: cell.durationAdjustmentMode, note: "",
+            confirmMultiAssignment: true }, req.hr.userId, {
+              preserveLegacyAdjustments: cell.durationAdjustmentMode !== "relative_to_shift",
+            });
           count++;
           await c.query("RELEASE SAVEPOINT copy_cell");
         } catch (e) {

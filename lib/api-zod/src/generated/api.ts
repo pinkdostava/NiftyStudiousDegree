@@ -605,11 +605,9 @@ export const GetScheduleQueryParams = zod.object({
 
 export const getScheduleResponseOneExtraPlannedMinutesMin = 0;
 export const getScheduleResponseOneExtraPlannedMinutesMax = 1440;
-export const getScheduleResponseOneExtraPlannedMinutesMultipleOf = 15;
 
 export const getScheduleResponseOneReducedWorkMinutesMin = 0;
 export const getScheduleResponseOneReducedWorkMinutesMax = 1440;
-export const getScheduleResponseOneReducedWorkMinutesMultipleOf = 15;
 
 
 
@@ -621,8 +619,9 @@ export const GetScheduleResponseItem = zod.object({
   "departmentId": zod.string().optional(),
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
-  "extraPlannedMinutes": zod.number().int().min(getScheduleResponseOneExtraPlannedMinutesMin).max(getScheduleResponseOneExtraPlannedMinutesMax).multipleOf(getScheduleResponseOneExtraPlannedMinutesMultipleOf).optional(),
-  "reducedWorkMinutes": zod.number().int().min(getScheduleResponseOneReducedWorkMinutesMin).max(getScheduleResponseOneReducedWorkMinutesMax).multipleOf(getScheduleResponseOneReducedWorkMinutesMultipleOf).optional(),
+  "extraPlannedMinutes": zod.number().int().min(getScheduleResponseOneExtraPlannedMinutesMin).max(getScheduleResponseOneExtraPlannedMinutesMax).optional(),
+  "reducedWorkMinutes": zod.number().int().min(getScheduleResponseOneReducedWorkMinutesMin).max(getScheduleResponseOneReducedWorkMinutesMax).optional(),
+  "durationAdjustmentMode": zod.enum(['relative_to_shift']).optional().describe('The planned interval already includes its duration difference from the selected shift type.'),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
@@ -638,11 +637,9 @@ export const GetScheduleResponse = zod.array(GetScheduleResponseItem)
 
 export const saveScheduleBodyExtraPlannedMinutesMin = 0;
 export const saveScheduleBodyExtraPlannedMinutesMax = 1440;
-export const saveScheduleBodyExtraPlannedMinutesMultipleOf = 15;
 
 export const saveScheduleBodyReducedWorkMinutesMin = 0;
 export const saveScheduleBodyReducedWorkMinutesMax = 1440;
-export const saveScheduleBodyReducedWorkMinutesMultipleOf = 15;
 
 
 
@@ -654,8 +651,9 @@ export const SaveScheduleBody = zod.object({
   "departmentId": zod.string().optional(),
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
-  "extraPlannedMinutes": zod.number().int().min(saveScheduleBodyExtraPlannedMinutesMin).max(saveScheduleBodyExtraPlannedMinutesMax).multipleOf(saveScheduleBodyExtraPlannedMinutesMultipleOf).optional(),
-  "reducedWorkMinutes": zod.number().int().min(saveScheduleBodyReducedWorkMinutesMin).max(saveScheduleBodyReducedWorkMinutesMax).multipleOf(saveScheduleBodyReducedWorkMinutesMultipleOf).optional(),
+  "extraPlannedMinutes": zod.number().int().min(saveScheduleBodyExtraPlannedMinutesMin).max(saveScheduleBodyExtraPlannedMinutesMax).optional(),
+  "reducedWorkMinutes": zod.number().int().min(saveScheduleBodyReducedWorkMinutesMin).max(saveScheduleBodyReducedWorkMinutesMax).optional(),
+  "durationAdjustmentMode": zod.enum(['relative_to_shift']).optional().describe('The planned interval already includes its duration difference from the selected shift type.'),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
@@ -665,11 +663,9 @@ export const SaveScheduleBody = zod.object({
 
 export const saveScheduleResponseOneExtraPlannedMinutesMin = 0;
 export const saveScheduleResponseOneExtraPlannedMinutesMax = 1440;
-export const saveScheduleResponseOneExtraPlannedMinutesMultipleOf = 15;
 
 export const saveScheduleResponseOneReducedWorkMinutesMin = 0;
 export const saveScheduleResponseOneReducedWorkMinutesMax = 1440;
-export const saveScheduleResponseOneReducedWorkMinutesMultipleOf = 15;
 
 
 
@@ -681,8 +677,9 @@ export const SaveScheduleResponse = zod.object({
   "departmentId": zod.string().optional(),
   "plannedStart": zod.string().optional(),
   "plannedEnd": zod.string().optional(),
-  "extraPlannedMinutes": zod.number().int().min(saveScheduleResponseOneExtraPlannedMinutesMin).max(saveScheduleResponseOneExtraPlannedMinutesMax).multipleOf(saveScheduleResponseOneExtraPlannedMinutesMultipleOf).optional(),
-  "reducedWorkMinutes": zod.number().int().min(saveScheduleResponseOneReducedWorkMinutesMin).max(saveScheduleResponseOneReducedWorkMinutesMax).multipleOf(saveScheduleResponseOneReducedWorkMinutesMultipleOf).optional(),
+  "extraPlannedMinutes": zod.number().int().min(saveScheduleResponseOneExtraPlannedMinutesMin).max(saveScheduleResponseOneExtraPlannedMinutesMax).optional(),
+  "reducedWorkMinutes": zod.number().int().min(saveScheduleResponseOneReducedWorkMinutesMin).max(saveScheduleResponseOneReducedWorkMinutesMax).optional(),
+  "durationAdjustmentMode": zod.enum(['relative_to_shift']).optional().describe('The planned interval already includes its duration difference from the selected shift type.'),
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
