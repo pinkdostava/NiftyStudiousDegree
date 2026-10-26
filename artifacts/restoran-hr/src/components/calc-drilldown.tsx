@@ -125,7 +125,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <tr><td>Rate pozajmica</td><td>{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</td></tr>
             <tr className="payslip-total"><td>Neto zarada nakon rate</td><td>{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</td></tr>
             <tr><td>Taksi prevoz</td><td>{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</td></tr>
-            <tr><td>Obrok</td><td>{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</td></tr>
+            <tr><td>Obrok korišćen od firme · informativno, nije deo isplate</td><td>{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</td></tr>
             {adjustments.map((a) => <tr key={a.id}><td>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</td><td>{fmtMoney(a.amount, currency)}</td></tr>)}
             <tr><td>Isplaćeno preko računa</td><td>{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</td></tr>
             <tr><td>Prenos iz prethodnog meseca</td><td>{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</td></tr>
@@ -187,7 +187,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                    <div>Rate pozajmica <b className="block tnum">{fmtMoney(row.payBreakdown.loanDeduction ?? 0, currency)}</b></div>
                    <div>Neto zarada nakon odbitaka <b className="block tnum">{fmtMoney(row.payBreakdown.netPay ?? row.payBreakdown.total, currency)}</b></div>
                   <div>Taksi prevoz <b className="block tnum">{fmtMoney(row.payBreakdown.transportAllowance ?? 0, currency)}</b></div>
-                  <div>Obrok <b className="block tnum">{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</b></div>
+                   <div>Obrok korišćen od firme · informativno, nije deo isplate <b className="block tnum">{fmtMoney(row.payBreakdown.mealAllowance ?? 0, currency)}</b></div>
                    <div>Isplaćeno preko računa <b className="block tnum">{fmtMoney(row.payBreakdown.bankPayment ?? 0, currency)}</b></div>
                    <div>Prenos iz prethodnog meseca <b className="block tnum">{fmtMoney(row.payBreakdown.cashCarryIn ?? 0, currency)}</b></div>
                    <div>Očekivana gotovina <b className="block tnum">{fmtMoney(row.payBreakdown.cashPayment ?? row.payBreakdown.total, currency)}</b></div>

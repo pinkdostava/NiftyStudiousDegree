@@ -75,7 +75,7 @@ export const GetWorkspaceResponse = zod.object({
   "currency": zod.string(),
   "monthlyOffDayQuota": zod.number().int().min(getWorkspaceResponseSettingsMonthlyOffDayQuotaMin).max(getWorkspaceResponseSettingsMonthlyOffDayQuotaMax),
   "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month']),
-  "mealRate": zod.number().min(getWorkspaceResponseSettingsMealRateMin).describe('Cena obroka po radnom danu')
+  "mealRate": zod.number().min(getWorkspaceResponseSettingsMealRateMin).describe('Informativna vrednost korišćenog obroka po radnom danu; ne ulazi u platu ni isplatu')
 }),
   "employees": zod.array(zod.object({
   "id": zod.string(),
@@ -331,7 +331,7 @@ export const GetWorkspaceResponse = zod.object({
   "transportEffectiveMonth": zod.string().nullish(),
   "mealRate": zod.number().optional(),
   "mealDays": zod.number().int().optional(),
-  "mealAllowance": zod.number().optional(),
+  "mealAllowance": zod.number().optional().describe('Informativna vrednost obroka korišćenog od firme; ne ulazi u zaradu'),
   "cashBaseDue": zod.number(),
   "cashCarryIn": zod.number(),
   "actualCashPaid": zod.number().nullable(),
@@ -469,7 +469,7 @@ export const SaveSettingsBody = zod.object({
   "currency": zod.string(),
   "monthlyOffDayQuota": zod.number().int().min(saveSettingsBodyMonthlyOffDayQuotaMin).max(saveSettingsBodyMonthlyOffDayQuotaMax),
   "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month']),
-  "mealRate": zod.number().min(saveSettingsBodyMealRateMin).describe('Cena obroka po radnom danu')
+  "mealRate": zod.number().min(saveSettingsBodyMealRateMin).describe('Informativna vrednost korišćenog obroka po radnom danu; ne ulazi u platu ni isplatu')
 })
 
 export const saveSettingsResponseLegalNightPremiumFloorPercentMin = 0;
@@ -505,7 +505,7 @@ export const SaveSettingsResponse = zod.object({
   "currency": zod.string(),
   "monthlyOffDayQuota": zod.number().int().min(saveSettingsResponseMonthlyOffDayQuotaMin).max(saveSettingsResponseMonthlyOffDayQuotaMax),
   "extraOffDayPolicy": zod.enum(['review', 'unpaid', 'reduce_next_month']),
-  "mealRate": zod.number().min(saveSettingsResponseMealRateMin).describe('Cena obroka po radnom danu')
+  "mealRate": zod.number().min(saveSettingsResponseMealRateMin).describe('Informativna vrednost korišćenog obroka po radnom danu; ne ulazi u platu ni isplatu')
 })
 
 
@@ -785,7 +785,7 @@ export const GetAnalyticsResponse = zod.object({
   "transportEffectiveMonth": zod.string().nullish(),
   "mealRate": zod.number().optional(),
   "mealDays": zod.number().int().optional(),
-  "mealAllowance": zod.number().optional(),
+  "mealAllowance": zod.number().optional().describe('Informativna vrednost obroka korišćenog od firme; ne ulazi u zaradu'),
   "cashBaseDue": zod.number(),
   "cashCarryIn": zod.number(),
   "actualCashPaid": zod.number().nullable(),
@@ -894,7 +894,7 @@ export const SavePayrollRunResponse = zod.object({
   "transportEffectiveMonth": zod.string().nullish(),
   "mealRate": zod.number().optional(),
   "mealDays": zod.number().int().optional(),
-  "mealAllowance": zod.number().optional(),
+  "mealAllowance": zod.number().optional().describe('Informativna vrednost obroka korišćenog od firme; ne ulazi u zaradu'),
   "cashBaseDue": zod.number(),
   "cashCarryIn": zod.number(),
   "actualCashPaid": zod.number().nullable(),

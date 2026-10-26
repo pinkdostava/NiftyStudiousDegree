@@ -426,7 +426,7 @@ export interface Settings {
   monthlyOffDayQuota: number;
   extraOffDayPolicy: SettingsExtraOffDayPolicy;
   /**
-     * Cena obroka po radnom danu
+     * Informativna vrednost korišćenog obroka po radnom danu; ne ulazi u platu ni isplatu
      * @minimum 0
      */
   mealRate: number;
@@ -583,6 +583,7 @@ export type HourRowPayBreakdown = {
   transportEffectiveMonth?: string | null;
   mealRate?: number;
   mealDays?: number;
+  /** Informativna vrednost obroka korišćenog od firme; ne ulazi u zaradu */
   mealAllowance?: number;
   cashBaseDue: number;
   cashCarryIn: number;

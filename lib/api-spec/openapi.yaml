@@ -465,7 +465,7 @@ components:
         currency: {type: string}
         monthlyOffDayQuota: {type: integer, minimum: 0, maximum: 31}
         extraOffDayPolicy: {type: string, enum: [review, unpaid, reduce_next_month]}
-        mealRate: {type: number, minimum: 0, description: Cena obroka po radnom danu}
+        mealRate: {type: number, minimum: 0, description: Informativna vrednost korišćenog obroka po radnom danu; ne ulazi u platu ni isplatu}
     AuditEntry:
       type: object
       required: [id, action, entity, entityId, actor, createdAt, detail]
@@ -688,7 +688,7 @@ components:
             transportEffectiveMonth: {type: ["string", "null"]}
             mealRate: {type: number}
             mealDays: {type: integer}
-            mealAllowance: {type: number}
+            mealAllowance: {type: number, description: Informativna vrednost obroka korišćenog od firme; ne ulazi u zaradu, gotovinu ni prenos}
             cashBaseDue: {type: number}
             cashCarryIn: {type: number}
             actualCashPaid: {type: ["number", "null"]}

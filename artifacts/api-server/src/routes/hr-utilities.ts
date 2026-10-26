@@ -92,7 +92,7 @@ router.get("/export", async (req, res) => {
     "Dnevnički dani po sektorima", "Dnevnice po sektorima", `Dnevnice ukupno (${rules.currency})`,
     `Odbitak rate pozajmice (${rules.currency})`, `Neto zarada posle rate (${rules.currency})`, "Pozajmice po planu",
     "Taksi vožnje — noćni dani", `Cena jedne vožnje (${rules.currency})`, `Prevoz ukupno (${rules.currency})`,
-     "Obrok — radni dani", `Cena obroka po danu (${rules.currency})`, `Obrok ukupno (${rules.currency})`,
+     "Dani korišćenja obroka od firme", `Informativna vrednost obroka po danu (${rules.currency})`, `Informativna vrednost obroka korišćenog od firme (${rules.currency}) — nije isplata`,
     `Korekcije neto (${rules.currency})`, `Isplaćeno preko računa (${rules.currency})`,
     `Prenos iz prethodnog meseca (${rules.currency})`, `Gotovina za isplatu (${rules.currency})`,
     `Stvarno dato na ruke (${rules.currency})`, `Prenos za sledeći mesec (${rules.currency})`,

@@ -36,7 +36,7 @@ export function RulesForm({ settings, disabled, submitLabel = 'Sačuvaj pravila'
           <Field label="Naziv restorana"><Input value={s.restaurantName} onChange={(e) => set('restaurantName', e.target.value)} data-testid="input-restaurant-name" /></Field>
           <Field label="Valuta"><Input value={s.currency} onChange={(e) => set('currency', e.target.value.toUpperCase())} maxLength={4} data-testid="input-currency" /></Field>
         </div>
-        <Field label={`Cena obroka po radnom danu (${s.currency})`} hint="Iznos se množi sa brojem radnih dana zaposlenog i prikazuje se posebno u izveštaju plata. Dodaje se gotovini, odvojeno od zarade.">
+        <Field label={`Vrednost obroka po radnom danu (${s.currency})`} hint="Informativno se množi sa brojem radnih dana i prikazuje kao korišćenje obroka od firme; ne dodaje se zaradi ni isplati.">
           <Input type="number" min={0} step="0.01" value={s.mealRate} onChange={(e) => set('mealRate', Number(e.target.value))} data-testid="input-meal-rate" />
         </Field>
         <div className="rounded-lg border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">Procenti su interna podešavanja procene zarade, a ne zvanični obračun. Referentni noćni minimum primenjuje se samo ako ga uključite.</div>

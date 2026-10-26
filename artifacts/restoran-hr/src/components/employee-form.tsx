@@ -226,7 +226,7 @@ export function EmployeeForm({ open, onOpenChange, employee }: { open: boolean; 
             <Field label="Za godinu" className="sm:col-span-2"><Input type="number" value={f.leaveYear} onChange={(e) => set('leaveYear', e.target.value)} data-testid="input-leave-year" /></Field>
             <label className="sm:col-span-4 flex items-start gap-2 rounded-md border px-3 py-2 text-xs">
               <input type="checkbox" checked={f.mealEligible} onChange={(e) => set('mealEligible', e.target.checked)} className="mt-0.5 accent-primary" data-testid="checkbox-meal-eligible" />
-              <span><b>Ostvaruje pravo na obrok</b><span className="mt-0.5 block text-muted-foreground">Ako je uključeno, obrok se obračunava po podešenoj ceni za svaki radni dan.</span></span>
+              <span><b>Ostvaruje pravo na obrok</b><span className="mt-0.5 block text-muted-foreground">Ako je uključeno, obrok se evidentira kao korišćenje od firme, ali se ne dodaje zaradi ni isplati.</span></span>
             </label>
             {money && <>
               <Field label="Način obračuna zarade"><Select value={f.payMode} onValueChange={(v) => setPayMode(v as PayMode)}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem></SelectContent></Select></Field>

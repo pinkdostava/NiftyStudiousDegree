@@ -40,6 +40,7 @@ export type HourRowPayBreakdown = {
   transportEffectiveMonth?: string | null;
   mealRate?: number;
   mealDays?: number;
+  /** Informativna vrednost obroka korišćenog od firme; ne ulazi u zaradu */
   mealAllowance?: number;
   cashBaseDue: number;
   cashCarryIn: number;

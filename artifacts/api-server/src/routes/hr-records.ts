@@ -280,7 +280,6 @@ router.post("/records/:kind", async (req, res) => {
         ? null
         : Math.round((netPay - input.accountAmount +
           Number(payRow?.payBreakdown?.transportAllowance ?? 0) +
-          Number(payRow?.payBreakdown?.mealAllowance ?? 0) +
           Number.EPSILON) * 100) / 100;
     }
     if (kind === "documents" && old) input.objectPath = old.objectPath;
