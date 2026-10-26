@@ -557,6 +557,8 @@ export type HourRowPayBreakdown = {
   payMode: string;
   basePay: number;
   hoursAdjustment?: number;
+  /** Signed net payroll adjustment combining monthly hours difference and overtime premium; shown as a single positive or negative line. */
+  netHoursAdjustment: number;
   hourlyRate: number;
   nightPremium: number;
   overtimePay: number;

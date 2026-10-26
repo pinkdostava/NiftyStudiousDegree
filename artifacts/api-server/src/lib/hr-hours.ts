@@ -385,6 +385,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     );
     // The base hours are already covered by the monthly-vs-plan adjustment or hourly total; overtime adds only the configured premium.
     const overtimeExtra = payOvertimeHours * rate * (rules.overtimePremiumPercent / 100);
+    const netHoursAdjustment = hoursAdjustment + overtimeExtra;
     const employeeAdjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month);
     const adjustments = employeeAdjustments.reduce((a, r) => a + Number(r.amount ?? 0), 0);
     const bonus = employeeAdjustments.filter(r => r.adjustmentType === "bonus").reduce((a, r) => a + Math.max(0, Number(r.amount ?? 0)), 0);
@@ -395,7 +396,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const loanDeduction = round(loanDetails.reduce((total, loan) => total + loan.scheduledInstallment, 0));
     const payment = all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month);
     const bankPayment = Number(payment?.accountAmount ?? 0);
-    const salaryTotal = round(base + hoursAdjustment + sickPaidAmount + nightExtra + overtimeExtra + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction - sickDayDeduction);
+    const salaryTotal = round(base + netHoursAdjustment + sickPaidAmount + nightExtra + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction - sickDayDeduction);
     const netPay = round(Math.max(0, salaryTotal - loanDeduction));
     const currentCashBaseDue = round(netPay - bankPayment + transportAllowance);
     const cashCarryIn = cashCarryForMonth(all, e.id, month);
@@ -410,7 +411,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       ? salaryTotal : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
       payMode: fixedMonthly ? "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana" : "direktno uneta satnica",
-      basePay: round(base), hoursAdjustment: round(hoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
+      basePay: round(base), hoursAdjustment: round(hoursAdjustment), netHoursAdjustment: round(netHoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
        sickPaidDays, sickDailyRate: FIXED_MONTHLY_SICK_DAY_PAY, sickPaidAmount, sickDayDeduction,
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
        offDayPayout, offDayDeduction,
@@ -468,7 +469,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         : "",
       role === "owner" ? `Pozajmice: planirani odbitak za ${month} je ${loanDeduction} ${rules.currency}; neto zarada nakon rata je ${netPay} ${rules.currency}. Preostali dug prikazan je po ugovorenom planu otplate.` : "",
        role === "owner" ? `Gotovina: osnovni iznos ${cashBaseDue} ${rules.currency} (neto posle rate − uplata preko računa + prevoz) + prenos iz prethodnog meseca ${cashCarryIn} ${rules.currency} = za isplatu ${cashPayment} ${rules.currency}. Obrok korišćen od firme (${mealDays} dana; informativna vrednost ${mealAllowance} ${rules.currency}) nije deo isplate. Stvarno dato na ruke: ${actualCashPaid == null ? "nije uneto" : `${actualCashPaid} ${rules.currency}`}; prenos za sledeći mesec: ${cashCarryOut == null ? "čeka unos stvarne gotovine" : `${cashCarryOut} ${rules.currency}`} (pozitivno = dug zaposlenom, negativno = preplata).` : "",
-      role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + korekcija sati ${round(hoursAdjustment)} + naknada bolovanja ${sickPaidAmount} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + prekovremeni dodatak ${round(overtimeExtra)} + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + neto korekcija sati ${round(netHoursAdjustment)} + naknada bolovanja ${sickPaidAmount} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;

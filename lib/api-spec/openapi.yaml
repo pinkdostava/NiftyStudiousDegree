@@ -634,11 +634,12 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, adjustments, bonus, fine, shortage, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
             hoursAdjustment: {type: number}
+            netHoursAdjustment: {type: number, description: "Signed net payroll adjustment combining monthly hours difference and overtime premium; shown as a single positive or negative line."}
             hourlyRate: {type: number}
             nightPremium: {type: number}
             overtimePay: {type: number}
