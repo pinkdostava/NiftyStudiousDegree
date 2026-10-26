@@ -26,7 +26,7 @@ export default function ReportsPage() {
     .filter((entry) => dep !== 'all' && (entry.departmentId ?? ws.employees.find((e) => e.id === entry.employeeId)?.departmentId) === dep)
     .map((entry) => entry.employeeId));
   const t = an.data?.totals ?? {}; const p = an.data?.previousTotals ?? {};
-  const yearly = useMemo(() => (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Obračunato: num(y.actualHours), Plan: num(y.plannedHours), 'Duže od tipa': num(y.plannedExtraHours), Noćno: num(y.nightHours), Prekovremeno: num(y.overtimeHours) })), [an.data]);
+  const yearly = useMemo(() => (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Obračunato: num(y.actualHours), Plan: num(y.plannedHours), 'Dodatno planirano': num(y.plannedExtraHours), Noćno: num(y.nightHours), Prekovremeno: num(y.overtimeHours) })), [an.data]);
   const transportSummary = useMemo(() => {
     const byDepartment = new Map<string, number>();
     let amount = 0;
@@ -82,7 +82,7 @@ export default function ReportsPage() {
   }, [an.data?.rows, ws.settings.currency]);
   const compare = [
     { name: 'Plan', Prethodni: num(p.plannedHours), Tekući: num(t.plannedHours) },
-    { name: 'Duže od tipa smene', Prethodni: num(p.plannedExtraHours), Tekući: num(t.plannedExtraHours) },
+    { name: 'Dodatno planirano', Prethodni: num(p.plannedExtraHours), Tekući: num(t.plannedExtraHours) },
     { name: 'Obračunato', Prethodni: num(p.actualHours), Tekući: num(t.actualHours) },
     { name: 'Noćno', Prethodni: num(p.nightHours), Tekući: num(t.nightHours) },
     { name: 'Prekov.', Prethodni: num(p.overtimeHours), Tekući: num(t.overtimeHours) },
@@ -130,7 +130,7 @@ export default function ReportsPage() {
           <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-11' : 'xl:grid-cols-8'} gap-3 mb-4`}>
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
-            <Stat label="Duže od tipa smene h" value={fmtNum(num(t.plannedExtraHours))} delta={delta(num(t.plannedExtraHours), num(p.plannedExtraHours))} hint="Razlika je već uključena u planirani interval; stvarno vreme ima prednost" />
+            <Stat label="Dodatno planirano h" value={fmtNum(num(t.plannedExtraHours))} delta={delta(num(t.plannedExtraHours), num(p.plannedExtraHours))} hint="Ulazi u obračun kada stvarno vreme nije posebno uneto" />
             <Stat label="Obračunato h" value={fmtNum(num(t.actualHours))} delta={delta(num(t.actualHours), num(p.actualHours))} />
             <Stat label="Noćno h" value={fmtNum(num(t.nightHours))} delta={delta(num(t.nightHours), num(p.nightHours))} />
             <Stat label="Prekovremeno h" value={fmtNum(num(t.overtimeHours))} delta={delta(num(t.overtimeHours), num(p.overtimeHours))} />
@@ -153,7 +153,7 @@ export default function ReportsPage() {
                 <div className="h-60"><ResponsiveContainer><LineChart data={yearly} margin={{ left: -16 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} />
                   <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} /><Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Line dataKey="Plan" stroke="hsl(var(--chart-2))" strokeDasharray="4 3" dot={false} /><Line dataKey="Duže od tipa" stroke="hsl(var(--chart-3))" strokeDasharray="3 3" dot={false} /><Line dataKey="Obračunato" stroke="hsl(var(--chart-1))" strokeWidth={2} dot={{ r: 2 }} />
+                  <Line dataKey="Plan" stroke="hsl(var(--chart-2))" strokeDasharray="4 3" dot={false} /><Line dataKey="Dodatno planirano" stroke="hsl(var(--chart-3))" strokeDasharray="3 3" dot={false} /><Line dataKey="Obračunato" stroke="hsl(var(--chart-1))" strokeWidth={2} dot={{ r: 2 }} />
                   <Line dataKey="Noćno" stroke="hsl(var(--chart-5))" dot={false} /><Line dataKey="Prekovremeno" stroke="hsl(var(--chart-4))" dot={false} />
                 </LineChart></ResponsiveContainer></div>
               )}
@@ -163,7 +163,7 @@ export default function ReportsPage() {
           <Panel title="Po sektorima" className="mb-4" bodyClass="p-0">
             <p className="px-4 pt-3 text-[11px] text-muted-foreground">Sati i odsustva se grupišu po sektoru konkretne smene. Procena plate, taksi prevoz i korišćenje obroka prikazuju se uz osnovni sektor zaposlenog; obrok je informativan i ne ulazi u isplatu.</p>
             <div className="overflow-x-auto"><table className="w-full text-sm">
-               <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor rasporeda</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Duže od tipa</th><th className="px-2 py-2 text-right">Kraće od tipa</th><th className="px-2 py-2 text-right">Obračunato</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO d / h</th><th className="px-2 py-2 text-right">Bol.</th>{money && <><th className="px-2 py-2 text-right">Slava d / h</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-4 py-2 text-right">Procena*</th></>}</tr></thead>
+               <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-4 py-2 text-left">Sektor rasporeda</th><th className="px-2 py-2 text-right">Plan</th><th className="px-2 py-2 text-right">Dodatno planirano</th><th className="px-2 py-2 text-right">Umanjenje</th><th className="px-2 py-2 text-right">Obračunato</th><th className="px-2 py-2 text-right">Noćno</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Slob.</th><th className="px-2 py-2 text-right">GO d / h</th><th className="px-2 py-2 text-right">Bol.</th>{money && <><th className="px-2 py-2 text-right">Slava d / h</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-4 py-2 text-right">Procena*</th></>}</tr></thead>
               <tbody className="divide-y">{an.data.departmentTotals.map((d, i) => (
                     <tr key={String(d.departmentId ?? i)}><td className="px-4 py-2 font-medium">{String(d.name ?? '')}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.plannedExtraHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.reducedWorkHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.actualHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.nightHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.overtimeHours))}</td><td className="px-2 text-right tnum">{fmtNum(num(d.offDays), 0)}</td><td className="px-2 text-right tnum">{fmtNum(num(d.vacationDays), 0)} / {fmtNum(num(d.vacationPaidHours))} h</td><td className="px-2 text-right tnum">{fmtNum(num(d.sickDays), 0)}</td>{money && <><td className="px-2 text-right tnum">{fmtNum(num(d.slavaDays), 0)} / {fmtNum(num(d.slavaPaidHours))}</td><td className="px-2 text-right tnum">{fmtMoney(transportSummary.byDepartment.get(String(d.departmentId ?? '')) ?? 0, ws.settings.currency)}</td><td className="px-2 text-right tnum">{fmtMoney(mealSummary.byDepartment.get(String(d.departmentId ?? '')) ?? 0, ws.settings.currency)}</td><td className="px-4 text-right tnum">{fmtMoney(d.estimatedPay == null ? null : num(d.estimatedPay), ws.settings.currency)}</td></>}</tr>
               ))}</tbody>
@@ -174,7 +174,7 @@ export default function ReportsPage() {
             {an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema redova za izabrane filtere" /></div> : (
               <div className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Duže od tipa</th><th className="px-2 text-right">Kraće od tipa</th><th className="px-2 text-right">Obrač.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO d / h</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th>{money && <th className="px-2 text-right">Slava d / h</th>}<th className="px-2 text-right">GO preost.</th>{money && <><th className="px-2 text-right">Taksi prevoz</th><th className="px-2 text-right">Obrok · info</th><th className="px-2 text-right">Procena</th></>}<th className="px-4 no-print" />
+                  <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 text-right">Plan</th><th className="px-2 text-right">Dodatno planirano</th><th className="px-2 text-right">Umanjenje</th><th className="px-2 text-right">Obrač.</th><th className="px-2 text-right">Noćno</th><th className="px-2 text-right">Prekov.</th><th className="px-2 text-right">Rad d</th><th className="px-2 text-right">Slob. / kvota</th><th className="px-2 text-right">GO d / h</th><th className="px-2 text-right">Bol.</th><th className="px-2 text-right">Ost.</th>{money && <th className="px-2 text-right">Slava d / h</th>}<th className="px-2 text-right">GO preost.</th>{money && <><th className="px-2 text-right">Taksi prevoz</th><th className="px-2 text-right">Obrok · info</th><th className="px-2 text-right">Procena</th></>}<th className="px-4 no-print" />
                 </tr></thead>
                 <tbody className="divide-y">{an.data.rows.map((r) => (
                   <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-report-${r.employeeId}`}>

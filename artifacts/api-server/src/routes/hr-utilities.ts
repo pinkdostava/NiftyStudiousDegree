@@ -81,7 +81,7 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Duže od tipa smene sati", "Kraće od tipa smene sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Bolovanje dani", "Druga odsustva"];
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Dodatno planirano sati", "Umanjenje rada sati", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Bolovanje dani", "Druga odsustva"];
   if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
@@ -132,7 +132,7 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Duže od tipa smene min", "Kraće od tipa smene min", "Umanjenje posebno primenjeno min", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
+  detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Dodatno planirano min", "Umanjenje rada min", "Umanjenje primenjeno min", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
