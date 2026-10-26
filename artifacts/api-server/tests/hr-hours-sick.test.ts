@@ -131,6 +131,73 @@ test("datumi isplata se pojavljuju u obračunskom snimku", () => {
   assert.equal(pay.actualCashPaidDate, "2026-10-31");
 });
 
+test("naknadno uneta cena taksija ulazi u gotovinu i prenos i kada je isplata već evidentirana", () => {
+  const employee = {
+    id: "employee-transport",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Prevoz",
+    departmentId: "department-1",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "hourly",
+    salary: 0,
+    hourlyRate: 400,
+    monthlyHours: 221,
+  };
+  const nightShift = { id: "shift-night", kind: "shiftTypes", category: "work", code: "N" };
+  const schedule = [{
+    id: "night-work",
+    employeeId: employee.id,
+    date: `${month}-01`,
+    shiftTypeId: nightShift.id,
+    plannedStart: "22:00",
+    plannedEnd: "06:00",
+  }];
+  const all = [
+    employee,
+    nightShift,
+    {
+      kind: "transportChanges",
+      employeeId: employee.id,
+      effectiveMonth: month,
+      amount: 500,
+    },
+    {
+      kind: "payrollPayments",
+      employeeId: employee.id,
+      month,
+      accountAmount: 3_200,
+      advanceAmount: 0,
+      actualCashPaid: 0,
+      cashBaseDue: 0,
+    },
+  ];
+  const report = analytics(month, all, schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 0,
+    nightPremiumPercent: 0,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const pay = report.rows[0]?.payBreakdown;
+
+  assert.ok(pay);
+  assert.equal(pay.transportAllowance, 500);
+  assert.equal(pay.cashPayment, 500);
+  assert.equal(pay.cashCarryOut, 500);
+});
+
 test("mesečna plata: bolovanje ne pravi odbitak, ali se dodatni manjak sati i dalje odbija", () => {
   const { row, pay } = payrollFor({ workedDays: 24 });
 

@@ -411,9 +411,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const currentCashBaseDue = round(netPay - bankPayment - advancePayment + transportAllowance);
     const cashCarryIn = cashCarryForMonth(all, e.id, month);
     const actualCashPaid = payment?.actualCashPaid == null ? null : Number(payment.actualCashPaid);
-    const cashBaseDue = actualCashPaid !== null && typeof payment?.cashBaseDue === "number" && Number.isFinite(payment.cashBaseDue)
-      ? round(Number(payment?.cashBaseDue))
-      : currentCashBaseDue;
+    // Recompute the current month's payout from current salary, deductions, and transport.
+    // A saved payout snapshot may predate a later transport-rate update.
+    const cashBaseDue = currentCashBaseDue;
     const cashBeforeFloor = round(cashBaseDue + cashCarryIn);
     const cashPayment = round(Math.max(0, cashBeforeFloor));
     const cashCarryOut = actualCashPaid === null ? null : round(cashBeforeFloor - actualCashPaid);

@@ -416,10 +416,7 @@ export default function PayrollPage() {
                         const transport = Number(r.payBreakdown?.transportAllowance ?? 0);
                         const carryIn = Number(r.payBreakdown?.cashCarryIn ?? 0);
                         const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) - (Number.isFinite(advance) ? advance : 0) + transport;
-                        const hasEditedPayout = bankAmounts[fieldKey] !== undefined || advanceAmounts[fieldKey] !== undefined;
-                        const cashBeforeFloor = !hasEditedPayout
-                          ? Number(r.payBreakdown?.cashBaseDue ?? currentBaseCash) + carryIn
-                          : currentBaseCash + carryIn;
+                        const cashBeforeFloor = currentBaseCash + carryIn;
                         const cashDue = Math.max(0, cashBeforeFloor);
                         const parsedCash = cashValue.trim() === '' ? null : Number(cashValue);
                         const carryOut = parsedCash === null || !Number.isFinite(parsedCash)
