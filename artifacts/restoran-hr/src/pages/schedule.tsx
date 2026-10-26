@@ -179,7 +179,7 @@ export default function SchedulePage() {
       return `"${text.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Dodatni minuti', 'Umanjenje rada minuti', 'Stvarno od', 'Stvarno do', 'Napomena'],
+      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Duže od tipa smene minuti', 'Kraće od tipa smene minuti', 'Stvarno od', 'Stvarno do', 'Napomena'],
       ...scheduleLines.map(({ entry, employee, department, shift }) => [
         entry.date.slice(0, 10),
         weekdayShort[weekday(entry.date.slice(0, 10))],
@@ -278,8 +278,8 @@ export default function SchedulePage() {
               : <div className="space-y-2">
                   {an.data && <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground tnum" data-testid="sector-schedule-summary">
                     <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} obrač. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
-                    <span>Dodatno planirano {fmtNum(num(an.data.totals.plannedExtraHours))} h</span>
-                    <span>Umanjenje rada {fmtNum(num(an.data.totals.reducedWorkHours))} h</span>
+                    <span>Duže od tipa smene {fmtNum(num(an.data.totals.plannedExtraHours))} h</span>
+                    <span>Kraće od tipa smene {fmtNum(num(an.data.totals.reducedWorkHours))} h</span>
                     <span>Noćno {fmtNum(num(an.data.totals.nightHours))} h</span>
                     <span>Prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h</span>
                     <span>Slobodni {fmtNum(num(an.data.totals.offDays), 0)}</span>
