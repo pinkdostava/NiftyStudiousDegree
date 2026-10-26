@@ -62,7 +62,7 @@ type EmployeeStatementInfo = {
 
 type StatementAdjustment = { id: string; label: string; amount: number; adjustmentType?: string };
 
-type MoneySideLine = { label: string; amount: number };
+type MoneySideLine = { label: string; amount: number; detail?: string };
 
 function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   row: HourRow;
@@ -74,12 +74,12 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const pluses: MoneySideLine[] = [];
   const minuses: MoneySideLine[] = [];
   const numeric = (value: unknown) => Number(value ?? 0) || 0;
-  const add = (lines: MoneySideLine[], label: string, value: unknown) => {
+  const add = (lines: MoneySideLine[], label: string, value: unknown, detail?: string) => {
     const amount = Math.abs(numeric(value));
-    if (amount > 0.009) lines.push({ label, amount });
+    if (amount > 0.009) lines.push({ label, amount, detail });
   };
   const addPlus = (label: string, value: unknown) => add(pluses, label, value);
-  const addMinus = (label: string, value: unknown) => add(minuses, label, value);
+  const addMinus = (label: string, value: unknown, detail?: string) => add(minuses, label, value, detail);
 
   const hoursAdjustment = numeric(b.hoursAdjustment);
   const netHoursAdjustment = numeric(b.netHoursAdjustment ?? (hoursAdjustment + numeric(b.overtimePay)));
@@ -108,8 +108,8 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   addMinus('Rate pozajmice', b.loanDeduction);
   addMinus('Izvršitelj', executor);
   addMinus('Slobodni dani preko kvote', b.offDayDeduction);
-  addMinus('Isplaćeno preko računa', b.bankPayment);
-  addMinus('Akontacija isplaćena tokom meseca', b.advancePayment);
+  addMinus('Isplaćeno preko računa', b.bankPayment, b.accountDate ? `Datum uplate: ${fmtDate(b.accountDate)}` : undefined);
+  addMinus('Akontacija isplaćena tokom meseca', b.advancePayment, b.advanceDate ? `Datum akontacije: ${fmtDate(b.advanceDate)}` : undefined);
   if (otherAdjustments < 0) addMinus('Ostale stavke', otherAdjustments);
   if (cashCarryIn < 0) addMinus('Preplata preneta iz prethodnog meseca', cashCarryIn);
 
@@ -127,7 +127,10 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
           {lines.length === 0
             ? <tr><td className="px-3 py-2 text-muted-foreground">Nema stavki</td><td className="px-3 py-2 text-right">—</td></tr>
             : lines.map((line, index) => <tr key={`${line.label}-${index}`}>
-              <td className="px-3 py-2">{line.label}</td>
+              <td className="px-3 py-2">
+                <div>{line.label}</div>
+                {line.detail && <div className="mt-0.5 text-[10px] text-muted-foreground">{line.detail}</div>}
+              </td>
               <td className="px-3 py-2 text-right tnum whitespace-nowrap">{sign} {fmtMoney(line.amount, currency)}</td>
             </tr>)}
         </tbody>
@@ -154,7 +157,9 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
         Preneti slobodni dani: {carriedDays > 0 ? `+${fmtNum(carriedDays, 0)} dana` : '0 dana'} · Umanjenje kvote zbog prenetih dana: {reducedQuotaDays > 0 ? `−${fmtNum(reducedQuotaDays, 0)} dana` : '0 dana'}. Dani su prikazani informativno i nisu deo novčanog zbira.
       </p>}
       <div className="grid gap-2 sm:grid-cols-2 text-xs">
-        <div className="rounded-lg border px-3 py-2"><span className="text-muted-foreground">Stvarno dato na ruke</span><b className="mt-1 block tnum">{b.actualCashPaid == null ? 'Nije uneto' : fmtMoney(b.actualCashPaid, currency)}</b></div>
+        <div className="rounded-lg border px-3 py-2"><span className="text-muted-foreground">Stvarno dato na ruke</span><b className="mt-1 block tnum">{b.actualCashPaid == null ? 'Nije uneto' : fmtMoney(b.actualCashPaid, currency)}</b>
+          {b.actualCashPaidDate && <div className="mt-0.5 text-[10px] text-muted-foreground">Datum isplate: {fmtDate(b.actualCashPaidDate)}</div>}
+        </div>
         <div className="rounded-lg border px-3 py-2"><span className="text-muted-foreground">Prenos za sledeći mesec</span><b className="mt-1 block tnum">{b.cashCarryOut == null ? 'Nije usklađeno' : fmtMoney(b.cashCarryOut, currency)}</b></div>
       </div>
     </div>
