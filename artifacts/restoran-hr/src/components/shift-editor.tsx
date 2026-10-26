@@ -12,7 +12,7 @@ import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fullName, weekday, weekdayShort } from '@/lib/hr';
 
 export type CellTarget = {
   employee?: Employee;
@@ -23,22 +23,6 @@ export type CellTarget = {
   entriesForDay?: ScheduleEntry[];
 };
 
-function durationMinutes(start: string, end: string): number | null {
-  if (start === end) return null;
-  const [startHour, startMinute] = start.split(':').map(Number);
-  const [endHour, endMinute] = end.split(':').map(Number);
-  if (![startHour, startMinute, endHour, endMinute].every(Number.isFinite)) return null;
-  const startTotal = startHour * 60 + startMinute;
-  const endTotal = endHour * 60 + endMinute;
-  return endTotal > startTotal ? endTotal - startTotal : endTotal + 1440 - startTotal;
-}
-
-function addMinutesToTime(time: string, amount: number): string {
-  const [hour, minute] = time.split(':').map(Number);
-  const total = ((hour * 60 + minute + amount) % 1440 + 1440) % 1440;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-}
-
 export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget | null; onClose: () => void; readOnly: boolean }) {
   const ws = useWs();
   const { saveSchedule, deleteSchedule } = useHrMutations();
@@ -47,6 +31,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
+  const [extraPlannedHours, setExtraPlannedHours] = useState('0');
+  const [reducedWorkHours, setReducedWorkHours] = useState('0');
   const [hasActual, setHasActual] = useState(false);
   const [as, setAs] = useState('');
   const [ae, setAe] = useState('');
@@ -59,16 +45,11 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const en = target.entry;
     const initialTypeId = en?.shiftTypeId ?? target.shiftTypeId ?? '';
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
-    const legacyAdjustmentMinutes = en && en.durationAdjustmentMode !== 'relative_to_shift'
-      ? Number(en.extraPlannedMinutes ?? 0) - Number(en.reducedWorkMinutes ?? 0)
-      : 0;
-    const initialEnd = en?.plannedEnd ?? initialType?.end ?? '';
-    const displayedEnd = en?.plannedEnd && legacyAdjustmentMinutes
-      ? addMinutesToTime(initialEnd, legacyAdjustmentMinutes)
-      : initialEnd;
     setEmployeeId(target.employee?.id ?? '');
     setShiftTypeId(initialTypeId);
-    setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(displayedEnd);
+    setPs(en?.plannedStart ?? initialType?.start ?? ''); setPe(en?.plannedEnd ?? initialType?.end ?? '');
+    setExtraPlannedHours(String((en?.extraPlannedMinutes ?? 0) / 60));
+    setReducedWorkHours(String((en?.reducedWorkMinutes ?? 0) / 60));
     setHasActual(!!(en?.actualStart || en?.actualEnd));
     setAs(en?.actualStart ?? ''); setAe(en?.actualEnd ?? '');
     setNote(en?.note ?? ''); setErr(null); setConfirmMultiAssignment(false);
@@ -92,18 +73,12 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     };
   });
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
-  const plannedDuration = ps && pe ? durationMinutes(ps, pe) : null;
-  const standardDuration = st?.category === 'work' ? durationMinutes(st.start, st.end) : null;
-  const samePlannedTime = !!ps && !!pe && ps === pe;
-  const durationDeltaMinutes = plannedDuration != null && standardDuration != null
-    ? plannedDuration - standardDuration
-    : null;
-  const invalidDurationIncrement = durationDeltaMinutes != null && durationDeltaMinutes % 15 !== 0;
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
     const t = ws.shiftTypes.find((s) => s.id === id);
     if (t) { setPs(t.start || ''); setPe(t.end || ''); }
+    if (t?.category !== 'work') { setExtraPlannedHours('0'); setReducedWorkHours('0'); }
   };
   const currentEmployeeId = target?.employee?.id ?? employeeId;
   const otherSameDayEntries = (target?.entriesForDay ?? []).filter((entry) =>
@@ -122,8 +97,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     if (!target) return;
     if (!target.employee && !employeeId) return setErr({ msg: 'Izaberite zaposlenog.', conflict: false });
     if (!shiftTypeId) return setErr({ msg: 'Izaberite tip smene.', conflict: false });
-    if (st?.category === 'work' && samePlannedTime) return setErr({ msg: 'Početak i kraj planirane smene ne mogu biti isti.', conflict: false });
-    if (st?.category === 'work' && invalidDurationIncrement) return setErr({ msg: 'Razlika u odnosu na tip smene mora biti u koracima od 15 minuta (0,25 h).', conflict: false });
     if (hasActual && (!as || !ae)) return setErr({ msg: 'Za ostvareno vreme unesite i početak i kraj, ili isključite evidenciju.', conflict: false });
     if (otherSameDayEntries.length && blockedByOtherCategory) {
       return setErr({ msg: 'Slobodan dan ili odsustvo ne može da postoji uz drugu dodelu istog dana.', conflict: true });
@@ -134,6 +107,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
         departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
         plannedStart: ps || undefined, plannedEnd: pe || undefined,
+        extraPlannedMinutes: st?.category === 'work' ? Math.round((Number(extraPlannedHours) || 0) * 60) : 0,
+        reducedWorkMinutes: st?.category === 'work' ? Math.round((Number(reducedWorkHours) || 0) * 60) : 0,
         ...(confirmed ? { confirmMultiAssignment: true } : {}),
         actualStart: hasActual ? as : null, actualEnd: hasActual ? ae : null,
         note,
@@ -216,19 +191,21 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <Field label="Do"><Input type="time" value={pe} onChange={(e) => setPe(e.target.value)} data-testid="input-planned-end" /></Field>
               </div>
               {st?.category === 'work' && (
-                <div className="rounded-md bg-muted/50 px-3 py-2" data-testid="text-schedule-duration-delta">
-                  <div className="text-xs font-semibold">Automatska razlika prema tipu smene</div>
-                  <div className={`mt-1 text-sm font-medium ${invalidDurationIncrement ? 'text-destructive' : ''}`}>
-                    {durationDeltaMinutes == null ? samePlannedTime ? 'Početak i kraj ne mogu biti isti.' : 'Unesite početak i kraj planirane smene.' :
-                      invalidDurationIncrement ? 'Razlika mora biti u koracima od 15 minuta (0,25 h).' :
-                      durationDeltaMinutes > 0 ? `Dodatno: +${fmtNum(durationDeltaMinutes / 60)} h` :
-                      durationDeltaMinutes < 0 ? `Umanjenje: −${fmtNum(Math.abs(durationDeltaMinutes) / 60)} h` :
-                      'Bez dodatnog rada ili umanjenja'}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <Field label="Dodatno planirano vreme (sati)">
+                      <Input type="number" min={0} max={24} step={0.25} value={extraPlannedHours}
+                        onChange={(e) => setExtraPlannedHours(e.target.value)} data-testid="input-extra-planned-hours" />
+                    </Field>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Koraci su po 0,25 h (15 min). Dodaje se na kraj smene i ulazi u obračun ako stvarno vreme nije uneto.</p>
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Poredi se ukupno trajanje planirane smene sa trajanjem izabranog tipa smene.
-                    {hasActual ? ' Uneto stvarno vreme ima prednost u obračunu.' : ' Razlika se obračunava iz planiranog vremena.'}
-                  </p>
+                  <div>
+                    <Field label="Umanjenje rada (sati)">
+                      <Input type="number" min={0} max={24} step={0.25} value={reducedWorkHours}
+                        onChange={(e) => setReducedWorkHours(e.target.value)} data-testid="input-reduced-work-hours" />
+                    </Field>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Koraci su po 0,25 h (15 min). Oduzima se od obračunatih sati ako stvarno vreme nije uneto.</p>
+                  </div>
                 </div>
               )}
               {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}

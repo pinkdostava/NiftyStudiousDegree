@@ -4,7 +4,6 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
-import type { ScheduleInputDurationAdjustmentMode } from './scheduleInputDurationAdjustmentMode';
 
 export interface ScheduleInput {
   id?: string;
@@ -24,8 +23,6 @@ export interface ScheduleInput {
      * @maximum 1440
      */
   reducedWorkMinutes?: number;
-  /** The planned interval already includes its duration difference from the selected shift type. */
-  durationAdjustmentMode?: ScheduleInputDurationAdjustmentMode;
   confirmMultiAssignment?: boolean;
   /** @nullable */
   actualStart?: string | null;

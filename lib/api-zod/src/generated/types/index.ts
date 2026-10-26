@@ -64,7 +64,6 @@ export * from './salaryChangeInputPayMode';
 export * from './salaryChangePayMode';
 export * from './scheduleEntry';
 export * from './scheduleInput';
-export * from './scheduleInputDurationAdjustmentMode';
 export * from './settings';
 export * from './settingsExtraOffDayPolicy';
 export * from './settingsOvertimeMode';

@@ -8,11 +8,11 @@ import { fmtNum, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
-  extraPlannedHours: 'Duže od tipa smene h',
+  extraPlannedHours: 'Dodatno planirano h',
   actual: 'Obračunato h', actualHours: 'Obračunato h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
-  countedStart: 'Obračun od', countedEnd: 'Obračun do', countedExtraMinutes: 'Dodatno posebno obračunato min',
-  reducedWorkHours: 'Kraće od tipa smene h', countedReductionHours: 'Umanjenje posebno primenjeno h',
+  countedStart: 'Obračun od', countedEnd: 'Obračun do', countedExtraMinutes: 'Dodatno obračunato min',
+  reducedWorkHours: 'Umanjenje uneto h', countedReductionHours: 'Umanjenje primenjeno h',
   hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto', taxiRideEligible: 'Taksi vožnja se računa',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',
 };
@@ -190,8 +190,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       </div>
       <div className="payslip-metrics">
         {[
-          ['Planirano sati', row.plannedHours], ['Duže od tipa smene', row.plannedExtraHours],
-          ['Kraće od tipa smene', row.reducedWorkHours],
+          ['Planirano sati', row.plannedHours], ['Dodatno planirano', row.plannedExtraHours],
           ['Obračunato sati', row.actualHours], ['Noćni sati', row.nightHours],
           ['Prekovremeni sati', row.overtimeHours], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],

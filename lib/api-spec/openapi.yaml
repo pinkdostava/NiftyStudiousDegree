@@ -581,9 +581,8 @@ components:
         departmentId: {type: string}
         plannedStart: {type: string}
         plannedEnd: {type: string}
-        extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440}
-        reducedWorkMinutes: {type: integer, minimum: 0, maximum: 1440}
-        durationAdjustmentMode: {type: string, enum: [relative_to_shift], description: "The planned interval already includes its duration difference from the selected shift type."}
+        extraPlannedMinutes: {type: integer, minimum: 0, maximum: 1440, multipleOf: 15}
+        reducedWorkMinutes: {type: integer, minimum: 0, maximum: 1440, multipleOf: 15}
         confirmMultiAssignment: {type: boolean}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}

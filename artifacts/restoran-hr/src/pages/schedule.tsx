@@ -125,7 +125,7 @@ function YearView({ month, onPick }: { month: string; onPick: (m: string) => voi
                 <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary/30" style={{ width: `${(p / max) * 100}%` }} /></div>
                 <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${(a / max) * 100}%` }} /></div>
               </div>
-               <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)} · duže od tipa {fmtNum(num(y?.plannedExtraHours))} · kraće od tipa {fmtNum(num(y?.reducedWorkHours))}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
+               <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)} · dodatno {fmtNum(num(y?.plannedExtraHours))} · umanjeno {fmtNum(num(y?.reducedWorkHours))}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
             </button>
           );
         })}
@@ -345,7 +345,7 @@ export default function SchedulePage() {
                                     <button key={en.id} type="button" onClick={() => setTarget({
                                       employee: e, date: day, entry: en, departmentId: en.departmentId ?? e.departmentId, entriesForDay,
                                     })}
-                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h ${en.durationAdjustmentMode === 'relative_to_shift' ? 'prema tipu smene' : 'dodatno planirano'}` : ''}${en.reducedWorkMinutes ? ` · −${en.reducedWorkMinutes / 60} h ${en.durationAdjustmentMode === 'relative_to_shift' ? 'prema tipu smene' : 'umanjenje'}${hasActual ? ' (stvarno vreme ima prednost)' : ''}` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
+                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${en.extraPlannedMinutes ? ` · +${en.extraPlannedMinutes / 60} h planirano` : ''}${en.reducedWorkMinutes ? ` · −${en.reducedWorkMinutes / 60} h umanjenje${hasActual ? ' (stvarno vreme ima prednost)' : ''}` : ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
                                       className="relative h-7 w-full rounded-md text-[10px] font-semibold tnum transition-all hover:shadow focus:outline-none focus:ring-2 focus:ring-primary"
                                       style={{ background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` }}
                                       data-testid={index === 0 ? `cell-${e.id}-${day}` : `cell-${e.id}-${day}-${en.id}`}>
