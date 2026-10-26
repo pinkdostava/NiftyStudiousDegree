@@ -111,6 +111,11 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     lastSyncAt: z.union([z.string().datetime(), z.literal("")]).default(""),
     lastSyncStatus: z.enum(["idle", "connected", "synced", "error"]).default("idle"),
     lastSyncSummary: z.string().max(5000).default(""),
+    scheduleImportBatches: z.array(z.object({
+      id: z.string().uuid(), importedAt: z.string().datetime(),
+      spreadsheetTitle: z.string().max(240), tabTitle: z.string().max(240),
+      importedCount: z.number().int().min(1), firstDate: day, lastDate: day,
+    })).default([]),
   }),
 };
 export function validateRecord(kind: string, input: Data) {

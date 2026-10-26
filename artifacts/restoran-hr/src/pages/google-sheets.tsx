@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, CloudDownload, ExternalLink, RefreshCw, Sheet, ShieldCheck } from 'lucide-react';
-import { getHrSheetsMetadata, importHrSheetsSchedule, previewHrSheetsImport, type SheetsMetadata, type SheetsPreview } from '@workspace/api-client-react';
+import { AlertTriangle, CheckCircle2, CloudDownload, ExternalLink, RefreshCw, Sheet, ShieldCheck, Trash2 } from 'lucide-react';
+import { getHrSheetsMetadata, importHrSheetsSchedule, previewHrSheetsImport, useDeleteHrSheetsImport, type SheetsImportResult, type SheetsMetadata, type SheetsPreview } from '@workspace/api-client-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { PageHeader, Panel, EmptyBlock } from '@/components/common';
+import { ConfirmButton, PageHeader, Panel, EmptyBlock } from '@/components/common';
 import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations, useInvalidateAll } from '@/hooks/use-hr';
@@ -28,7 +28,11 @@ export default function GoogleSheetsPage() {
   const [confirmConflicts, setConfirmConflicts] = useState(false);
   const [busy, setBusy] = useState<'connect' | 'preview' | 'import' | ''>('');
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ imported: number; skipped: number; unknownNames: string[]; conflicts: string[]; message: string } | null>(null);
+  const [result, setResult] = useState<SheetsImportResult | null>(null);
+  const [deleteNotice, setDeleteNotice] = useState('');
+  const [deletingBatchId, setDeletingBatchId] = useState('');
+  const deleteImport = useDeleteHrSheetsImport();
+  const importBatches = activeConfig?.scheduleImportBatches ?? [];
   const employees = useMemo(() => ws.employees.filter(employee => employee.status === 'active')
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), [ws.employees]);
   const hasMappableRows = preview?.unknownNames.some(unknown => Boolean(mappings[String(unknown.rawName ?? '')])) ?? false;
@@ -43,6 +47,7 @@ export default function GoogleSheetsPage() {
       lastSyncAt: syncResult ? new Date().toISOString() : activeConfig?.lastSyncAt ?? '',
       lastSyncStatus: syncResult ? 'synced' : 'connected',
       lastSyncSummary: syncResult?.message ?? activeConfig?.lastSyncSummary ?? '',
+      scheduleImportBatches: activeConfig?.scheduleImportBatches ?? [],
     };
     if (activeConfig?.version) data.version = activeConfig.version;
     await saveRecord.mutateAsync({ kind: 'sheetSyncConfigs', data });
@@ -71,21 +76,70 @@ export default function GoogleSheetsPage() {
   };
   const importSchedule = async () => {
     if (!preview || (preview.conflicts.length > 0 && !confirmConflicts)) return;
-    setBusy('import'); setError(''); setResult(null);
+    setBusy('import'); setError(''); setResult(null); setDeleteNotice('');
     try {
       const imported = await importHrSheetsSchedule({
         spreadsheetUrl: url.trim(), tabTitle, nicknameMappings: mappings, confirmConflicts,
       });
       setResult(imported);
       setPreview(null);
+      const previewDates = preview.entries.map(entry => String(entry.date)).sort();
       setLocalConfig(previous => previous ? {
         ...previous, tabTitle, nicknameMappings: mappings, lastSyncAt: imported.lastSyncAt,
-        lastSyncStatus: 'synced', lastSyncSummary: imported.message, version: previous.version + 1,
+        lastSyncStatus: 'synced', lastSyncSummary: imported.message,
+        scheduleImportBatches: imported.importBatchId
+          ? [...(previous.scheduleImportBatches ?? []), {
+              id: imported.importBatchId, importedAt: imported.lastSyncAt,
+              spreadsheetTitle: metadata?.spreadsheetTitle ?? '', tabTitle,
+              importedCount: imported.imported,
+              firstDate: previewDates[0] ?? imported.lastSyncAt.slice(0, 10),
+              lastDate: previewDates.at(-1) ?? imported.lastSyncAt.slice(0, 10),
+            }]
+          : previous.scheduleImportBatches,
+        version: previous.version + 1,
+      } : config ? {
+        ...config, tabTitle, nicknameMappings: mappings, lastSyncAt: imported.lastSyncAt,
+        lastSyncStatus: 'synced', lastSyncSummary: imported.message,
+        scheduleImportBatches: config.scheduleImportBatches ?? [],
       } : previous);
       await invalidate();
     } catch (e) { setError(errorMessage(e)); }
     finally { setBusy(''); }
   };
+  const removeImport = (batchId: string) => {
+    setDeletingBatchId(batchId); setError(''); setDeleteNotice('');
+    deleteImport.mutate({ batchId }, {
+      onSuccess: async response => {
+        setResult(current => current?.importBatchId === batchId ? null : current);
+        setLocalConfig(previous => previous ? {
+          ...previous,
+          scheduleImportBatches: (previous.scheduleImportBatches ?? []).filter(batch => batch.id !== batchId),
+          version: previous.version + 1,
+        } : previous);
+        setDeleteNotice(response.message);
+        await invalidate();
+        setDeletingBatchId('');
+      },
+      onError: e => {
+        setError(errorMessage(e));
+        setDeletingBatchId('');
+      },
+    });
+  };
+  const removeButton = (batchId: string, tab: string, count: number) => (
+    <ConfirmButton
+      title="Poništiti ovaj uvoz rasporeda?"
+      description={`Iz rasporeda aplikacije biće uklonjene stavke iz uvoza „${tab}“ (${count}). Ručno izmenjene stavke, već sačuvani obračuni i izvorni Google Sheet ostaju nepromenjeni.`}
+      confirmLabel={deletingBatchId === batchId ? 'Brisanje…' : 'Poništi uvoz'}
+      onConfirm={() => removeImport(batchId)}
+      trigger={open => (
+        <Button type="button" size="sm" variant="outline" className="text-destructive hover:text-destructive"
+          disabled={deleteImport.isPending} onClick={open} data-testid={`button-delete-import-${batchId}`}>
+          <Trash2 className="mr-1.5 h-3.5 w-3.5" />Poništi uvoz
+        </Button>
+      )}
+    />
+  );
 
   return <div className="space-y-4">
     <PageHeader eyebrow="Uvoz rasporeda" title="Google Sheets" subtitle="Raspored se čita iz tabele; aplikacija nikada ne menja izvorni Google Sheet." />
@@ -113,12 +167,31 @@ export default function GoogleSheetsPage() {
     </Panel>
 
     {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
+    {deleteNotice && <div role="status" className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-950">{deleteNotice}</div>}
     {result && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
-      <div className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-4 w-4" />Uvoz je završen</div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 font-semibold"><CheckCircle2 className="h-4 w-4" />Uvoz je završen</div>
+        {result.importBatchId && removeButton(result.importBatchId, tabTitle, result.imported)}
+      </div>
       <p className="mt-1 text-xs">{result.message}</p>
       {result.unknownNames.length > 0 && <p className="mt-1 text-xs">Nepoznata imena: {result.unknownNames.join(', ')}</p>}
       {result.conflicts.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs">{result.conflicts.slice(0, 8).map((c, i) => <li key={i}>{c}</li>)}</ul>}
     </div>}
+    {importBatches.filter(batch => batch.id !== result?.importBatchId).length > 0 && <Panel title="Ranije uvezeni rasporedi">
+      <div className="space-y-2">
+        {importBatches.filter(batch => batch.id !== result?.importBatchId).slice().reverse().map(batch => (
+          <div key={batch.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="text-sm font-medium">{batch.spreadsheetTitle} · {batch.tabTitle}</div>
+              <div className="text-xs text-muted-foreground">
+                {batch.firstDate} – {batch.lastDate} · {batch.importedCount} stavki · {fmtDateTime(batch.importedAt)}
+              </div>
+            </div>
+            {removeButton(batch.id, batch.tabTitle, batch.importedCount)}
+          </div>
+        ))}
+      </div>
+    </Panel>}
 
     {preview && <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

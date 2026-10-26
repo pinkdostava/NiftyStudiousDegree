@@ -504,6 +504,17 @@ export const SheetSyncConfigLastSyncStatus = {
 
 export type SheetSyncConfigNicknameMappings = {[key: string]: string};
 
+export type SheetSyncConfigScheduleImportBatchesItem = {
+  id: string;
+  importedAt: string;
+  spreadsheetTitle: string;
+  tabTitle: string;
+  /** @minimum 1 */
+  importedCount: number;
+  firstDate: string;
+  lastDate: string;
+};
+
 export interface SheetSyncConfig {
   id: string;
   spreadsheetUrl: string;
@@ -514,6 +525,7 @@ export interface SheetSyncConfig {
   lastSyncAt: string;
   lastSyncStatus: SheetSyncConfigLastSyncStatus;
   lastSyncSummary: string;
+  scheduleImportBatches?: SheetSyncConfigScheduleImportBatchesItem[];
   version: number;
 }
 
@@ -761,6 +773,13 @@ export interface SheetsImportResult {
   unknownNames: string[];
   conflicts: string[];
   lastSyncAt: string;
+  message: string;
+  /** @nullable */
+  importBatchId: string | null;
+}
+
+export interface SheetsImportDeleteResult {
+  deleted: number;
   message: string;
 }
 

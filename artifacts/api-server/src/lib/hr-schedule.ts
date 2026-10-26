@@ -12,7 +12,7 @@ function belgradeDate() {
 }
 
 export async function saveCell(c: Client, input: Data, actor: string, opts: {
-  leaveId?: string; importOnly?: boolean; allowHistoricalBeforeHireDate?: boolean;
+  leaveId?: string; importOnly?: boolean; allowHistoricalBeforeHireDate?: boolean; importBatchId?: string;
 } = {}) {
   const parsed = SaveScheduleBody.safeParse(input);
   if (!parsed.success) throw new HrError(400, "Neispravni podaci smene.");
@@ -73,6 +73,7 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
     extraPlannedMinutes, reducedWorkMinutes,
     actualStart: values.actualStart || null, actualEnd: values.actualEnd || null,
     note: values.note || "",
+    ...(opts.importBatchId ? { sourceImportBatchId: opts.importBatchId } : {}),
     ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
   for (const k of ["plannedStart", "plannedEnd", "actualStart", "actualEnd"]) if (data[k] && !time.safeParse(data[k]).success) throw new HrError(400, "Vreme mora biti HH:mm.");
   if (Boolean(data.actualStart) !== Boolean(data.actualEnd)) throw new HrError(400, "Unesite i stvarni početak i stvarni kraj smene.");

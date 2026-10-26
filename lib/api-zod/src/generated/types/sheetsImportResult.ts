@@ -12,4 +12,6 @@ export interface SheetsImportResult {
   conflicts: string[];
   lastSyncAt: string;
   message: string;
+  /** @nullable */
+  importBatchId: string | null;
 }

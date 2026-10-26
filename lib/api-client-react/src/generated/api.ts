@@ -42,6 +42,7 @@ import type {
   ScheduleEntry,
   ScheduleInput,
   Settings,
+  SheetsImportDeleteResult,
   SheetsImportInput,
   SheetsImportResult,
   SheetsMetadata,
@@ -1057,6 +1058,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getImportHrSheetsScheduleMutationOptions(options), queryClient);
+    }
+
+export const getDeleteHrSheetsImportUrl = (batchId: string,) => {
+
+
+
+
+  return `/api/hr/sheets/import/${batchId}`
+}
+
+export const deleteHrSheetsImport = async (batchId: string, options?: Parameters<typeof customFetch>[1]): Promise<SheetsImportDeleteResult> => {
+
+  return customFetch<SheetsImportDeleteResult>(getDeleteHrSheetsImportUrl(batchId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteHrSheetsImportMutationKey = () => ['deleteHrSheetsImport'] as const;
+
+export const getDeleteHrSheetsImportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHrSheetsImport>>, TError,DeleteHrSheetsImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteHrSheetsImport>>, TError,DeleteHrSheetsImportMutationVariables, TContext> => {
+
+const mutationKey = getDeleteHrSheetsImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteHrSheetsImport>>, DeleteHrSheetsImportMutationVariables> = (props) => {
+          const {batchId} = props ?? {};
+
+          return  deleteHrSheetsImport(batchId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteHrSheetsImportMutationResult = NonNullable<Awaited<ReturnType<typeof deleteHrSheetsImport>>>
+
+    export type DeleteHrSheetsImportMutationError = ErrorType<unknown>
+    export type DeleteHrSheetsImportMutationVariables = {batchId: string}
+
+    export const useDeleteHrSheetsImport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHrSheetsImport>>, TError,DeleteHrSheetsImportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteHrSheetsImport>>,
+        TError,
+        DeleteHrSheetsImportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteHrSheetsImportMutationOptions(options), queryClient);
     }
 
 export const getGetScheduleUrl = (params: GetScheduleParams,) => {

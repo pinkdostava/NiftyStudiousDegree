@@ -6,6 +6,7 @@
  */
 import type { SheetSyncConfigLastSyncStatus } from './sheetSyncConfigLastSyncStatus';
 import type { SheetSyncConfigNicknameMappings } from './sheetSyncConfigNicknameMappings';
+import type { SheetSyncConfigScheduleImportBatchesItem } from './sheetSyncConfigScheduleImportBatchesItem';
 
 export interface SheetSyncConfig {
   id: string;
@@ -17,5 +18,6 @@ export interface SheetSyncConfig {
   lastSyncAt: string;
   lastSyncStatus: SheetSyncConfigLastSyncStatus;
   lastSyncSummary: string;
+  scheduleImportBatches?: SheetSyncConfigScheduleImportBatchesItem[];
   version: number;
 }

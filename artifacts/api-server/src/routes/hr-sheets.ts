@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { ReplitConnectors } from "@replit/connectors-sdk";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { atomic, audit, entries, HrError, putRecord, records, type Data } from "../lib/hr-store";
 import { saveCell } from "../lib/hr-schedule";
@@ -243,6 +244,7 @@ router.post("/sheets/import", async (req, res) => {
   const skippedNames = data.unknownNames.map((x: Data) => x.rawName);
   const conflicts: string[] = [];
   let imported = 0, skipped = 0;
+  const importBatchId = randomUUID();
   const result = await atomic(async c => {
     const existingConfig = (await records(c, "sheetSyncConfigs"))[0];
     const all = await records(c);
@@ -265,7 +267,7 @@ router.post("/sheets/import", async (req, res) => {
           shiftTypeId: entry.shiftTypeId, plannedStart: entry.plannedStart, plannedEnd: entry.plannedEnd,
           note: entry.note,
           confirmMultiAssignment: same.length > 0 && input.confirmConflicts,
-        }, req.hr.userId);
+        }, req.hr.userId, { importBatchId });
         currentSchedule.push(saved);
         imported++;
       } catch (error) {
@@ -274,18 +276,63 @@ router.post("/sheets/import", async (req, res) => {
       }
     }
     const lastSyncAt = new Date().toISOString();
+    const importedDates = data.entries.map((entry: Data) => String(entry.date)).sort();
+    const scheduleImportBatches = [
+      ...(existingConfig?.scheduleImportBatches ?? []),
+      ...(imported > 0 ? [{
+        id: importBatchId, importedAt: lastSyncAt, spreadsheetTitle: data.spreadsheetTitle,
+        tabTitle: input.tabTitle, importedCount: imported,
+        firstDate: importedDates[0], lastDate: importedDates.at(-1),
+      }] : []),
+    ];
     const config: Data = {
       ...(existingConfig ?? {}), spreadsheetUrl: input.spreadsheetUrl, spreadsheetId: data.spreadsheetId,
       spreadsheetTitle: data.spreadsheetTitle, tabTitle: input.tabTitle,
       nicknameMappings: input.nicknameMappings, lastSyncAt, lastSyncStatus: "synced",
       lastSyncSummary: `Uvezeno ${imported}; preskočeno ${skipped}; nepoznata imena ${skippedNames.length}; konflikti ${conflicts.length}.`,
+      scheduleImportBatches,
       id: existingConfig?.id ?? "google-sheet-main",
     };
     const savedConfig = await putRecord(c, "sheetSyncConfigs", config);
     await audit(c, req.hr.userId, "Uvoz rasporeda (samo čitanje)", "google-sheets", savedConfig.id, existingConfig, savedConfig);
-    return { imported, skipped, unknownNames: skippedNames, conflicts, lastSyncAt, message: savedConfig.lastSyncSummary };
+    return {
+      imported, skipped, unknownNames: skippedNames, conflicts, lastSyncAt,
+      message: savedConfig.lastSyncSummary, importBatchId: imported > 0 ? importBatchId : null,
+    };
   });
   res.json(result);
+});
+
+router.delete("/sheets/import/:batchId", async (req, res): Promise<void> => {
+  owner(req);
+  const parsed = z.string().uuid().safeParse(req.params.batchId);
+  if (!parsed.success) throw new HrError(400, "Neispravan uvoz rasporeda.");
+  const batchId = parsed.data;
+  const result = await atomic(async c => {
+    const config = (await records(c, "sheetSyncConfigs"))[0];
+    const batches: Data[] = config?.scheduleImportBatches ?? [];
+    const batch = batches.find(item => item.id === batchId);
+    if (!batch) throw new HrError(404, "Ovaj uvezeni raspored više nije dostupan za poništavanje.");
+
+    const importedEntries = (await entries(c)).filter(entry => entry.sourceImportBatchId === batchId);
+    for (const entry of importedEntries) {
+      await c.query("DELETE FROM hr_schedule WHERE id=$1", [entry.id]);
+    }
+    await audit(c, req.hr.userId, "Poništavanje uvoza rasporeda", "schedule-import", batchId,
+      { batch, deletedEntries: importedEntries.length }, null);
+
+    const savedConfig = await putRecord(c, "sheetSyncConfigs", {
+      ...config, scheduleImportBatches: batches.filter(item => item.id !== batchId),
+    });
+    return {
+      deleted: importedEntries.length,
+      message: importedEntries.length
+        ? `Uvoz „${batch.tabTitle}“ je poništen. Iz rasporeda je uklonjeno ${importedEntries.length} stavki.`
+        : `Uvoz „${batch.tabTitle}“ je zatvoren; njegove stavke su već pojedinačno izmenjene ili obrisane.`,
+      config: savedConfig,
+    };
+  });
+  res.json({ deleted: result.deleted, message: result.message });
 });
 
 export default router;

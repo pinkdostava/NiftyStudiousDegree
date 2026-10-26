@@ -52,6 +52,7 @@ export const getWorkspaceResponseEmployeeLoansItemMonthsMax = 120;
 export const getWorkspaceResponseOffDayResolutionsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
+
 export const getWorkspaceResponseSalaryChangesItemEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponseSalaryChangesItemAmountMin = 0;
 
@@ -249,6 +250,15 @@ export const GetWorkspaceResponse = zod.object({
   "lastSyncAt": zod.string(),
   "lastSyncStatus": zod.enum(['idle', 'connected', 'synced', 'error']),
   "lastSyncSummary": zod.string(),
+  "scheduleImportBatches": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "importedAt": zod.coerce.date(),
+  "spreadsheetTitle": zod.string(),
+  "tabTitle": zod.string(),
+  "importedCount": zod.number().int().min(1),
+  "firstDate": zod.coerce.date(),
+  "lastDate": zod.coerce.date()
+})).optional(),
   "version": zod.number().int()
 })),
   "salaryChanges": zod.array(zod.object({
@@ -604,6 +614,17 @@ export const ImportHrSheetsScheduleResponse = zod.object({
   "unknownNames": zod.array(zod.string()),
   "conflicts": zod.array(zod.string()),
   "lastSyncAt": zod.string(),
+  "message": zod.string(),
+  "importBatchId": zod.string().uuid().nullable()
+})
+
+
+export const DeleteHrSheetsImportParams = zod.object({
+  "batchId": zod.coerce.string().uuid()
+})
+
+export const DeleteHrSheetsImportResponse = zod.object({
+  "deleted": zod.number().int(),
   "message": zod.string()
 })
 

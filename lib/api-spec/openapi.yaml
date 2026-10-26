@@ -142,6 +142,17 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/SheetsImportResult"}
+  /hr/sheets/import/{batchId}:
+    delete:
+      operationId: deleteHrSheetsImport
+      parameters:
+        - {name: batchId, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: Remove the entries that still belong to this imported schedule batch
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetsImportDeleteResult"}
   /hr/schedule:
     get:
       operationId: getSchedule
@@ -528,6 +539,19 @@ components:
         lastSyncAt: {type: string}
         lastSyncStatus: {type: string, enum: [idle, connected, synced, error]}
         lastSyncSummary: {type: string}
+        scheduleImportBatches:
+          type: array
+          items:
+            type: object
+            required: [id, importedAt, spreadsheetTitle, tabTitle, importedCount, firstDate, lastDate]
+            properties:
+              id: {type: string, format: uuid}
+              importedAt: {type: string, format: date-time}
+              spreadsheetTitle: {type: string}
+              tabTitle: {type: string}
+              importedCount: {type: integer, minimum: 1}
+              firstDate: {type: string, format: date}
+              lastDate: {type: string, format: date}
         version: {type: integer}
     SheetsMetadata:
       type: object
@@ -565,13 +589,20 @@ components:
         confirmConflicts: {type: boolean}
     SheetsImportResult:
       type: object
-      required: [imported, skipped, unknownNames, conflicts, lastSyncAt, message]
+      required: [imported, skipped, unknownNames, conflicts, lastSyncAt, message, importBatchId]
       properties:
         imported: {type: integer}
         skipped: {type: integer}
         unknownNames: {type: array, items: {type: string}}
         conflicts: {type: array, items: {type: string}}
         lastSyncAt: {type: string}
+        message: {type: string}
+        importBatchId: {type: [string, "null"], format: uuid}
+    SheetsImportDeleteResult:
+      type: object
+      required: [deleted, message]
+      properties:
+        deleted: {type: integer}
         message: {type: string}
     ScheduleInput:
       type: object
