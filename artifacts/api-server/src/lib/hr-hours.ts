@@ -132,8 +132,9 @@ function offDaysForMonth(schedule: Data[], shifts: Map<string, Data>, month: str
     .filter(s => s.date.startsWith(month) && shifts.get(s.shiftTypeId)?.category === "off")
     .map(s => s.date)).size;
 }
-function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], employeeSchedule: Data[], shifts: Map<string, Data>, rules: Data) {
+function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], employeeSchedule: Data[], shifts: Map<string, Data>, rules: Data, fixedMonthly: boolean) {
   const baseQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
+  if (!fixedMonthly) return baseQuota;
   const decisionByMonth = new Map(all
     .filter(r => r.kind === "offDayResolutions" && r.employeeId === employee.id)
     .map(r => [String(r.month), r]));
@@ -219,7 +220,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const fixedMonthly = payMode === "fixed_monthly";
     const dayCount = (period: string) => offDaysForMonth(allEmployeeSchedule, shifts, period);
     const baseOffDayQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
-    const effectiveQuota = effectiveOffDayQuota(e, month, all, allEmployeeSchedule, shifts, rules);
+    const effectiveQuota = effectiveOffDayQuota(e, month, all, allEmployeeSchedule, shifts, rules, fixedMonthly);
     const days: Data[] = [];
     let internalLegalOverlapHours = 0;
     let payActualHours = 0;
@@ -488,5 +489,5 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
     return { departmentId: d.id, name: d.name, ...t };
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
-      rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; vlasnik bira postupak po zaposlenom i mesecu. Kod mesečne plate vrednost dana je plata ÷ 26; kod satnice nema dodatne novčane korekcije, već se primenjuje samo prenos kvote. Kod mesečne plate, godišnji i slava se plaćaju kao ${FIXED_SALARY_HOURS_PER_DAY} sati po danu, a bolovanje kao ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} po danu. Kod satnice se ne plaćaju bolovanje, slava, godišnji ni druga odsustva. Plaćena odsustva ne ulaze u odrađene, noćne, prekovremene ili taksi sate. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
+      rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Obračun koristi puno vreme od početka do kraja smene; dodatni planirani minuti dodaju se ako stvarno vreme nije uneto, a umanjenje ranijeg odlaska oduzima sate iz obračunatog vremena. Stvarno uneti početak i kraj imaju prednost nad planom, dodatnim vremenom i umanjenjem. Svaka uneta radna smena računa se kao odrađena. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; vlasnik bira postupak po zaposlenom i mesecu samo za zaposlene na mesečnoj plati. Kod mesečne plate vrednost dana je plata ÷ 26; kod satnice se koristi osnovna kvota bez prenosa ili novčane korekcije. Kod mesečne plate, godišnji i slava se plaćaju kao ${FIXED_SALARY_HOURS_PER_DAY} sati po danu, a bolovanje kao ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} po danu. Kod satnice se ne plaćaju bolovanje, slava, godišnji ni druga odsustva. Plaćena odsustva ne ulaze u odrađene, noćne, prekovremene ili taksi sate. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
 }

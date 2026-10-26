@@ -249,6 +249,9 @@ export default function PayrollPage() {
   const totalLoanDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.loanDeduction ?? 0), 0) ?? 0;
   const totalOffDayPayout = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayPayout ?? 0), 0) ?? 0;
   const totalOffDayDeduction = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.offDayDeduction ?? 0), 0) ?? 0;
+  const monthlyPayOffDayRows = (an.data?.rows ?? []).filter(r => r.payBreakdown?.payMode?.startsWith('mesečna plata') === true);
+  const hasMonthlyPayOffDayRows = monthlyPayOffDayRows.length > 0;
+  const hasUnpaidMonthlyOffDayExcess = monthlyPayOffDayRows.some(r => r.offDayExcess > 0);
   const totalNetPay = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.netPay ?? r.estimatedPay ?? 0), 0) ?? 0;
   const reconciledCashRows = an.data?.rows.filter(r => r.payBreakdown?.actualCashPaid != null) ?? [];
   const totalActualCash = reconciledCashRows.reduce((sum, r) => sum + Number(r.payBreakdown?.actualCashPaid ?? 0), 0);
@@ -313,8 +316,8 @@ export default function PayrollPage() {
             <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
             <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
-       <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-         Za svaki višak ili neiskorišćenu kvotu izaberite postupak po zaposlenom. Kod mesečne plate novčana vrednost dana je plata ÷ 26; kod satnice nema dodatne isplate ni odbitka, već se menja samo prenos kvote. Preneti dani ostaju u saldu dok se ne iskoriste.
+        <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
+          Prenos, isplata ili odbitak slobodnih dana podešava se samo za zaposlene na mesečnoj plati. Kod satnice se primenjuje osnovna mesečna kvota, bez prenosa, isplate ili odbitka.
        </div>
        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <Stat label="Stvarno dato na ruke" value={reconciledCashRows.length ? fmtMoney(totalActualCash, cur) : '—'}
@@ -322,11 +325,11 @@ export default function PayrollPage() {
             <Stat label="Prenos za sledeći mesec" value={reconciledCashRows.length ? fmtMoney(totalCarryOut, cur) : '—'}
               hint="Pozitivno: dug zaposlenom · negativno: preplata" />
             <Stat label="Rate pozajmica po planu" value={fmtMoney(totalLoanDeduction, cur)} />
-             <Stat label="Isplata neiskorišćenih slobodnih dana" value={fmtMoney(totalOffDayPayout, cur)} />
-             <Stat label="Odbitak za višak slobodnih dana" value={fmtMoney(totalOffDayDeduction, cur)} />
+              {hasMonthlyPayOffDayRows && <Stat label="Isplata neiskorišćenih slobodnih dana" value={fmtMoney(totalOffDayPayout, cur)} />}
+              {hasMonthlyPayOffDayRows && <Stat label="Odbitak za višak slobodnih dana" value={fmtMoney(totalOffDayDeduction, cur)} />}
              <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa i taksi prevoza" />
           </div>
-          {ws.settings.extraOffDayPolicy === 'unpaid' && num(an.data?.totals.offDayExcess) > 0 && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
+           {ws.settings.extraOffDayPolicy === 'unpaid' && hasUnpaidMonthlyOffDayExcess && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote kod zaposlenih na mesečnoj plati su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
           <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
             <Panel title="Po zaposlenom" bodyClass="p-0">
               {an.data && an.data.rows.length === 0 ? <div className="p-4"><EmptyBlock title="Nema podataka za ovaj mesec" /></div> : (
@@ -360,6 +363,7 @@ export default function PayrollPage() {
                           ? r.payBreakdown?.cashCarryOut ?? null
                           : Math.round((cashBeforeFloor - parsedCash + Number.EPSILON) * 100) / 100;
                         const offDayDifference = r.offDayQuota - r.offDays;
+                        const monthlyPay = r.payBreakdown?.payMode?.startsWith('mesečna plata') === true;
                         const offDayResolution = ws.offDayResolutions.find(item => item.employeeId === r.employeeId && item.month === month);
                         const offDayOptions: { value: OffDayPolicy; label: string }[] = offDayDifference > 0
                           ? [
@@ -399,7 +403,7 @@ export default function PayrollPage() {
                           <td className="px-2 py-2 text-right tnum">{fmtNum(r.overtimeHours)}</td>
                            <td className="min-w-48 px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>
                              {fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}
-                             {offDayDifference !== 0 && <div className="mt-1 space-y-1 text-left">
+                              {offDayDifference !== 0 && monthlyPay && <div className="mt-1 space-y-1 text-left">
                                <Select value={shownOffDayPolicy ?? ''} onValueChange={value => saveOffDayPolicy(r.employeeId, value as OffDayPolicy)} disabled={saveRecord.isPending}>
                                  <SelectTrigger className="h-8 text-[11px]" aria-label={`Postupak za slobodne dane: ${r.name}`} data-testid={`select-offday-policy-${r.employeeId}`}><SelectValue placeholder="Izaberite postupak" /></SelectTrigger>
                                  <SelectContent>
