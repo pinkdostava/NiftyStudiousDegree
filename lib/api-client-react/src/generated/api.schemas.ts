@@ -783,6 +783,14 @@ export interface SheetsImportDeleteResult {
   message: string;
 }
 
+export interface SheetsLegacyImportStatus {
+  count: number;
+  /** @nullable */
+  firstDate: string | null;
+  /** @nullable */
+  lastDate: string | null;
+}
+
 export interface ScheduleInput {
   id?: string;
   employeeId: string;

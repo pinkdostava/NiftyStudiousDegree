@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, CloudDownload, ExternalLink, RefreshCw, Sheet, ShieldCheck, Trash2 } from 'lucide-react';
-import { getHrSheetsMetadata, importHrSheetsSchedule, previewHrSheetsImport, useDeleteHrSheetsImport, type SheetsImportResult, type SheetsMetadata, type SheetsPreview } from '@workspace/api-client-react';
+import { getHrSheetsMetadata, importHrSheetsSchedule, previewHrSheetsImport, useDeleteHrSheetsImport, useDeleteHrSheetsLegacyImport, useGetHrSheetsLegacyImport, type SheetsImportResult, type SheetsMetadata, type SheetsPreview } from '@workspace/api-client-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +32,10 @@ export default function GoogleSheetsPage() {
   const [deleteNotice, setDeleteNotice] = useState('');
   const [deletingBatchId, setDeletingBatchId] = useState('');
   const deleteImport = useDeleteHrSheetsImport();
+  const { data: legacyImport, refetch: refreshLegacyImport } = useGetHrSheetsLegacyImport({
+    query: { enabled: ws.role === 'owner', refetchOnWindowFocus: true },
+  });
+  const deleteLegacyImport = useDeleteHrSheetsLegacyImport();
   const importBatches = activeConfig?.scheduleImportBatches ?? [];
   const employees = useMemo(() => ws.employees.filter(employee => employee.status === 'active')
     .sort((a, b) => fullName(a).localeCompare(fullName(b), 'sr')), [ws.employees]);
@@ -126,6 +130,16 @@ export default function GoogleSheetsPage() {
       },
     });
   };
+  const removeLegacyImport = () => {
+    setError(''); setDeleteNotice('');
+    deleteLegacyImport.mutate(undefined, {
+      onSuccess: async response => {
+        setDeleteNotice(response.message);
+        await Promise.all([invalidate(), refreshLegacyImport()]);
+      },
+      onError: e => setError(errorMessage(e)),
+    });
+  };
   const removeButton = (batchId: string, tab: string, count: number) => (
     <ConfirmButton
       title="Poništiti ovaj uvoz rasporeda?"
@@ -177,6 +191,28 @@ export default function GoogleSheetsPage() {
       {result.unknownNames.length > 0 && <p className="mt-1 text-xs">Nepoznata imena: {result.unknownNames.join(', ')}</p>}
       {result.conflicts.length > 0 && <ul className="mt-2 list-disc pl-5 text-xs">{result.conflicts.slice(0, 8).map((c, i) => <li key={i}>{c}</li>)}</ul>}
     </div>}
+    {(legacyImport?.count ?? 0) > 0 && <Panel title="Stari uvezeni raspored">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">{legacyImport?.count} označenih stavki iz ranijih uvoza</p>
+          <p className="text-xs text-muted-foreground">
+            {legacyImport?.firstDate} – {legacyImport?.lastDate}. Obuhvataju se samo rasporedne stavke sa sačuvanom oznakom Google Sheets uvoza.
+          </p>
+        </div>
+        <ConfirmButton
+          title="Obrisati stare uvezene smene?"
+          description={`Iz rasporeda će biti uklonjeno ${legacyImport?.count} starijih stavki (${legacyImport?.firstDate} – ${legacyImport?.lastDate}) koje nose oznaku uvoza iz Google Sheets. Ručno unete smene i sačuvani obračuni ostaju nepromenjeni.`}
+          confirmLabel={deleteLegacyImport.isPending ? 'Brisanje…' : 'Obriši stare uvoze'}
+          onConfirm={removeLegacyImport}
+          trigger={open => (
+            <Button type="button" size="sm" variant="outline" className="text-destructive hover:text-destructive"
+              disabled={deleteLegacyImport.isPending} onClick={open} data-testid="button-delete-legacy-import">
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" />Obriši stare uvoze
+            </Button>
+          )}
+        />
+      </div>
+    </Panel>}
     {importBatches.filter(batch => batch.id !== result?.importBatchId).length > 0 && <Panel title="Ranije uvezeni rasporedi">
       <div className="space-y-2">
         {importBatches.filter(batch => batch.id !== result?.importBatchId).slice().reverse().map(batch => (

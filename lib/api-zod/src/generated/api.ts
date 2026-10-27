@@ -629,6 +629,19 @@ export const DeleteHrSheetsImportResponse = zod.object({
 })
 
 
+export const GetHrSheetsLegacyImportResponse = zod.object({
+  "count": zod.number().int(),
+  "firstDate": zod.coerce.date().nullable(),
+  "lastDate": zod.coerce.date().nullable()
+})
+
+
+export const DeleteHrSheetsLegacyImportResponse = zod.object({
+  "deleted": zod.number().int(),
+  "message": zod.string()
+})
+
+
 export const getScheduleQueryMonthRegExp = new RegExp('^\\d{4}-\\d{2}$');
 
 

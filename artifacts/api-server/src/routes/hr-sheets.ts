@@ -321,6 +321,47 @@ router.post("/sheets/import", async (req, res) => {
   res.json(result);
 });
 
+const legacyImportNotes = new Set([
+  "Uvezeno iz Google Sheets",
+  "Slobodan dan (uvoz iz Google Sheets)",
+  "Odmor (uvoz iz Google Sheets)",
+  "Bolovanje (uvoz iz Google Sheets)",
+  "Drugo odsustvo (uvoz iz Google Sheets)",
+]);
+function isLegacyImportedEntry(entry: Data) {
+  return !entry.sourceImportBatchId && legacyImportNotes.has(String(entry.note ?? ""));
+}
+
+router.get("/sheets/legacy-import", async (req, res) => {
+  owner(req);
+  const imported = (await entries()).filter(isLegacyImportedEntry);
+  const dates = imported.map(entry => String(entry.date)).sort();
+  res.json({
+    count: imported.length,
+    firstDate: dates[0] ?? null,
+    lastDate: dates.at(-1) ?? null,
+  });
+});
+
+router.delete("/sheets/legacy-import", async (req, res) => {
+  owner(req);
+  const result = await atomic(async c => {
+    const imported = (await entries(c)).filter(isLegacyImportedEntry);
+    for (const entry of imported) {
+      await c.query("DELETE FROM hr_schedule WHERE id=$1", [entry.id]);
+    }
+    await audit(c, req.hr.userId, "Poništavanje starog uvoza rasporeda", "schedule-import", "legacy",
+      { deletedEntries: imported.length }, null);
+    return imported.length;
+  });
+  res.json({
+    deleted: result,
+    message: result
+      ? `Stari uvoz je poništen. Uklonjeno je ${result} označenih stavki rasporeda.`
+      : "Nema starih uvezenih stavki za uklanjanje.",
+  });
+});
+
 router.delete("/sheets/import/:batchId", async (req, res): Promise<void> => {
   owner(req);
   const parsed = z.string().uuid().safeParse(req.params.batchId);

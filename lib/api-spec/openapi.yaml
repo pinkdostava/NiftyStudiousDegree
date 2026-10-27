@@ -153,6 +153,23 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/SheetsImportDeleteResult"}
+  /hr/sheets/legacy-import:
+    get:
+      operationId: getHrSheetsLegacyImport
+      responses:
+        "200":
+          description: Count and date range of imported entries from before batch tracking
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetsLegacyImportStatus"}
+    delete:
+      operationId: deleteHrSheetsLegacyImport
+      responses:
+        "200":
+          description: Remove only legacy schedule entries marked as imported from Google Sheets
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SheetsImportDeleteResult"}
   /hr/schedule:
     get:
       operationId: getSchedule
@@ -604,6 +621,13 @@ components:
       properties:
         deleted: {type: integer}
         message: {type: string}
+    SheetsLegacyImportStatus:
+      type: object
+      required: [count, firstDate, lastDate]
+      properties:
+        count: {type: integer}
+        firstDate: {type: [string, "null"], format: date}
+        lastDate: {type: [string, "null"], format: date}
     ScheduleInput:
       type: object
       required: [employeeId, date, shiftTypeId]

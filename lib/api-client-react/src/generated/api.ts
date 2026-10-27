@@ -45,6 +45,7 @@ import type {
   SheetsImportDeleteResult,
   SheetsImportInput,
   SheetsImportResult,
+  SheetsLegacyImportStatus,
   SheetsMetadata,
   SheetsPreview,
   Workspace
@@ -1126,6 +1127,169 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDeleteHrSheetsImportMutationOptions(options), queryClient);
+    }
+
+export const getGetHrSheetsLegacyImportUrl = () => {
+
+
+
+
+  return `/api/hr/sheets/legacy-import`
+}
+
+export const getHrSheetsLegacyImport = async ( options?: Parameters<typeof customFetch>[1]): Promise<SheetsLegacyImportStatus> => {
+
+  return customFetch<SheetsLegacyImportStatus>(getGetHrSheetsLegacyImportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHrSheetsLegacyImportQueryKey = () => {
+    return [
+    `/api/hr/sheets/legacy-import`
+    ] as const;
+    }
+
+
+export const getGetHrSheetsLegacyImportQueryOptions = <TData = Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHrSheetsLegacyImportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>> = ({ signal }) => getHrSheetsLegacyImport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHrSheetsLegacyImportQueryResult = NonNullable<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>>
+export type GetHrSheetsLegacyImportQueryError = ErrorType<unknown>
+
+
+export function useGetHrSheetsLegacyImport<TData = Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHrSheetsLegacyImport>>,
+          TError,
+          Awaited<ReturnType<typeof getHrSheetsLegacyImport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHrSheetsLegacyImport<TData = Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHrSheetsLegacyImport>>,
+          TError,
+          Awaited<ReturnType<typeof getHrSheetsLegacyImport>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHrSheetsLegacyImport<TData = Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetHrSheetsLegacyImport<TData = Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHrSheetsLegacyImport>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHrSheetsLegacyImportQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDeleteHrSheetsLegacyImportUrl = () => {
+
+
+
+
+  return `/api/hr/sheets/legacy-import`
+}
+
+export const deleteHrSheetsLegacyImport = async ( options?: Parameters<typeof customFetch>[1]): Promise<SheetsImportDeleteResult> => {
+
+  return customFetch<SheetsImportDeleteResult>(getDeleteHrSheetsLegacyImportUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteHrSheetsLegacyImportMutationKey = () => ['deleteHrSheetsLegacyImport'] as const;
+
+export const getDeleteHrSheetsLegacyImportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHrSheetsLegacyImport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteHrSheetsLegacyImport>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteHrSheetsLegacyImportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteHrSheetsLegacyImport>>, void> = () => {
+
+
+          return  deleteHrSheetsLegacyImport(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteHrSheetsLegacyImportMutationResult = NonNullable<Awaited<ReturnType<typeof deleteHrSheetsLegacyImport>>>
+
+    export type DeleteHrSheetsLegacyImportMutationError = ErrorType<unknown>
+
+
+    export const useDeleteHrSheetsLegacyImport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHrSheetsLegacyImport>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteHrSheetsLegacyImport>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteHrSheetsLegacyImportMutationOptions(options), queryClient);
     }
 
 export const getGetScheduleUrl = (params: GetScheduleParams,) => {

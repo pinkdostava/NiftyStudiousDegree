@@ -71,6 +71,7 @@ export * from './sheetsImportDeleteResult';
 export * from './sheetsImportInput';
 export * from './sheetsImportInputNicknameMappings';
 export * from './sheetsImportResult';
+export * from './sheetsLegacyImportStatus';
 export * from './sheetsMetadata';
 export * from './sheetsMetadataTabsItem';
 export * from './sheetsPreview';
