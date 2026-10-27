@@ -58,6 +58,18 @@ function parseShiftHeader(header: string) {
   const end = timeValue(parts.at(-1)![1], parts.at(-1)![2]);
   return start && end && start !== end ? { start, end } : null;
 }
+function matchingShiftType(category: string, time: { start: string; end: string } | null | undefined, label: string, shiftTypes: Data[]) {
+  const candidates = shiftTypes.filter(shift => shift.category === category);
+  if (category !== "work" || !time) return candidates[0];
+  const sameTime = candidates.filter(shift => shift.start === time.start && shift.end === time.end);
+  if (sameTime.length <= 1) return sameTime[0];
+  const normalizedLabel = normalize(label);
+  const namedMatch = sameTime.find(shift =>
+    normalizedLabel.includes(normalize(shift.name)) ||
+    (String(shift.code).length > 1 && normalizedLabel.includes(normalize(shift.code))),
+  );
+  return namedMatch ?? sameTime[0];
+}
 function parseStatus(raw: string, defaultCategory: string) {
   const text = normalize(raw);
   if (/\b(odmor|godisnji|vacation)\b/.test(text)) return { category: "vacation", note: "Odmor (uvoz iz Google Sheets)" };
@@ -132,12 +144,18 @@ function parseSheet(values: string[][], tabTitle: string, all: Data[], schedule:
             continue;
           }
           const category = status.category;
-          const shiftType = shiftTypes.find(s => s.category === category);
+           const time = category === "work" ? person.override ?? headerTime : undefined;
+           // Resolve the saved shift from the sheet column's scheduled time, not
+           // merely from the "work" category. Person-specific time edits remain
+           // on plannedStart/plannedEnd but do not collapse every entry onto the
+           // first configured work shift.
+           const shiftType = matchingShiftType(category, headerTime, shiftLabel, shiftTypes);
           if (!shiftType) {
-            issues.push(`Nedostaje šifra smene za kategoriju „${category}“ (${person.name}, ${date}).`);
+             issues.push(category === "work"
+               ? `Ne postoji sačuvana smena ${headerTime?.start ?? ""}–${headerTime?.end ?? ""} za „${shiftLabel}“ (${person.name}, ${date}); stavka nije uvezena.`
+               : `Nedostaje šifra smene za kategoriju „${category}“ (${person.name}, ${date}).`);
             continue;
           }
-          const time = category === "work" ? person.override ?? headerTime : undefined;
           entriesOut.push({
             date, employeeId, employeeName: employeesById.get(employeeId)?.nickname ?? person.name,
             departmentId: department.id, departmentName: department.name, shiftTypeId: shiftType.id,
