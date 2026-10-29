@@ -704,6 +704,13 @@ export interface PayrollRun {
   totals: PayrollRunTotals;
   rows: HourRow[];
   version: number;
+  /** Sequence of the saved snapshot for its month. */
+  sequence?: number;
+  /**
+     * Previous snapshot this version was compared against.
+     * @nullable
+     */
+  supersedesRunId?: string | null;
 }
 
 export interface Workspace {
@@ -833,6 +840,11 @@ export interface CopyInput {
 export interface PayrollRunInput {
   /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
   month: string;
+  /**
+     * Latest saved version shown in the review; null means no prior version.
+     * @nullable
+     */
+  basedOnRunId?: string | null;
 }
 
 export type AnalyticsTotals = {[key: string]: number};

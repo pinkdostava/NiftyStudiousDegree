@@ -15,4 +15,11 @@ export interface PayrollRun {
   totals: PayrollRunTotals;
   rows: HourRow[];
   version: number;
+  /** Sequence of the saved snapshot for its month. */
+  sequence?: number;
+  /**
+     * Previous snapshot this version was compared against.
+     * @nullable
+     */
+  supersedesRunId?: string | null;
 }

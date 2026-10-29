@@ -115,10 +115,18 @@ router.get("/analytics", async (req, res) => {
 });
 router.post("/payroll-runs", async (req, res) => {
   owner(req);
-  const { month } = SavePayrollRunBody.parse(req.body);
+  const input = SavePayrollRunBody.parse(req.body);
+  const { month } = input;
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
   const saved = await atomic(async c => {
     const all = await records(c);
+    const monthRuns = all
+      .filter(r => r.kind === "payrollRuns" && r.month === month)
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
+    const latestRun = monthRuns.at(-1);
+    if (input.basedOnRunId !== undefined && input.basedOnRunId !== (latestRun?.id ?? null)) {
+      throw new HrError(409, "Sačuvani obračun je promenjen od pregleda. Osvežite mesec i pregledajte razlike ponovo.");
+    }
     const report = analytics(month, all, await entries(c), await settings(c), "owner");
     const payoutTotals = report.rows.reduce((sum, row) => {
       const pay = row.payBreakdown;
@@ -143,8 +151,10 @@ router.post("/payroll-runs", async (req, res) => {
     const run = await putRecord(c, "payrollRuns", {
       month, createdAt: new Date().toISOString(), currency: (await settings(c)).currency,
       totals: { ...report.totals, ...payoutTotals }, rows: report.rows,
+      sequence: monthRuns.length + 1, supersedesRunId: latestRun?.id ?? null,
     });
-    await audit(c, req.hr.userId, "Sačuvan obračun", "payrollRuns", run.id, null, { month, employeeCount: report.rows.length });
+    await audit(c, req.hr.userId, "Sačuvan obračun", "payrollRuns", run.id, latestRun ?? null,
+      { month, sequence: run.sequence, supersedesRunId: run.supersedesRunId, employeeCount: report.rows.length });
     return run;
   });
   res.setHeader("Cache-Control", "no-store, private");

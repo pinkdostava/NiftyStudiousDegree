@@ -100,7 +100,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
   return <Dialog open={Boolean(run)} onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[90dvh] max-w-4xl overflow-y-auto">
       <DialogHeader><DialogTitle>Sačuvani obračun · {run?.month}</DialogTitle>
-        <p className="text-xs text-muted-foreground">Sačuvano {run ? fmtDateTime(String(run.createdAt)) : ''} · Ovo je nepromenljiva verzija procene.</p>
+        <p className="text-xs text-muted-foreground">Sačuvano {run ? fmtDateTime(String(run.createdAt)) : ''}{run?.sequence ? ` · Verzija ${run.sequence}` : ''} · Ovo je nepromenljiva verzija procene.</p>
       </DialogHeader>
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -144,6 +144,122 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
         </table>
       </div>}
       <DialogFooter><Button onClick={onClose}>Zatvori</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}
+
+type PayrollRunDraft = {
+  month: string;
+  previous: PayrollRun | null;
+  rows: HourRow[];
+  currency: string;
+};
+
+const payrollComparisonMetrics = [
+  { key: 'actualHours', label: 'Odrađeno sati', unit: 'hours' },
+  { key: 'overtimeHours', label: 'Prekovremeni sati', unit: 'hours' },
+  { key: 'shortfallHours', label: 'Manjak sati', unit: 'hours' },
+  { key: 'estimatedPay', label: 'Procena zarade', unit: 'money' },
+  { key: 'netHoursAdjustment', label: 'Neto korekcija sati', unit: 'money' },
+  { key: 'adjustments', label: 'Stavke korekcija', unit: 'money' },
+  { key: 'bankPayment', label: 'Preko računa', unit: 'money' },
+  { key: 'advancePayment', label: 'Akontacija', unit: 'money' },
+  { key: 'actualCashPaid', label: 'Stvarno data gotovina', unit: 'money' },
+] as const;
+
+function comparisonValue(row: HourRow | undefined, key: typeof payrollComparisonMetrics[number]['key']) {
+  if (!row) return null;
+  if (key === 'actualHours' || key === 'overtimeHours' || key === 'shortfallHours' || key === 'estimatedPay') {
+    return row[key] == null ? null : Number(row[key]);
+  }
+  const value = row.payBreakdown?.[key];
+  return value == null ? null : Number(value);
+}
+
+function PayrollRunCompareDialog({ draft, saving, onClose, onConfirm }: {
+  draft: PayrollRunDraft | null;
+  saving: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const rows = useMemo(() => {
+    if (!draft) return [];
+    const previousByEmployee = new Map((draft.previous?.rows ?? []).map(row => [row.employeeId, row]));
+    const nextByEmployee = new Map(draft.rows.map(row => [row.employeeId, row]));
+    const employeeIds = [...new Set([...previousByEmployee.keys(), ...nextByEmployee.keys()])];
+    return employeeIds.map(id => ({
+      id,
+      name: nextByEmployee.get(id)?.name ?? previousByEmployee.get(id)?.name ?? 'Zaposleni',
+      previous: previousByEmployee.get(id),
+      next: nextByEmployee.get(id),
+    })).sort((a, b) => a.name.localeCompare(b.name, 'sr-Latn'));
+  }, [draft]);
+  const format = (value: number | null, unit: 'hours' | 'money', currency: string) =>
+    value == null ? '—' : unit === 'money' ? fmtMoney(value, currency) : `${fmtNum(value)} h`;
+  const totalsFor = (source: 'previous' | 'next', key: typeof payrollComparisonMetrics[number]['key']) => {
+    const values = rows.map(row => comparisonValue(row[source], key));
+    if (key === 'actualCashPaid' && !values.some(value => value != null)) return null;
+    return values.reduce<number>((sum, value) => sum + Number(value ?? 0), 0);
+  };
+
+  return <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent className="max-h-[90dvh] max-w-6xl overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Pregled nove verzije · {draft?.month}</DialogTitle>
+        <p className="text-xs text-muted-foreground">
+          {draft?.previous
+            ? `Poređenje sa sačuvanom verzijom ${draft.previous.sequence ?? 'prethodnom'} · ${fmtDateTime(String(draft.previous.createdAt))}.`
+            : 'Još nema sačuvane verzije za ovaj mesec.'}
+          {' '}Nova verzija koristi današnji obračun po dnevnom pragu od 8,5 sati. Prethodni snimak ostaje nepromenjen.
+        </p>
+      </DialogHeader>
+      <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
+        Evidentirane uplate preko računa, akontacije, stvarno data gotovina i stavke korekcija ostaju u postojećim unosima i biće prikazane u novom snimku. Proverite prikazane razlike pre čuvanja.
+      </div>
+      {draft && <div className="overflow-x-auto rounded-md border">
+        <table className="w-full min-w-[1150px] text-xs">
+          <thead className="bg-muted/50 text-[10px] uppercase text-muted-foreground">
+            <tr>
+              <th className="sticky left-0 bg-muted/50 px-3 py-2 text-left">Zaposleni</th>
+              {payrollComparisonMetrics.map(metric => <th key={metric.key} className="px-2 py-2 text-right">{metric.label}<div className="normal-case">staro → novo · razlika</div></th>)}
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {rows.map(employee => <tr key={employee.id}>
+              <td className="sticky left-0 bg-background px-3 py-2 font-medium">{employee.name}</td>
+              {payrollComparisonMetrics.map(metric => {
+                const previous = comparisonValue(employee.previous, metric.key);
+                const next = comparisonValue(employee.next, metric.key);
+                const delta = previous == null || next == null ? null : next - previous;
+                return <td key={metric.key} className="whitespace-nowrap px-2 py-2 text-right tnum">
+                  {format(previous, metric.unit, draft.currency)} → {format(next, metric.unit, draft.currency)}
+                  <div className={delta == null || delta === 0 ? 'text-[10px] text-muted-foreground' : `text-[10px] ${delta > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {delta == null ? 'razlika —' : `razlika ${delta > 0 ? '+' : ''}${format(delta, metric.unit, draft.currency)}`}
+                  </div>
+                </td>;
+              })}
+            </tr>)}
+            <tr className="bg-muted/30 font-semibold">
+              <td className="sticky left-0 bg-muted/30 px-3 py-2">Ukupno</td>
+              {payrollComparisonMetrics.map(metric => {
+                const previous = totalsFor('previous', metric.key);
+                const next = totalsFor('next', metric.key);
+                const delta = previous == null || next == null ? null : next - previous;
+                return <td key={metric.key} className="whitespace-nowrap px-2 py-2 text-right tnum">
+                  {format(previous, metric.unit, draft.currency)} → {format(next, metric.unit, draft.currency)}
+                  <div className="text-[10px] text-muted-foreground">{delta == null ? 'razlika —' : `razlika ${delta > 0 ? '+' : ''}${format(delta, metric.unit, draft.currency)}`}</div>
+                </td>;
+              })}
+            </tr>
+          </tbody>
+        </table>
+      </div>}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>Otkaži</Button>
+        <Button type="button" onClick={onConfirm} disabled={saving} data-testid="button-confirm-payroll-version">
+          {saving ? 'Čuvam…' : 'Sačuvaj novu verziju'}
+        </Button>
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }
@@ -223,6 +339,9 @@ export default function PayrollPage() {
   const [salaryDialogOpen, setSalaryDialogOpen] = useState(false);
   const [salaryEdit, setSalaryEdit] = useState<SalaryChange | null>(null);
   const [payrollRunPreview, setPayrollRunPreview] = useState<PayrollRun | null>(null);
+  const [payrollRunDraft, setPayrollRunDraft] = useState<PayrollRunDraft | null>(null);
+  const [pendingPayrollRun, setPendingPayrollRun] = useState<PayrollRun | null>(null);
+  const [payrollReviewLoading, setPayrollReviewLoading] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState('');
   const { deleteRecord, savePayrollRun, saveRecord } = useHrMutations();
   const { toast } = useToast();
@@ -239,6 +358,19 @@ export default function PayrollPage() {
   }, [an.data?.rows, empMap, employeeSearch]);
   const salaryChanges = useMemo(() => [...ws.salaryChanges].sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges]);
   const payrollRuns = useMemo(() => [...ws.payrollRuns].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))), [ws.payrollRuns]);
+  const payrollRunVersions = useMemo(() => {
+    const byMonth = new Map<string, PayrollRun[]>();
+    for (const run of payrollRuns) byMonth.set(run.month, [...(byMonth.get(run.month) ?? []), run]);
+    const latest = new Map<string, PayrollRun>();
+    const sequence = new Map<string, number>();
+    for (const [runMonth, runs] of byMonth) {
+      const chronological = [...runs].sort((a, b) =>
+        String(a.createdAt).localeCompare(String(b.createdAt)) || a.id.localeCompare(b.id));
+      latest.set(runMonth, chronological.at(-1)!);
+      chronological.forEach((run, index) => sequence.set(run.id, run.sequence ?? index + 1));
+    }
+    return { latest, sequence };
+  }, [payrollRuns]);
   const payments = useMemo(() => ws.payrollPayments.filter(p => p.month === month), [ws.payrollPayments, month]);
   const paymentFor = (employeeId: string) => payments.find(p => p.employeeId === employeeId);
   const bankFieldKey = (employeeId: string) => `${month}:${employeeId}`;
@@ -246,6 +378,23 @@ export default function PayrollPage() {
   const paymentDateKey = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'actualCashPaidDate') => `${month}:${employeeId}:${field}`;
   const paymentDateValue = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'actualCashPaidDate', saved?: string | null) =>
     paymentDates[paymentDateKey(employeeId, field)] ?? saved?.slice(0, 10) ?? '';
+
+  useEffect(() => {
+    if (!pendingPayrollRun || month !== pendingPayrollRun.month) return;
+    if (an.isError) {
+      setPendingPayrollRun(null);
+      toast({ title: 'Obračun nije osvežen', description: errorMessage(an.error), variant: 'destructive' });
+      return;
+    }
+    if (an.isLoading || an.isFetching || !an.data || an.data.month !== pendingPayrollRun.month) return;
+    setPayrollRunDraft({
+      month: pendingPayrollRun.month,
+      previous: pendingPayrollRun,
+      rows: an.data.rows,
+      currency: ws.settings.currency,
+    });
+    setPendingPayrollRun(null);
+  }, [pendingPayrollRun, month, an.isError, an.error, an.isLoading, an.isFetching, an.data, ws.settings.currency, toast]);
 
   if (!owner) {
     return (
@@ -256,6 +405,49 @@ export default function PayrollPage() {
     );
   }
   const cur = ws.settings.currency;
+  const openPayrollRunReview = async (previous?: PayrollRun | null) => {
+    const requestedMonth = month;
+    setPayrollReviewLoading(true);
+    try {
+      const refreshed = await an.refetch();
+      if (month !== requestedMonth) return;
+      if (refreshed.isError || !refreshed.data || refreshed.data.month !== requestedMonth) {
+        toast({ title: 'Obračun nije osvežen', description: refreshed.error ? errorMessage(refreshed.error) : 'Ponovite pregled obračuna.', variant: 'destructive' });
+        return;
+      }
+      setPayrollRunDraft({
+        month: requestedMonth,
+        previous: previous === undefined ? payrollRunVersions.latest.get(requestedMonth) ?? null : previous,
+        rows: refreshed.data.rows,
+        currency: cur,
+      });
+    } finally {
+      setPayrollReviewLoading(false);
+    }
+  };
+  const startPayrollRecalculation = (run: PayrollRun) => {
+    if (run.month === month) {
+      void openPayrollRunReview(run);
+      return;
+    }
+    setPendingPayrollRun(run);
+    setMonth(run.month);
+  };
+  const confirmPayrollRun = () => {
+    if (!payrollRunDraft) return;
+    savePayrollRun.mutate({
+      data: { month: payrollRunDraft.month, basedOnRunId: payrollRunDraft.previous?.id ?? null },
+    }, {
+      onSuccess: run => {
+        setPayrollRunDraft(null);
+        setPayrollRunPreview(run);
+      },
+      onError: error => {
+        setPayrollRunDraft(null);
+        toast({ title: 'Nova verzija nije sačuvana', description: errorMessage(error), variant: 'destructive' });
+      },
+    });
+  };
   const totalPay = an.data?.rows.reduce((s, r) => s + (r.estimatedPay ?? 0), 0) ?? 0;
   const totalAdj = adjs.reduce((s, a) => s + a.amount, 0);
   const totalBank = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.bankPayment ?? 0), 0) ?? 0;
@@ -340,7 +532,7 @@ export default function PayrollPage() {
   return (
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
-        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => savePayrollRun.mutate({ data: { month } }, { onSuccess: setPayrollRunPreview })} disabled={savePayrollRun.isPending} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{savePayrollRun.isPending ? 'Čuvam…' : 'Sačuvaj obračun'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
+        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => void openPayrollRunReview()} disabled={savePayrollRun.isPending || payrollReviewLoading || an.isLoading || an.isFetching || !an.data} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{payrollReviewLoading ? 'Osvežavam…' : 'Pregled i nova verzija'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Mesečna plata pokriva 26 radnih dana i 4 plaćena slobodna dana. Satnica za dodatke = mesečna plata ÷ 221 h (26 × 8,5 h). Kod mesečne plate ostvareni sati se porede sa ugovorenim fondom; višak i manjak prikazuju se kao jedna neto korekcija. Kod modela „Samo satnica“ koristi se direktno uneti iznos po satu.</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
@@ -589,11 +781,12 @@ export default function PayrollPage() {
               )}
             </Panel>
             <Panel title="Sačuvani obračuni" bodyClass="p-0">
-              {payrollRuns.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Ovde će biti arhiviran obračun kada izaberete „Sačuvaj obračun“. Svako novo čuvanje pravi novu verziju i ne menja prethodnu.</p> : (
+              {payrollRuns.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Ovde će biti arhiviran obračun nakon pregleda razlika. Svaka nova verzija čuva se odvojeno i ne menja prethodni snimak.</p> : (
                 <ul className="divide-y">{payrollRuns.map(run => <li key={run.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
-                  <div className="min-w-0 flex-1"><div className="font-medium">{monthLabel(run.month)} · {run.rows.length} zaposlenih</div><div className="text-muted-foreground">Sačuvano {fmtDateTime(String(run.createdAt))}</div></div>
+                  <div className="min-w-0 flex-1"><div className="font-medium">{monthLabel(run.month)} · Verzija {payrollRunVersions.sequence.get(run.id) ?? '—'} · {run.rows.length} zaposlenih</div><div className="text-muted-foreground">Sačuvano {fmtDateTime(String(run.createdAt))}</div></div>
                   <span className="tnum font-semibold">{fmtMoney(run.totals.estimatedPay, run.currency)}</span>
                   <Button size="sm" variant="outline" onClick={() => setPayrollRunPreview(run)}>Pregled</Button>
+                  {payrollRunVersions.latest.get(run.month)?.id === run.id && <Button size="sm" onClick={() => startPayrollRecalculation(run)} disabled={an.isFetching || payrollReviewLoading || savePayrollRun.isPending} data-testid={`button-recalculate-payroll-${run.month}`}>Nova verzija</Button>}
                 </li>)}</ul>
               )}
             </Panel>
@@ -624,6 +817,7 @@ export default function PayrollPage() {
       <AdjDialog open={open} onOpenChange={setOpen} adj={edit} month={month} initialEmployeeId={adjustmentEmployeeId} />
       <SalaryChangeDialog open={salaryDialogOpen} onOpenChange={setSalaryDialogOpen} change={salaryEdit} month={month} />
       <PayrollRunDialog run={payrollRunPreview} onClose={() => setPayrollRunPreview(null)} />
+      <PayrollRunCompareDialog draft={payrollRunDraft} saving={savePayrollRun.isPending} onClose={() => setPayrollRunDraft(null)} onConfirm={confirmPayrollRun} />
     </div>
   );
 }

@@ -8,4 +8,9 @@
 export interface PayrollRunInput {
   /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
   month: string;
+  /**
+     * Latest saved version shown in the review; null means no prior version.
+     * @nullable
+     */
+  basedOnRunId?: string | null;
 }

@@ -377,7 +377,9 @@ export const GetWorkspaceResponse = zod.object({
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
 })),
-  "version": zod.number().int()
+  "version": zod.number().int(),
+  "sequence": zod.number().int().optional().describe('Sequence of the saved snapshot for its month.'),
+  "supersedesRunId": zod.string().nullish().describe('Previous snapshot this version was compared against.')
 })),
   "audit": zod.array(zod.object({
   "id": zod.string(),
@@ -883,7 +885,8 @@ export const savePayrollRunBodyMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])
 
 
 export const SavePayrollRunBody = zod.object({
-  "month": zod.string().regex(savePayrollRunBodyMonthRegExp)
+  "month": zod.string().regex(savePayrollRunBodyMonthRegExp),
+  "basedOnRunId": zod.string().nullish().describe('Latest saved version shown in the review; null means no prior version.')
 })
 
 export const savePayrollRunResponseRowsItemPayBreakdownAccountDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
@@ -990,7 +993,9 @@ export const SavePayrollRunResponse = zod.object({
   "calculation": zod.string(),
   "days": zod.array(zod.record(zod.string(), zod.unknown()))
 })),
-  "version": zod.number().int()
+  "version": zod.number().int(),
+  "sequence": zod.number().int().optional().describe('Sequence of the saved snapshot for its month.'),
+  "supersedesRunId": zod.string().nullish().describe('Previous snapshot this version was compared against.')
 })
 
 

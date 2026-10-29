@@ -24,6 +24,8 @@ function payrollFor({
   sickDays = 1,
   payMode = "fixed_monthly",
   paymentDates,
+  paymentAmounts,
+  adjustmentAmount,
   shiftTimes = {},
   overtimePremiumPercent = 0,
 }: {
@@ -37,6 +39,12 @@ function payrollFor({
     advanceDate?: string | null;
     actualCashPaidDate?: string | null;
   };
+  paymentAmounts?: {
+    accountAmount: number;
+    advanceAmount: number;
+    actualCashPaid: number | null;
+  };
+  adjustmentAmount?: number;
 }) {
   const employee = {
     id: "employee-1",
@@ -56,15 +64,22 @@ function payrollFor({
     employee,
     { ...workShift, kind: "shiftTypes" },
     { ...sickShift, kind: "shiftTypes" },
-    ...(paymentDates ? [{
+    ...(paymentDates || paymentAmounts ? [{
       kind: "payrollPayments",
       employeeId: employee.id,
       month,
-      accountAmount: 0,
-      advanceAmount: 0,
-      actualCashPaid: null,
+      accountAmount: paymentAmounts?.accountAmount ?? 0,
+      advanceAmount: paymentAmounts?.advanceAmount ?? 0,
+      actualCashPaid: paymentAmounts?.actualCashPaid ?? null,
       ...paymentDates,
     }] : []),
+    ...(adjustmentAmount == null ? [] : [{
+      kind: "adjustments",
+      employeeId: employee.id,
+      month,
+      adjustmentType: "other",
+      amount: adjustmentAmount,
+    }]),
   ];
   const schedule = [
     ...Array.from({ length: workedDays }, (_, index) => {
@@ -136,6 +151,23 @@ test("datumi isplata se pojavljuju u obračunskom snimku", () => {
   assert.equal(pay.accountDate, "2026-10-05");
   assert.equal(pay.advanceDate, "2026-10-15");
   assert.equal(pay.actualCashPaidDate, "2026-10-31");
+});
+
+test("preračun zadržava evidentirane uplate, akontaciju, gotovinu i korekcije", () => {
+  const { row, pay } = payrollFor({
+    workedDays: 26,
+    sickDays: 0,
+    paymentAmounts: { accountAmount: 30_000, advanceAmount: 5_000, actualCashPaid: 20_000 },
+    adjustmentAmount: 2_500,
+  });
+
+  assert.equal(row.estimatedPay, 67_500);
+  assert.equal(pay.bankPayment, 30_000);
+  assert.equal(pay.advancePayment, 5_000);
+  assert.equal(pay.actualCashPaid, 20_000);
+  assert.equal(pay.adjustments, 2_500);
+  assert.equal(pay.cashPayment, 32_500);
+  assert.equal(pay.cashCarryOut, 12_500);
 });
 
 test("naknadno uneta cena taksija ulazi u gotovinu i prenos i kada je isplata već evidentirana", () => {

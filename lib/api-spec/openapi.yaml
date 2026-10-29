@@ -815,6 +815,7 @@ components:
       required: [month]
       properties:
         month: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
+        basedOnRunId: {type: ["string", "null"], description: "Latest saved version shown in the review; null means no prior version."}
     PayrollRun:
       type: object
       required: [id, month, createdAt, currency, totals, rows, version]
@@ -826,6 +827,8 @@ components:
         totals: {type: object, additionalProperties: {type: number}}
         rows: {type: array, items: {$ref: "#/components/schemas/HourRow"}}
         version: {type: integer}
+        sequence: {type: integer, description: "Sequence of the saved snapshot for its month."}
+        supersedesRunId: {type: ["string", "null"], description: "Previous snapshot this version was compared against."}
     Analytics:
       type: object
       required: [month, rows, totals, previousTotals, yearly, departmentTotals, rules]
