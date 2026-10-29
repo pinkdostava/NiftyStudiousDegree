@@ -18,6 +18,11 @@ const sickShift = {
   category: "sick",
   code: "B",
 };
+const offShift = {
+  id: "shift-off",
+  category: "off",
+  code: "O",
+};
 
 function payrollFor({
   workedDays,
@@ -58,12 +63,13 @@ function payrollFor({
     payMode,
     salary: payMode === "fixed_monthly" ? 65_000 : 0,
     hourlyRate: payMode === "hourly" ? 400 : 0,
-    monthlyHours: 221,
+    monthlyHours: 240,
   };
   const all = [
     employee,
     { ...workShift, kind: "shiftTypes" },
     { ...sickShift, kind: "shiftTypes" },
+    { ...offShift, kind: "shiftTypes" },
     ...(paymentDates || paymentAmounts ? [{
       kind: "payrollPayments",
       employeeId: employee.id,
@@ -101,6 +107,14 @@ function payrollFor({
       plannedStart: "00:00",
       plannedEnd: "00:00",
     })),
+    ...Array.from({ length: 4 }, (_, index) => ({
+      id: `off-${index + 1}`,
+      employeeId: employee.id,
+      date: `${month}-${String(workedDays + sickDays + index + 1).padStart(2, "0")}`,
+      shiftTypeId: offShift.id,
+      plannedStart: "00:00",
+      plannedEnd: "00:00",
+    })),
   ];
   const rules = {
     nightStart: "22:00",
@@ -126,15 +140,25 @@ function payrollFor({
   return { row, pay: row.payBreakdown };
 }
 
-test("mesečna plata: bolovanje popunjava 8,5 sati fonda i zamenjuje redovnu dnevnicu sa 1.500 RSD", () => {
+test("mesečna plata: bolovanje popunjava 8 sati fonda i zamenjuje redovnu dnevnu vrednost sa 1.500 RSD", () => {
   const { row, pay } = payrollFor({ workedDays: 25 });
 
   assert.equal(row.sickDays, 1);
   assert.equal(pay.sickPaidDays, 1);
   assert.equal(pay.sickPaidAmount, 1_500);
-  assert.equal(pay.sickDayDeduction, 2_500);
+  assert.equal(pay.sickDayDeduction, 2_166.67);
   assert.equal(pay.hoursAdjustment, 0);
-  assert.equal(row.estimatedPay, 64_000);
+  assert.equal(row.estimatedPay, 64_333.33);
+});
+
+test("26 smena od 8,5 sati i četiri plaćena slobodna dana daju 240 plaćenih sati i osnovnu platu", () => {
+  const { row, pay } = payrollFor({ workedDays: 26, sickDays: 0 });
+
+  assert.equal(row.actualHours, 221);
+  assert.equal(row.paidHours, 240);
+  assert.equal(pay.hourlyRate, 270.83);
+  assert.equal(pay.hoursAdjustment, 0);
+  assert.equal(row.estimatedPay, 65_000);
 });
 
 test("datumi isplata se pojavljuju u obračunskom snimku", () => {
@@ -183,7 +207,7 @@ test("naknadno uneta cena taksija ulazi u gotovinu i prenos i kada je isplata ve
     payMode: "hourly",
     salary: 0,
     hourlyRate: 400,
-    monthlyHours: 221,
+    monthlyHours: 240,
   };
   const nightShift = { id: "shift-night", kind: "shiftTypes", category: "work", code: "N" };
   const schedule = [{
@@ -233,8 +257,8 @@ test("naknadno uneta cena taksija ulazi u gotovinu i prenos i kada je isplata ve
 
   assert.ok(pay);
   assert.equal(pay.transportAllowance, 500);
-  assert.equal(pay.cashPayment, 500);
-  assert.equal(pay.cashCarryOut, 500);
+  assert.equal(pay.cashPayment, 300);
+  assert.equal(pay.cashCarryOut, 300);
 });
 
 test("mesečna plata: bolovanje ne pravi odbitak, ali se dodatni manjak sati i dalje odbija", () => {
@@ -242,9 +266,9 @@ test("mesečna plata: bolovanje ne pravi odbitak, ali se dodatni manjak sati i d
 
   assert.equal(pay.sickPaidDays, 1);
   assert.equal(pay.sickPaidAmount, 1_500);
-  assert.equal(pay.sickDayDeduction, 2_500);
-  assert.equal(pay.hoursAdjustment, -2_500);
-  assert.equal(row.estimatedPay, 61_500);
+  assert.equal(pay.sickDayDeduction, 2_166.67);
+  assert.equal(pay.hoursAdjustment, -2_166.67);
+  assert.equal(row.estimatedPay, 62_166.66);
 });
 
 test("mesečna plata: sati iznad fonda i dalje se plaćaju uz naknadu za bolovanje", () => {
@@ -252,8 +276,8 @@ test("mesečna plata: sati iznad fonda i dalje se plaćaju uz naknadu za bolovan
 
   assert.equal(pay.sickPaidDays, 1);
   assert.equal(pay.sickPaidAmount, 1_500);
-  assert.equal(pay.sickDayDeduction, 2_500);
-  assert.equal(pay.hoursAdjustment, 2_500);
+  assert.equal(pay.sickDayDeduction, 2_166.67);
+  assert.equal(pay.hoursAdjustment, 2_166.67);
   assert.equal(row.estimatedPay, 66_500);
 });
 
@@ -264,7 +288,7 @@ test("satnica: bolovanje se ne plaća niti ulazi u plaćene sate", () => {
   assert.equal(pay.sickPaidDays, 0);
   assert.equal(pay.sickPaidAmount, 0);
   assert.equal(pay.sickDayDeduction, 0);
-  assert.equal(row.estimatedPay, 85_000);
+  assert.equal(row.estimatedPay, 80_000);
 });
 
 test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () => {
@@ -279,7 +303,7 @@ test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () 
   assert.equal(row.nightHours, 4);
   assert.equal(row.shortfallHours, 0);
   assert.equal(row.days.find(day => day.scheduleEntryId === "work-26")?.overtimeHours, 1);
-  assert.ok(Math.abs(Number(pay.overtimePay) - (65_000 / 221 * 0.0989)) < 0.01);
+  assert.ok(Math.abs(Number(pay.overtimePay) - (65_000 / 240 * 0.0989)) < 0.01);
 });
 
 test("sati ispod 8,5 računaju manjak i umanjuju mesečnu platu po satnici", () => {
@@ -291,7 +315,7 @@ test("sati ispod 8,5 računaju manjak i umanjuju mesečnu platu po satnici", () 
 
   assert.equal(row.overtimeHours, 0);
   assert.equal(row.shortfallHours, 0.5);
-  assert.ok(Math.abs(Number(pay.hoursAdjustment) + (65_000 / 221 * 0.5)) < 0.01);
+  assert.ok(Math.abs(Number(pay.hoursAdjustment) + (65_000 / 240 * 0.5)) < 0.01);
 });
 
 test("prekovremeni i manjak sati se međusobno prebijaju pre isplate dodatka", () => {
@@ -327,7 +351,7 @@ test("sektor sa dnevnicom se plaća odvojeno i ne ulazi u sate, noćni rad ili m
     payMode: "hourly",
     salary: 0,
     hourlyRate: 400,
-    monthlyHours: 221,
+    monthlyHours: 240,
   };
   const dailyShift = { id: "shift-daily", kind: "shiftTypes", category: "work", code: "L" };
   const regularShift = { ...workShift, kind: "shiftTypes" };
@@ -366,7 +390,8 @@ test("sektor sa dnevnicom se plaća odvojeno i ne ulazi u sate, noćni rad ili m
   assert.equal(row?.shortfallHours, 0);
   assert.equal(row?.workDays, 1);
   assert.equal(row?.payBreakdown?.dailySectorWageTotal, 3_500);
-  assert.equal(row?.estimatedPay, 6_900);
+  assert.equal(row?.paidHours, 8);
+  assert.equal(row?.estimatedPay, 6_700);
   const dailyDay = row?.days.find(day => day.scheduleEntryId === "daily-work");
   assert.equal(dailyDay?.actualHours, 0);
   assert.equal(dailyDay?.nightHours, 0);
@@ -387,7 +412,7 @@ test("dnevni prag sabira smene iz više sektora pre raspodele prekovremenih sati
     payMode: "fixed_monthly",
     salary: 65_000,
     hourlyRate: 0,
-    monthlyHours: 221,
+    monthlyHours: 240,
   };
   const schedule = [
     { id: "multi-1", employeeId: employee.id, date: `${month}-01`, shiftTypeId: workShift.id, departmentId: "department-1", plannedStart: "06:00", plannedEnd: "12:00" },

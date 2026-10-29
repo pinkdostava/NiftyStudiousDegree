@@ -127,7 +127,7 @@ export default function ReportsPage() {
 
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
-          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-12' : 'xl:grid-cols-8'} gap-3 mb-4`}>
+          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-6' : 'xl:grid-cols-4'} gap-3 mb-4`}>
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
             <Stat label="Manjak do 8,5 h" value={fmtNum(num(t.shortfallHours))} delta={delta(num(t.shortfallHours), num(p.shortfallHours))} hint="Sati ispod dnevnog praga na danima kada je zaposleni radio" />

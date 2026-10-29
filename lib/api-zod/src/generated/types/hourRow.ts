@@ -12,6 +12,8 @@ export interface HourRow {
   name: string;
   departmentId: string;
   plannedHours: number;
+  /** Hours counted for payroll; standard daily shift hours exclude the unpaid 30-minute portion. */
+  paidHours: number;
   shortfallHours: number;
   actualHours: number;
   nightHours: number;

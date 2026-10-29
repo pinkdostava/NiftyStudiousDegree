@@ -4,6 +4,7 @@ import { supportsDepartmentDailyRate } from "./hr-validation";
 
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const FIXED_SALARY_CALENDAR_DAYS = 30;
+const FIXED_SALARY_WORK_DAYS = 26;
 const FIXED_SALARY_HOURS_PER_DAY = 8;
 const FIXED_SALARY_UNPAID_DAILY_MINUTES = 30;
 const FIXED_SALARY_HOUR_BASIS = FIXED_SALARY_CALENDAR_DAYS * FIXED_SALARY_HOURS_PER_DAY;
@@ -375,7 +376,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const offDayResolution = all.find(r => r.kind === "offDayResolutions" && r.employeeId === e.id && r.month === month);
     const offDayPaymentEligible = role === "owner" && fixedMonthly && salaryAmount > 0 &&
       (!departmentId || departmentId === e.departmentId);
-    const offDayDailyValue = offDayPaymentEligible ? salaryAmount / FIXED_SALARY_CALENDAR_DAYS : 0;
+    const offDayDailyValue = offDayPaymentEligible ? salaryAmount / FIXED_SALARY_WORK_DAYS : 0;
     const offDayPayoutDays = offDayPaymentEligible && offDayDifference > 0 && offDayResolution?.policy === "pay_unused"
       ? offDayDifference : 0;
     const offDayDeductionDays = offDayPaymentEligible && offDayDifference < 0 && offDayResolution?.policy === "deduct_excess"
@@ -465,7 +466,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h.`,
          `Neto rezultat dnevnih odstupanja: prebijeni prekovremeni ${row.overtimeHours} h; prebijeni manjak ${row.shortfallHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}. Detalj po danima prikazuje pojedinačna odstupanja.`,
        fixedMonthly
-         ? `Satnica za preračun: mesečna plata ${salaryAmount} ÷ (${FIXED_SALARY_CALENDAR_DAYS} dana × ${FIXED_SALARY_HOURS_PER_DAY} plaćenih sati = ${FIXED_SALARY_HOUR_BASIS} h) = ${round(rate)} ${rules.currency}/h. Od svake radne smene odbija se 0,5 h neplaćenog vremena; svaki evidentirani slobodan dan mesečno plaćenog zaposlenog nosi ${FIXED_SALARY_HOURS_PER_DAY} plaćenih sati.`
+         ? `Satnica za preračun: mesečna plata ${salaryAmount} ÷ (${FIXED_SALARY_CALENDAR_DAYS} dana × ${FIXED_SALARY_HOURS_PER_DAY} plaćenih sati = ${FIXED_SALARY_HOUR_BASIS} h) = ${round(rate)} ${rules.currency}/h. Smena od 8,5 sati daje 8 plaćenih sati; svaki evidentirani slobodan dan mesečno plaćenog zaposlenog nosi ${FIXED_SALARY_HOURS_PER_DAY} plaćenih sati.`
         : `Satnica je direktno uneta: ${round(rate)} ${rules.currency}/h; mesečna osnovica se ne koristi.`,
       fixedMonthly
           ? `Korekcija mesečne plate prema fondu: (${round(payActualHours)} plaćenih radnih + ${round(paidOffDayHours)} plaćenih slobodnih + ${round(employeeVacationPaidHours)} plaćeni godišnji + ${round(employeeSlavaPaidHours)} plaćena slava + ${round(sickPaidHours)} sati bolovanja − ${monthlyFundHours} ugovoreno) h × ${round(rate)} ${rules.currency}/h = ${round(hoursAdjustment)} ${rules.currency}${rawHoursAdjustment < -Math.max(0, salaryAmount) ? " (odbitak je ograničen na visinu mesečne osnovice)" : ""}.`
@@ -474,9 +475,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Prekovremeni dodatak: ${round(payOvertimeHours)} h × ${round(rate)} ${rules.currency}/h × ${rules.overtimePremiumPercent}% = ${round(overtimeExtra)} ${rules.currency}; osnovna vrednost tih sati obračunata je kroz satnu korekciju ili satni model.`,
        `Slobodni dani: ${row.offDays} evidentirano; osnovna kvota ${baseOffDayQuota}, primenjena kvota za ${month} ${effectiveQuota}; preko kvote ${row.offDayExcess}.`,
         role === "owner" && offDayPayoutDays > 0
-          ? `Isplata za ${offDayPayoutDays} neiskorišćenih slobodnih dana: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_CALENDAR_DAYS} × ${offDayPayoutDays} = ${offDayPayout} ${rules.currency}.`
+          ? `Isplata za ${offDayPayoutDays} neiskorišćenih slobodnih dana: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayPayoutDays} = ${offDayPayout} ${rules.currency}.`
          : role === "owner" && offDayDeductionDays > 0
-          ? `Odbitak za ${offDayDeductionDays} dana preko kvote: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_CALENDAR_DAYS} × ${offDayDeductionDays} = ${offDayDeduction} ${rules.currency}.`
+          ? `Odbitak za ${offDayDeductionDays} dana preko kvote: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayDeductionDays} = ${offDayDeduction} ${rules.currency}.`
            : role === "owner" && !fixedMonthly && offDayResolution?.policy !== "pending" && (offDayResolution?.policy === "pay_unused" || offDayResolution?.policy === "deduct_excess")
              ? "Novčana korekcija slobodnih dana se ne primenjuje na satničare."
              : "",
