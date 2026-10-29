@@ -141,7 +141,6 @@ export const GetWorkspaceResponse = zod.object({
   "category": zod.enum(['work', 'off', 'vacation', 'sick', 'other', 'slava']),
   "start": zod.string(),
   "end": zod.string(),
-  "dailyRateDepartmentId": zod.string().optional().describe('Pay this work shift using the configured daily rate of this sector, regardless of the schedule assignment sector.'),
   "version": zod.number().int()
 })),
   "leaves": zod.array(zod.object({

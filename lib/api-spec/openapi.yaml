@@ -356,7 +356,6 @@ components:
         category: {type: string, enum: [work, off, vacation, sick, other, slava]}
         start: {type: string}
         end: {type: string}
-        dailyRateDepartmentId: {type: string, description: "Pay this work shift using the configured daily rate of this sector, regardless of the schedule assignment sector."}
         version: {type: integer}
     Leave:
       type: object

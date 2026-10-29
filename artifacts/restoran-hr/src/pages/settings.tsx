@@ -15,25 +15,9 @@ import { can, categoryLabel, errorMessage, fmtDateTime, roleLabel } from '@/lib/
 
 function ShiftDialog({ open, onOpenChange, st }: { open: boolean; onOpenChange: (o: boolean) => void; st: ShiftType | null }) {
   const { saveRecord } = useHrMutations();
-  const ws = useWs();
-  const money = can.money(ws.role);
-  const dailyRateDepartments = ws.departments.filter((department) => {
-    const name = department.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn');
-    return name === 'lozaci' || name === 'ciscenje lokala';
-  });
-  const [f, setF] = useState({ name: '', code: '', color: '#1f56d6', category: 'work' as ShiftTypeCategory, start: '08:00', end: '16:00', dailyRateDepartmentId: '' });
+  const [f, setF] = useState({ name: '', code: '', color: '#1f56d6', category: 'work' as ShiftTypeCategory, start: '08:00', end: '16:00' });
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    const normalizedShiftName = st?.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn') ?? '';
-    const inferredDepartment = dailyRateDepartments.find((department) => normalizedShiftName.includes(
-      department.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn'),
-    ));
-    setErr(null);
-    setF(st
-      ? { name: st.name, code: st.code, color: st.color, category: st.category, start: st.start, end: st.end, dailyRateDepartmentId: st.dailyRateDepartmentId || inferredDepartment?.id || '' }
-      : { name: '', code: '', color: '#1f56d6', category: 'work', start: '08:00', end: '16:00', dailyRateDepartmentId: '' });
-  }, [open, st, ws.departments]);
+  useEffect(() => { if (open) { setErr(null); setF(st ? { name: st.name, code: st.code, color: st.color, category: st.category, start: st.start, end: st.end } : { name: '', code: '', color: '#1f56d6', category: 'work', start: '08:00', end: '16:00' }); } }, [open, st]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!f.name.trim() || !f.code.trim()) return setErr('Naziv i šifra su obavezni.');
@@ -53,18 +37,6 @@ function ShiftDialog({ open, onOpenChange, st }: { open: boolean; onOpenChange: 
           </div>
           <Field label="Kategorija"><Select value={f.category} onValueChange={(v) => setF({ ...f, category: v as ShiftTypeCategory })}><SelectTrigger data-testid="select-shift-type-category"><SelectValue /></SelectTrigger>
             <SelectContent>{(Object.keys(categoryLabel) as ShiftTypeCategory[]).map((c) => <SelectItem key={c} value={c}>{categoryLabel[c]}</SelectItem>)}</SelectContent></Select></Field>
-          {money && <Field label="Dnevnica ove smene">
-            <Select value={f.dailyRateDepartmentId || '__none__'} disabled={f.category !== 'work'} onValueChange={(value) => setF({ ...f, dailyRateDepartmentId: value === '__none__' ? '' : value })}>
-              <SelectTrigger data-testid="select-shift-daily-rate"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">Bez dnevnice · redovni obračun</SelectItem>
-                {dailyRateDepartments.map((department) => <SelectItem key={department.id} value={department.id}>
-                  {department.name} · {Number(department.dailyRate ?? 0) > 0 ? `${department.dailyRate} ${ws.settings.currency}/dan` : 'cena nije podešena'}
-                </SelectItem>)}
-              </SelectContent>
-            </Select>
-            <p className="mt-1 text-[11px] text-muted-foreground">Smena može biti dodeljena u drugom sektoru; dnevnica dolazi iz izabranog sektora i ne obračunavaju se noćni ni prekovremeni sati.</p>
-          </Field>}
           <div className="grid grid-cols-2 gap-2">
             <Field label="Početak"><Input type="time" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} data-testid="input-shift-type-start" /></Field>
             <Field label="Kraj"><Input type="time" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} data-testid="input-shift-type-end" /></Field>
@@ -151,9 +123,7 @@ export default function SettingsPage() {
             <ul className="divide-y">{ws.shiftTypes.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-4 py-2 text-sm" data-testid={`row-shift-type-${s.id}`}>
                 <span className="tnum grid h-7 w-10 place-items-center rounded-md text-xs font-semibold" style={{ background: `${s.color}22`, color: s.color }}>{s.code}</span>
-                <span className="flex-1 font-medium">{s.name}
-                  {s.dailyRateDepartmentId && <span className="ml-2 text-[10px] font-normal text-orange-800">Dnevnica · {ws.departments.find((department) => department.id === s.dailyRateDepartmentId)?.name ?? 'nepoznat sektor'}</span>}
-                </span>
+                <span className="flex-1 font-medium">{s.name}</span>
                 <span className="text-xs text-muted-foreground w-24">{categoryLabel[s.category]}</span>
                 <span className="tnum text-xs w-28 text-right">{s.category === 'work' ? `${s.start}–${s.end}` : '—'}</span>
                 {editable && s.id !== 'shift-slava' && <>
