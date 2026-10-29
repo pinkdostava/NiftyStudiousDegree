@@ -2,7 +2,7 @@ import type { Workspace, Employee, ShiftTypeCategory, LeaveStatus, LeaveType, Me
 
 export type Role = Workspace['role'];
 export type PayMode = 'fixed_monthly' | 'hourly';
-export const FIXED_SALARY_HOUR_BASIS = 26 * 8.5;
+export const FIXED_SALARY_HOUR_BASIS = 30 * 8;
 
 export function convertPayAmount(value: string, from: PayMode, to: PayMode): string {
   if (!value.trim() || from === to || !Number.isFinite(Number(value))) return value;

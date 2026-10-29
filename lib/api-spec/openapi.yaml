@@ -665,12 +665,13 @@ components:
         sourceEmployeeId: {type: string}
     HourRow:
       type: object
-      required: [employeeId, name, departmentId, plannedHours, shortfallHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, dailySectorWageTotal, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
+      required: [employeeId, name, departmentId, plannedHours, paidHours, shortfallHours, actualHours, nightHours, legalNightHours, overtimeHours, workDays, offDays, offDayExcess, offDayQuota, vacationDays, sickDays, otherDays, dailySectorWageTotal, leaveRemaining, estimatedPay, payBreakdown, calculation, days]
       properties:
         employeeId: {type: string}
         name: {type: string}
         departmentId: {type: string}
         plannedHours: {type: number}
+        paidHours: {type: number, description: "Hours counted for payroll; standard daily shift hours exclude the unpaid 30-minute portion."}
         shortfallHours: {type: number}
         actualHours: {type: number}
         nightHours: {type: number}

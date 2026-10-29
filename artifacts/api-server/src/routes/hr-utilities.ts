@@ -41,7 +41,7 @@ router.post("/demo", async (req, res) => {
       for (let i = 0; i < demoNames.length; i++) {
         const employee = await putRecord(c, "employees", { firstName: demoNames[i][0], lastName: `${demoNames[i][1]} (DEMO)`, nickname: `DEMO-${i + 1}`,
           departmentId: depts[i % 3].id, positionId: positions[i % 3].id, hiredAt: `${year}-01-01`, leftAt: "", phone: "", email: "",
-          status: "active", monthlyHours: 221, salary: 0, hourlyRate: 400, annualLeaveDays: 20, leaveYear: year,
+          status: "active", monthlyHours: 240, salary: 0, hourlyRate: 400, annualLeaveDays: 20, leaveYear: year,
           note: "Isključivo demonstracioni profil — nije stvarni zaposleni.", demo: true });
         for (let d = 1; d <= Math.min(14, new Date(year, Number(month.slice(5)), 0).getDate()); d++) {
           const off = d % 7 === 0;
@@ -132,7 +132,7 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Manjak do dnevnog praga 8,5 h", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Obračunato sati", "Noćni sati"]);
+   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Manjak do dnevnog praga 8,5 h", "Stvarni početak", "Stvarni kraj", "Obračun od", "Obračun do", "Izvor obračuna", "Odrađeno sati", "Plaćeno sati", "Noćni sati"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
@@ -146,7 +146,7 @@ router.get("/export", async (req, res) => {
        dailyOvertime, dailyShortfall,
       s.actualStart ?? "", s.actualEnd ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
-       Number(detailDay?.actualHours ?? calculated?.actual ?? 0), Number(detailDay?.nightHours ?? calculated?.night ?? 0)]
+       Number(detailDay?.actualHours ?? calculated?.actual ?? 0), Number(detailDay?.paidHours ?? 0), Number(detailDay?.nightHours ?? calculated?.night ?? 0)]
        .map(v => typeof v === "number" ? v : cleanText(v)));
   });
   detail.columns.forEach(c => { c.width = 22; });

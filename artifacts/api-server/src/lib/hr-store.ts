@@ -159,6 +159,18 @@ export async function initializeHr() {
       }
       await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-monthly-hours-221',$1)", [{ updatedEmployees }]);
     }
+    const monthlyHours240Migration = await c.query("SELECT id FROM hr_settings WHERE id='migration-monthly-hours-240-paid-basis'");
+    if (!monthlyHours240Migration.rowCount) {
+      const employees = await records(c, "employees");
+      let updatedEmployees = 0;
+      for (const employee of employees) {
+        if (Number(employee.monthlyHours) !== 221) continue;
+        const updated = await putRecord(c, "employees", { ...employee, monthlyHours: 240 });
+        await audit(c, "system", "Promena fonda plaćenih sati", "employees", updated.id, employee, updated);
+        updatedEmployees++;
+      }
+      await c.query("INSERT INTO hr_settings(id,data) VALUES('migration-monthly-hours-240-paid-basis',$1)", [{ updatedEmployees }]);
+    }
     const lozaciSectorMigration = await c.query("SELECT id FROM hr_settings WHERE id='migration-lozaci-sector-daily-rate'");
     if (!lozaciSectorMigration.rowCount) {
       const departments = await records(c, "departments");

@@ -32,7 +32,7 @@ function toForm(e?: Employee | null): FormState {
     bankAccount: e?.bankAccount ?? '',
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
-    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '221', weeklyHours: String(e?.weeklyHours ?? 0),
+    monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '240', weeklyHours: String(e?.weeklyHours ?? 0),
     payMode: e?.payMode ?? (e ? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly') : 'fixed_monthly'), contractType: e?.contractType ?? 'other',
     salary: e?.salary != null ? String(e.salary) : e ? '' : '65000', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
     salaryEffectiveMonth: currentMonth(), transportAmount: '0', transportEffectiveMonth: currentMonth(),
@@ -250,7 +250,7 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
             </Field>
             <Field label="Datum zaposlenja"><Input type="date" value={f.hiredAt} onChange={(e) => set('hiredAt', e.target.value)} data-testid="input-hired-at" /></Field>
             <Field label="Datum poslednjeg radnog dana"><Input type="date" value={f.leftAt} onChange={(e) => set('leftAt', e.target.value)} data-testid="input-left-at" /></Field>
-            <Field label="Mesečni fond sati" hint="Podrazumevano 221 h."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
+            <Field label="Mesečni fond sati" hint="Podrazumevano 240 h (30 dana × 8 plaćenih sati)."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>
@@ -265,11 +265,11 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
               <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={f.weeklyHours} onChange={(e) => set('weeklyHours', e.target.value)} data-testid="input-weekly-hours" /></Field>
               {employee
                 ? <>
-                    <Field label={`${f.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu'} · najnovija važeća`} hint={`${f.payMode === 'fixed_monthly' ? 'Pokriva ceo mesec i 4 plaćena slobodna dana; satnica za dodatke = plata ÷ 221 h.' : 'Direktno uneta satnica; mesečna osnovica se ne koristi.'} Promena modela automatski preračuna iznos po osnovi od 221 h; proverite ga pre čuvanja.`} className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
+                    <Field label={`${f.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu'} · najnovija važeća`} hint={`${f.payMode === 'fixed_monthly' ? 'Pokriva 30 dana; satnica = plata ÷ 240 h.' : 'Direktno uneta satnica; mesečna osnovica se ne koristi.'} Promena modela automatski preračuna iznos po osnovi od 240 h; proverite ga pre čuvanja.`} className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
                     <Field label="Promena važi od"><Input type="month" required value={f.salaryEffectiveMonth} onChange={(e) => set('salaryEffectiveMonth', e.target.value)} data-testid="input-salary-effective-month" /></Field>
                   </>
                 : <>
-                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD. Pokriva ceo mesec i 4 plaćena slobodna dana; satnica za dodatke = plata ÷ 221 h." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
+                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD. Satnica za preračun = plata ÷ 240 h (30 × 8)." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
                     <Field label={`Početna satnica (${ws.settings.currency}/h)`} hint="Unesite direktnu satnicu ako se zaposleni obračunava samo po satu. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
                   </>}
               <Field label={`Cena jedne vožnje taksijem (${ws.settings.currency})`} hint="Sistem je množi sa brojem dana kada se smena završava posle 22:00 ili do 06:00 sledećeg jutra. Računa se jedna vožnja po zaposlenom i danu." className="sm:col-span-2">

@@ -8,7 +8,7 @@ import { fmtNum, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
-  actual: 'Obračunato h', actualHours: 'Obračunato h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
+  actual: 'Odrađeno h', actualHours: 'Odrađeno h', paidHours: 'Plaćeno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   shortfallHours: 'Manjak do 8,5 h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
   countedStart: 'Obračun od', countedEnd: 'Obračun do',
@@ -195,7 +195,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       </div>
       <div className="payslip-metrics">
         {[
-          ['Planirano sati', row.plannedHours], ['Obračunato sati', row.actualHours], ['Manjak do 8,5 h', row.shortfallHours], ['Noćni sati', row.nightHours],
+          ['Planirano sati', row.plannedHours], ['Odrađeno sati', row.actualHours], ['Plaćeni sati', row.paidHours], ['Manjak do 8,5 h', row.shortfallHours], ['Noćni sati', row.nightHours],
           ['Prekovremeni sati', row.overtimeHours], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
@@ -226,7 +226,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {[
-                  ['Plan', row.plannedHours], ['Obračunato', row.actualHours], ['Noćno', row.nightHours],
+                  ['Plan', row.plannedHours], ['Odrađeno', row.actualHours], ['Plaćeno', row.paidHours], ['Noćno', row.nightHours],
                   ['Prekovremeno', row.overtimeHours], ['Manjak do 8,5 h', row.shortfallHours], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
                   ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d · ${fmtNum(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)} h`]] as [string, string][]) : []),

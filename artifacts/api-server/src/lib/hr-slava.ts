@@ -2,7 +2,7 @@ import type { Data } from "./hr-store";
 import { dateValid } from "./hr-store";
 
 export const SLAVA_SHIFT_ID = "shift-slava";
-export const SLAVA_PAID_HOURS = 8.5;
+export const SLAVA_PAID_HOURS = 8;
 
 export function belgradeToday() {
   return new Intl.DateTimeFormat("en-CA", {

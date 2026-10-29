@@ -127,11 +127,12 @@ export default function ReportsPage() {
 
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
-          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-11' : 'xl:grid-cols-8'} gap-3 mb-4`}>
+          <div className={`grid grid-cols-2 md:grid-cols-4 ${money ? 'xl:grid-cols-12' : 'xl:grid-cols-8'} gap-3 mb-4`}>
             <Stat label="Zaposlenih" value={fmtNum(num(t.employees), 0)} />
             <Stat label="Plan h" value={fmtNum(num(t.plannedHours))} delta={delta(num(t.plannedHours), num(p.plannedHours))} />
             <Stat label="Manjak do 8,5 h" value={fmtNum(num(t.shortfallHours))} delta={delta(num(t.shortfallHours), num(p.shortfallHours))} hint="Sati ispod dnevnog praga na danima kada je zaposleni radio" />
             <Stat label="Obračunato h" value={fmtNum(num(t.actualHours))} delta={delta(num(t.actualHours), num(p.actualHours))} />
+            {money && <Stat label="Plaćeni sati" value={fmtNum(num(t.paidHours))} delta={delta(num(t.paidHours), num(p.paidHours))} />}
             <Stat label="Noćno h" value={fmtNum(num(t.nightHours))} delta={delta(num(t.nightHours), num(p.nightHours))} />
             <Stat label="Prekovremeno h" value={fmtNum(num(t.overtimeHours))} delta={delta(num(t.overtimeHours), num(p.overtimeHours))} />
             <Stat label="Odsustva d" value={fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays) + (money ? num(t.slavaDays) : 0), 0)} hint={money ? `GO ${fmtNum(num(t.vacationDays), 0)} d / ${fmtNum(num(t.vacationPaidHours))} h plaćeno · bol. ${fmtNum(num(t.sickDays), 0)} · slava ${fmtNum(num(t.slavaDays), 0)} d / ${fmtNum(num(t.slavaPaidHours))} h plaćeno` : `GO ${fmtNum(num(t.vacationDays), 0)} · bol. ${fmtNum(num(t.sickDays), 0)}`} />

@@ -134,7 +134,7 @@ export default function EmployeeProfile() {
                 <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Direktna satnica'} · {month}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedAmount, ws.settings.currency)}{payMode === 'hourly' ? '/h' : '/mes'}</div>
                   {payMode === 'fixed_monthly' && <div className="mt-0.5 text-[10px] text-muted-foreground">26 radnih + 4 plaćena slobodna dana</div>}
                 </div>
-                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Satnica za dodatke (÷ 221 h)' : 'Satnica'}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedHourlyRate, ws.settings.currency)}/h</div></div>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Satnica (÷ 240 h)' : 'Satnica'}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedHourlyRate, ws.settings.currency)}/h</div></div>
                 <div className="col-span-2 rounded-lg border bg-muted/60 px-2.5 py-2" data-testid="employee-bank-account">
                   <div className="flex items-center gap-1.5 text-muted-foreground"><Landmark className="h-3.5 w-3.5" />Broj računa u banci</div>
                   <div className="mt-1 break-all font-mono text-sm font-semibold">{e.bankAccount || 'Nije unet'}</div>

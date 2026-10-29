@@ -41,7 +41,7 @@ function workspaceDefaults(record: Data): Data {
     normalized.leftAt = record.leftAt ?? "";
     normalized.hiredAt = record.hiredAt ?? "";
     normalized.status = ["active", "inactive", "former"].includes(record.status) ? record.status : "active";
-    normalized.monthlyHours = Number.isFinite(Number(record.monthlyHours)) ? Number(record.monthlyHours) : 221;
+    normalized.monthlyHours = Number.isFinite(Number(record.monthlyHours)) ? Number(record.monthlyHours) : 240;
     normalized.salary = Number.isFinite(Number(record.salary)) ? Number(record.salary) : 0;
     normalized.hourlyRate = Number.isFinite(Number(record.hourlyRate)) ? Number(record.hourlyRate) : 0;
     normalized.weeklyHours = Number.isFinite(Number(record.weeklyHours)) ? Number(record.weeklyHours) : 0;
