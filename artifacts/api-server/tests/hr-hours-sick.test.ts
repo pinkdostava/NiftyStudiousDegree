@@ -581,3 +581,116 @@ test("dnevni prag sabira smene iz više sektora pre raspodele prekovremenih sati
   assert.equal(row?.days.find(day => day.scheduleEntryId === "multi-1")?.overtimeHours, 0.9);
   assert.equal(row?.days.find(day => day.scheduleEntryId === "multi-2")?.overtimeHours, 0.6);
 });
+
+test("izolovani septembarski test za Nenada proverava 895 minuta manjka, 45 noćnih sati, loženje i četiri slobodna dana", () => {
+  const testMonth = "2026-09";
+  const employee = {
+    id: "employee-nenad-isolated-test",
+    kind: "employees",
+    firstName: "Nenad",
+    lastName: "TEST",
+    departmentId: "department-kitchen",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "fixed_monthly",
+    salary: 96_000,
+    hourlyRate: 0,
+    monthlyHours: 240,
+  };
+  const testWorkShift = { id: "shift-nenad-test-work", kind: "shiftTypes", category: "work", code: "R" };
+  const testOffShift = { id: "shift-nenad-test-off", kind: "shiftTypes", category: "off", code: "O" };
+  const testLozaciShift = {
+    id: "shift-nenad-test-lozaci",
+    kind: "shiftTypes",
+    category: "work",
+    code: "L",
+    name: "Ložači 03:00–07:00",
+    dailyRateDepartmentId: "department-lozaci",
+  };
+  const offDates = ["2026-09-05", "2026-09-12", "2026-09-19", "2026-09-26"];
+  const nightDates = ["2026-09-01", "2026-09-03", "2026-09-06", "2026-09-08", "2026-09-10", "2026-09-14", "2026-09-16", "2026-09-20"];
+  const workDates = Array.from({ length: 30 }, (_, index) => `2026-09-${String(index + 1).padStart(2, "0")}`)
+    .filter(date => !offDates.includes(date));
+  const dayDates = workDates.filter(date => !nightDates.includes(date));
+  const schedule = workDates.map((date, index) => {
+    const nightIndex = nightDates.indexOf(date);
+    if (nightIndex >= 0) {
+      return {
+        id: `nenad-test-work-${date}`,
+        employeeId: employee.id,
+        date,
+        shiftTypeId: testWorkShift.id,
+        departmentId: "department-kitchen",
+        plannedStart: "22:00",
+        plannedEnd: nightIndex === nightDates.length - 1 ? "01:00" : "06:00",
+      };
+    }
+    const dayIndex = dayDates.indexOf(date);
+    return {
+      id: `nenad-test-work-${date}`,
+      employeeId: employee.id,
+      date,
+      shiftTypeId: testWorkShift.id,
+      departmentId: "department-kitchen",
+      plannedStart: "08:00",
+      plannedEnd: dayIndex >= 16 ? "16:11" : "16:10",
+    };
+  });
+  schedule.push(...offDates.map(date => ({
+    id: `nenad-test-off-${date}`,
+    employeeId: employee.id,
+    date,
+    shiftTypeId: testOffShift.id,
+    departmentId: "department-kitchen",
+    plannedStart: "00:00",
+    plannedEnd: "00:00",
+  })));
+  schedule.push({
+    id: "nenad-test-lozaci-2026-09-22",
+    employeeId: employee.id,
+    date: "2026-09-22",
+    shiftTypeId: testLozaciShift.id,
+    departmentId: "department-kitchen",
+    plannedStart: "03:00",
+    plannedEnd: "07:00",
+  });
+
+  const rules = {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  };
+  const all = [
+    employee,
+    testWorkShift,
+    testOffShift,
+    testLozaciShift,
+    { id: "department-kitchen", kind: "departments", name: "Kuhinja" },
+    { id: "department-lozaci", kind: "departments", name: "Ložači", dailyRate: 5_000 },
+  ];
+  const row = analytics(testMonth, all, schedule, rules, "owner", undefined, employee.id).rows[0];
+
+  assert.equal(row?.workDays, 26);
+  assert.equal(row?.offDays, 4);
+  assert.equal(row?.actualHours, 206.08);
+  assert.equal(row?.nightHours, 45);
+  assert.equal(row?.overtimeHours, 0);
+  assert.equal(row?.shortfallHours, 14.92);
+  assert.equal(row?.paidHours, 225.08);
+  assert.equal(row?.dailySectorWageTotal, 5_000);
+  assert.equal(row?.estimatedPay, 96_832);
+  assert.equal(row?.days.find(day => day.scheduleEntryId === "nenad-test-lozaci-2026-09-22")?.actualHours, 0);
+  assert.equal(row?.days.find(day => day.scheduleEntryId === "nenad-test-lozaci-2026-09-22")?.nightHours, 0);
+});
