@@ -182,16 +182,28 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const allEmployeeSchedule = schedule.filter(s => s.employeeId === e.id);
     const employeeSchedule = allEmployeeSchedule.filter(s => !departmentId || (s.departmentId ?? e.departmentId) === departmentId);
     const departmentById = new Map(all.filter(r => r.kind === "departments").map(department => [department.id, department]));
-    const dailyWageDepartmentIds = new Set([...departmentById.values()]
-      .filter(department => supportsDepartmentDailyRate(department.name) && Number(department.dailyRate ?? 0) > 0)
-      .map(department => String(department.id)));
-    const isDailyWageEntry = (entry: Data) => dailyWageDepartmentIds.has(String(entry.departmentId ?? e.departmentId));
+    const dailyWageDepartments = [...departmentById.values()]
+      .filter(department => supportsDepartmentDailyRate(department.name));
+    const dailyWageDepartmentIds = new Set(dailyWageDepartments.map(department => String(department.id)));
+    const normalizeName = (value: unknown) => String(value ?? "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("sr-Latn");
+    const dailyWageDepartmentIdForEntry = (entry: Data): string | null => {
+      const assignedDepartmentId = String(entry.departmentId ?? e.departmentId);
+      if (dailyWageDepartmentIds.has(assignedDepartmentId)) return assignedDepartmentId;
+      const shiftName = normalizeName(shifts.get(entry.shiftTypeId)?.name);
+      const matchingDepartment = dailyWageDepartments.find(department => {
+        const departmentName = normalizeName(department.name);
+        return shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
+      });
+      return matchingDepartment ? String(matchingDepartment.id) : null;
+    };
+    const isDailyWageEntry = (entry: Data) => dailyWageDepartmentIdForEntry(entry) !== null;
     const dailyWageDatesByDepartment = new Map<string, Set<string>>();
     if (role === "owner") {
       for (const entry of employeeSchedule.filter(s => s.date.startsWith(month))) {
         if (shifts.get(entry.shiftTypeId)?.category !== "work") continue;
-        const sectorId = entry.departmentId ?? e.departmentId;
-        if (!isDailyWageEntry(entry)) continue;
+        const sectorId = dailyWageDepartmentIdForEntry(entry);
+        if (!sectorId) continue;
         const dates = dailyWageDatesByDepartment.get(sectorId) ?? new Set<string>();
         dates.add(entry.date);
         dailyWageDatesByDepartment.set(sectorId, dates);
@@ -259,7 +271,8 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       if (!shift) continue;
       const h = hours(s, shift, rules);
       if (h.taxiRideEligible) transportEligibleDates.add(s.date);
-      const dailyWageShift = shift.category === "work" && isDailyWageEntry(s);
+      const dailyWageDepartmentId = shift.category === "work" ? dailyWageDepartmentIdForEntry(s) : null;
+      const dailyWageShift = dailyWageDepartmentId !== null;
       if (!dailyWageShift) {
         row.plannedHours += h.planned;
         row.actualHours += h.actual; row.nightHours += h.night; row.legalNightHours += h.legalNight;

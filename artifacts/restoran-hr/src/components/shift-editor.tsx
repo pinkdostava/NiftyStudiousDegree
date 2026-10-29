@@ -12,7 +12,7 @@ import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtMoney, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
 import { effectivePlannedEnd, nightHoursInWindow, shiftDurationMinutes } from '@/lib/shift-hours';
 
 export type CellTarget = {
@@ -56,7 +56,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   }, [target, ws.shiftTypes]);
 
   const assignedEmployee = target?.employee ?? ws.employees.find((e) => e.id === employeeId);
-  const targetDepartment = ws.departments.find((d) => d.id === (target?.departmentId ?? target?.entry?.departmentId ?? target?.employee?.departmentId));
+  const targetDepartment = ws.departments.find((d) => d.id === (target?.departmentId ?? target?.entry?.departmentId ?? assignedEmployee?.departmentId));
   const today = currentDate();
   const historicalOwnerEdit = !!target?.date && target.date < today && ws.role === 'owner';
   const employeeOptions = ws.employees.filter((e) =>
@@ -73,6 +73,27 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     };
   });
   const st = ws.shiftTypes.find((s) => s.id === shiftTypeId);
+  const normalizeDepartmentName = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn');
+  const isDailyWageSector = (departmentId?: string) => {
+    const department = ws.departments.find(item => item.id === departmentId);
+    if (!department) return false;
+    const normalized = normalizeDepartmentName(department.name);
+    return normalized === 'lozaci' || normalized === 'ciscenje lokala';
+  };
+  const dailyWageDepartmentForShift = (shift?: typeof st) => {
+    if (shift?.category !== 'work') return undefined;
+    const shiftName = normalizeDepartmentName(shift.name);
+    return ws.departments.find((department) => {
+      if (!isDailyWageSector(department.id)) return false;
+      const departmentName = normalizeDepartmentName(department.name);
+      return shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
+    });
+  };
+  const dailyWageDepartmentForAssignment = (shift?: typeof st, departmentId?: string) =>
+    (isDailyWageSector(departmentId) ? ws.departments.find((department) => department.id === departmentId) : undefined)
+      ?? dailyWageDepartmentForShift(shift);
+  const dailyWageDepartment = dailyWageDepartmentForAssignment(st, targetDepartment?.id ?? assignedEmployee?.departmentId);
+  const effectiveDepartmentId = dailyWageDepartment?.id ?? targetDepartment?.id ?? assignedEmployee?.departmentId;
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
@@ -89,24 +110,18 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const shift = ws.shiftTypes.find((s) => s.id === entry.shiftTypeId);
     return [sector?.name, shift?.name].filter(Boolean).join(' · ');
   }).filter(Boolean).join(', ');
-  const isDailyWageSector = (departmentId?: string) => {
-    const department = ws.departments.find(item => item.id === departmentId);
-    if (!department || Number(department.dailyRate ?? 0) <= 0) return false;
-    const normalized = department.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn');
-    return normalized === 'lozaci' || normalized === 'ciscenje lokala';
-  };
   const overnight = ps && pe && pe <= ps && st?.category === 'work';
   const actualOvernight = hasActual && as && ae && ae <= as;
   const currentStart = hasActual && as && ae ? as : ps;
   const currentEnd = hasActual && as && ae ? ae : pe;
   const countedWorkIntervals = [
-    ...(st?.category === 'work' && !isDailyWageSector(targetDepartment?.id ?? assignedEmployee?.departmentId) && currentStart && currentEnd
+    ...(st?.category === 'work' && !dailyWageDepartment && currentStart && currentEnd
       ? [{ start: currentStart, end: currentEnd }] : []),
     ...otherSameDayEntries.flatMap(entry => {
       const otherShift = ws.shiftTypes.find(shift => shift.id === entry.shiftTypeId);
       if (otherShift?.category !== 'work') return [];
       const otherDepartmentId = entry.departmentId ?? ws.employees.find(employee => employee.id === entry.employeeId)?.departmentId;
-      if (isDailyWageSector(otherDepartmentId)) return [];
+      if (dailyWageDepartmentForAssignment(otherShift, otherDepartmentId)) return [];
       const start = entry.actualStart && entry.actualEnd ? entry.actualStart : entry.plannedStart;
       const end = entry.actualStart && entry.actualEnd
         ? entry.actualEnd
@@ -137,7 +152,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
       data: {
         ...(target.entry ? { id: target.entry.id, version: target.entry.version } : {}),
         employeeId: target.employee?.id ?? employeeId, date: target.date, shiftTypeId,
-        departmentId: target.departmentId ?? target.entry?.departmentId ?? target.employee?.departmentId,
+         departmentId: effectiveDepartmentId,
         plannedStart: ps || undefined, plannedEnd: pe || undefined,
         extraPlannedMinutes: 0,
         reducedWorkMinutes: 0,
@@ -226,6 +241,11 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <p className="rounded-md bg-muted px-3 py-2 text-xs tnum" aria-live="polite" data-testid="daily-hours-breakdown">
                   Dnevni zbir: {fmtNum(dailyHours)} h · prekovremeno: {fmtNum(dailyOvertime)} h · noćno: {fmtNum(dailyNightHours)} h
                   {dailyShortfall > 0 ? ` · manjak do ${fmtNum(dailyThreshold)} h: ${fmtNum(dailyShortfall)} h` : ''}
+                </p>
+              )}
+              {st?.category === 'work' && dailyWageDepartment && (
+                <p className="rounded-md bg-orange-50 px-3 py-2 text-xs text-orange-900" data-testid="daily-wage-assignment">
+                  Ova dodela se obračunava samo kao dnevnica sektora {dailyWageDepartment.name}: {fmtMoney(dailyWageDepartment.dailyRate ?? 0, ws.settings.currency)} po danu. Sati smene ne ulaze u satni obračun.
                 </p>
               )}
               {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}

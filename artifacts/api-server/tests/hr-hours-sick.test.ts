@@ -399,6 +399,143 @@ test("sektor sa dnevnicom se plaća odvojeno i ne ulazi u sate, noćni rad ili m
   assert.equal(dailyDay?.shortfallHours, 0);
 });
 
+test("smena nazvana Ložači koristi dnevnicu sektora i kada je uneta u drugi sektor", () => {
+  const employee = {
+    id: "employee-named-daily-shift",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Ložači",
+    departmentId: "department-regular",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "hourly",
+    salary: 0,
+    hourlyRate: 400,
+    monthlyHours: 240,
+  };
+  const dailyShift = { id: "shift-lozaci-name", kind: "shiftTypes", category: "work", code: "L", name: "Ložači", start: "22:00", end: "02:00" };
+  const schedule = [{
+    id: "named-daily-work",
+    employeeId: employee.id,
+    date: `${month}-01`,
+    shiftTypeId: dailyShift.id,
+    departmentId: "department-regular",
+    plannedStart: "22:00",
+    plannedEnd: "02:00",
+  }];
+  const report = analytics(month, [
+    employee,
+    dailyShift,
+    { id: "department-regular", kind: "departments", name: "Roštilj", dailyRate: 0 },
+    { id: "department-lozaci", kind: "departments", name: "Ložači", dailyRate: 3_500 },
+  ], schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const row = report.rows[0];
+
+  assert.equal(row?.actualHours, 0);
+  assert.equal(row?.paidHours, 0);
+  assert.equal(row?.nightHours, 0);
+  assert.equal(row?.payBreakdown?.dailySectorWageTotal, 3_500);
+  assert.equal(row?.estimatedPay, 3_500);
+});
+
+test("dodela sektoru Čišćenje lokala isključuje sate iz mesečne plate i obračunava samo dnevnicu", () => {
+  const employee = {
+    id: "employee-cleaning",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Čišćenje",
+    departmentId: "department-regular",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "fixed_monthly",
+    salary: 65_000,
+    hourlyRate: 0,
+    monthlyHours: 240,
+  };
+  const regularShift = { ...workShift, kind: "shiftTypes" };
+  const cleaningShift = { id: "shift-cleaning", kind: "shiftTypes", category: "work", code: "CL", name: "Smena za čišćenje", start: "05:00", end: "09:00" };
+  const schedule = [
+    ...Array.from({ length: 25 }, (_, index) => ({
+      id: `regular-${index + 1}`,
+      employeeId: employee.id,
+      date: `${month}-${String(index + 1).padStart(2, "0")}`,
+      shiftTypeId: regularShift.id,
+      departmentId: "department-regular",
+      plannedStart: "08:00",
+      plannedEnd: "16:30",
+    })),
+    {
+      id: "cleaning-work",
+      employeeId: employee.id,
+      date: `${month}-26`,
+      shiftTypeId: cleaningShift.id,
+      departmentId: "department-cleaning",
+      plannedStart: "05:00",
+      plannedEnd: "09:00",
+    },
+    ...Array.from({ length: 4 }, (_, index) => ({
+      id: `cleaning-off-${index + 1}`,
+      employeeId: employee.id,
+      date: `${month}-${String(index + 27).padStart(2, "0")}`,
+      shiftTypeId: offShift.id,
+      departmentId: "department-regular",
+      plannedStart: "00:00",
+      plannedEnd: "00:00",
+    })),
+  ];
+  const report = analytics(month, [
+    employee,
+    regularShift,
+    cleaningShift,
+    { ...offShift, kind: "shiftTypes" },
+    { id: "department-regular", kind: "departments", name: "Roštilj", dailyRate: 0 },
+    { id: "department-cleaning", kind: "departments", name: "Čišćenje lokala", dailyRate: 3_500 },
+  ], schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const row = report.rows[0];
+  const cleaningDay = row?.days.find(day => day.scheduleEntryId === "cleaning-work");
+
+  assert.equal(row?.actualHours, 212.5);
+  assert.equal(row?.paidHours, 232);
+  assert.equal(row?.payBreakdown?.hoursAdjustment, -2_166.67);
+  assert.equal(row?.payBreakdown?.dailySectorWageTotal, 3_500);
+  assert.equal(row?.estimatedPay, 66_333.33);
+  assert.equal(cleaningDay?.actualHours, 0);
+  assert.equal(cleaningDay?.paidHours, 0);
+  assert.equal(cleaningDay?.nightHours, 0);
+});
+
 test("dnevni prag sabira smene iz više sektora pre raspodele prekovremenih sati", () => {
   const employee = {
     id: "employee-multi",
