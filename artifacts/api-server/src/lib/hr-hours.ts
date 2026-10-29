@@ -191,9 +191,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       const assignedDepartmentId = String(entry.departmentId ?? e.departmentId);
       if (dailyWageDepartmentIds.has(assignedDepartmentId)) return assignedDepartmentId;
       const shiftName = normalizeName(shifts.get(entry.shiftTypeId)?.name);
+      const shiftCode = normalizeName(shifts.get(entry.shiftTypeId)?.code);
+      const shiftLabel = `${shiftName} ${shiftCode}`.trim();
       const matchingDepartment = dailyWageDepartments.find(department => {
         const departmentName = normalizeName(department.name);
-        return shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
+        const directMatch = shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
+        const lozenjeAlias = departmentName === "lozaci" && shiftLabel.includes("loz");
+        const cleaningAlias = departmentName === "ciscenje lokala" && shiftLabel.includes("cisc");
+        return directMatch || lozenjeAlias || cleaningAlias;
       });
       return matchingDepartment ? String(matchingDepartment.id) : null;
     };

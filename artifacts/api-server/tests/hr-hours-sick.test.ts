@@ -454,6 +454,72 @@ test("smena nazvana Ložači koristi dnevnicu sektora i kada je uneta u drugi se
   assert.equal(row?.estimatedPay, 3_500);
 });
 
+test("smena nazvana Loženje isključuje noćne i ostale sate za radnika iz drugog sektora", () => {
+  const employee = {
+    id: "employee-lozenje-alias",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Loženje",
+    departmentId: "department-regular",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "hourly",
+    salary: 0,
+    hourlyRate: 400,
+    monthlyHours: 240,
+  };
+  const lozenjeShift = {
+    id: "shift-lozenje-alias",
+    kind: "shiftTypes",
+    category: "work",
+    code: "T22000200",
+    name: "Loženje 22:00–02:00",
+  };
+  const schedule = [{
+    id: "lozenje-alias-entry",
+    employeeId: employee.id,
+    date: `${month}-01`,
+    shiftTypeId: lozenjeShift.id,
+    departmentId: "department-regular",
+    plannedStart: "22:00",
+    plannedEnd: "02:00",
+  }];
+  const report = analytics(month, [
+    employee,
+    lozenjeShift,
+    { id: "department-regular", kind: "departments", name: "Roštilj", dailyRate: 0 },
+    { id: "department-lozaci", kind: "departments", name: "Ložači", dailyRate: 3_500 },
+  ], schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const row = report.rows[0];
+  const day = row?.days.find(item => item.scheduleEntryId === "lozenje-alias-entry");
+
+  assert.equal(row?.actualHours, 0);
+  assert.equal(row?.paidHours, 0);
+  assert.equal(row?.nightHours, 0);
+  assert.equal(row?.legalNightHours, 0);
+  assert.equal(row?.overtimeHours, 0);
+  assert.equal(row?.shortfallHours, 0);
+  assert.equal(row?.payBreakdown?.dailySectorWageTotal, 3_500);
+  assert.equal(day?.actualHours, 0);
+  assert.equal(day?.nightHours, 0);
+});
+
 test("dodela sektoru Čišćenje lokala isključuje sate iz mesečne plate i obračunava samo dnevnicu", () => {
   const employee = {
     id: "employee-cleaning",

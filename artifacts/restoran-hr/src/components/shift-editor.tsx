@@ -83,10 +83,13 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const dailyWageDepartmentForShift = (shift?: typeof st) => {
     if (shift?.category !== 'work') return undefined;
     const shiftName = normalizeDepartmentName(shift.name);
+    const shiftLabel = `${shiftName} ${normalizeDepartmentName(shift.code)}`;
     return ws.departments.find((department) => {
       if (!isDailyWageSector(department.id)) return false;
       const departmentName = normalizeDepartmentName(department.name);
-      return shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
+      return shiftName === departmentName || shiftName.startsWith(`${departmentName} `)
+        || departmentName === 'lozaci' && shiftLabel.includes('loz')
+        || departmentName === 'ciscenje lokala' && shiftLabel.includes('cisc');
     });
   };
   const dailyWageDepartmentForAssignment = (shift?: typeof st, departmentId?: string) =>
