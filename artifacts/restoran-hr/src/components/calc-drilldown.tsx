@@ -224,10 +224,10 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
           </DialogHeader>
           {row && (
             <>
-              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-2 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {[
                   ['Plan', row.plannedHours], ['Obračunato', row.actualHours], ['Noćno', row.nightHours],
-                  ['Prekovremeno', row.overtimeHours], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
+                  ['Prekovremeno', row.overtimeHours], ['Manjak do 8,5 h', row.shortfallHours], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
                   ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d · ${fmtNum(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)} h`]] as [string, string][]) : []),
                   ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
