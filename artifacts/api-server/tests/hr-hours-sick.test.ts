@@ -294,6 +294,86 @@ test("sati ispod 8,5 računaju manjak i umanjuju mesečnu platu po satnici", () 
   assert.ok(Math.abs(Number(pay.hoursAdjustment) + (65_000 / 221 * 0.5)) < 0.01);
 });
 
+test("prekovremeni i manjak sati se međusobno prebijaju pre isplate dodatka", () => {
+  const { row, pay } = payrollFor({
+    workedDays: 26,
+    sickDays: 0,
+    overtimePremiumPercent: 9.89,
+    shiftTimes: {
+      0: { start: "08:00", end: "18:00" },
+      1: { start: "08:00", end: "15:00" },
+    },
+  });
+
+  assert.equal(row.actualHours, 221);
+  assert.equal(row.overtimeHours, 0);
+  assert.equal(row.shortfallHours, 0);
+  assert.equal(row.days.find(day => day.scheduleEntryId === "work-1")?.overtimeHours, 1.5);
+  assert.equal(row.days.find(day => day.scheduleEntryId === "work-2")?.shortfallHours, 1.5);
+  assert.equal(pay.hoursAdjustment, 0);
+  assert.equal(pay.overtimePay, 0);
+});
+
+test("sektor sa dnevnicom se plaća odvojeno i ne ulazi u sate, noćni rad ili manjak", () => {
+  const employee = {
+    id: "employee-daily-wage",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Dnevnica",
+    departmentId: "department-regular",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "hourly",
+    salary: 0,
+    hourlyRate: 400,
+    monthlyHours: 221,
+  };
+  const dailyShift = { id: "shift-daily", kind: "shiftTypes", category: "work", code: "L" };
+  const regularShift = { ...workShift, kind: "shiftTypes" };
+  const schedule = [
+    { id: "regular-work", employeeId: employee.id, date: `${month}-01`, shiftTypeId: regularShift.id, departmentId: "department-regular", plannedStart: "08:00", plannedEnd: "16:30" },
+    { id: "daily-work", employeeId: employee.id, date: `${month}-01`, shiftTypeId: dailyShift.id, departmentId: "department-lozaci", plannedStart: "22:00", plannedEnd: "02:00" },
+  ];
+  const report = analytics(month, [
+    employee,
+    regularShift,
+    dailyShift,
+    { id: "department-regular", kind: "departments", name: "Kuhinja" },
+    { id: "department-lozaci", kind: "departments", name: "Ložači", dailyRate: 3_500 },
+  ], schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const row = report.rows[0];
+
+  assert.equal(row?.plannedHours, 8.5);
+  assert.equal(row?.actualHours, 8.5);
+  assert.equal(row?.nightHours, 0);
+  assert.equal(row?.overtimeHours, 0);
+  assert.equal(row?.shortfallHours, 0);
+  assert.equal(row?.workDays, 1);
+  assert.equal(row?.payBreakdown?.dailySectorWageTotal, 3_500);
+  assert.equal(row?.estimatedPay, 6_900);
+  const dailyDay = row?.days.find(day => day.scheduleEntryId === "daily-work");
+  assert.equal(dailyDay?.actualHours, 0);
+  assert.equal(dailyDay?.nightHours, 0);
+  assert.equal(dailyDay?.overtimeHours, 0);
+  assert.equal(dailyDay?.shortfallHours, 0);
+});
+
 test("dnevni prag sabira smene iz više sektora pre raspodele prekovremenih sati", () => {
   const employee = {
     id: "employee-multi",

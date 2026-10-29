@@ -331,24 +331,21 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const monthlyFundHours = Number(e.monthlyHours) > 0
       ? Number(e.monthlyHours)
       : FIXED_SALARY_HOUR_BASIS;
-    let payOvertimeHours = 0;
-    const dailyShortfallHours = [...actualHoursByDate.entries()].reduce((sum, [, dailyHours]) =>
-      sum + Math.max(0, Number(rules.dailyOvertimeHours ?? 8.5) - dailyHours), 0);
-    row.shortfallHours = !departmentId
-      ? round(dailyShortfallHours)
-      : round([...actualHoursByDate.entries()].reduce((sum, [date, dailyHours]) => {
+    const sumDailyThresholdHours = (kind: "overtime" | "shortfall") =>
+      [...actualHoursByDate.entries()].reduce((sum, [date, dailyHours]) => {
+        const difference = kind === "overtime"
+          ? Math.max(0, dailyHours - Number(rules.dailyOvertimeHours ?? 8.5))
+          : Math.max(0, Number(rules.dailyOvertimeHours ?? 8.5) - dailyHours);
+        if (!departmentId) return sum + difference;
         const sectorHours = actualHoursByDateDepartment.get(`${date}|${departmentId}`) ?? 0;
-        const deficit = Math.max(0, Number(rules.dailyOvertimeHours ?? 8.5) - dailyHours);
-        return sum + (dailyHours ? deficit * sectorHours / dailyHours : 0);
-      }, 0));
-    payOvertimeHours = round([...actualHoursByDate.entries()].reduce((sum, [, dailyHours]) =>
-      sum + Math.max(0, dailyHours - Number(rules.dailyOvertimeHours ?? 8.5)), 0));
-    row.overtimeHours = round([...actualHoursByDate.entries()].reduce((sum, [date, dailyHours]) => {
-      const excess = Math.max(0, dailyHours - Number(rules.dailyOvertimeHours ?? 8.5));
-      if (!departmentId) return sum + excess;
-      const sectorHours = actualHoursByDateDepartment.get(`${date}|${departmentId}`) ?? 0;
-      return sum + (dailyHours ? excess * sectorHours / dailyHours : 0);
-    }, 0));
+        return sum + (dailyHours ? difference * sectorHours / dailyHours : 0);
+      }, 0);
+    // Offset short days against overtime days before reporting or paying a net
+    // difference. The per-day breakdown below still retains each day's raw value.
+    const netThresholdHours = round(sumDailyThresholdHours("overtime") - sumDailyThresholdHours("shortfall"));
+    row.overtimeHours = Math.max(0, netThresholdHours);
+    row.shortfallHours = Math.max(0, -netThresholdHours);
+    const payOvertimeHours = row.overtimeHours;
     row.offDayExcess = (!departmentId || departmentId === e.departmentId) ? Math.max(0, dayCount(month) - effectiveQuota) : 0;
     for (const k of metricKeys) if (row[k] != null) row[k] = round(row[k]);
     const vacationUsed = new Set(schedule.filter(s => s.employeeId === e.id && s.date.startsWith(month.slice(0, 4)) && shifts.get(s.shiftTypeId)?.category === "vacation").map(s => s.date)).size;
@@ -451,9 +448,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Godišnji odmor: ${employeeVacationDays} dana; ${fixedMonthly ? `${round(employeeVacationPaidHours)} plaćenih sati po osnovi od ${FIXED_SALARY_HOURS_PER_DAY} h/dan` : "satnica: neplaćeno"}; ne ulazi u odrađene, noćne ili prekovremene sate.`,
       role === "owner" ? `Slava: ${employeeSlavaDays} dana; ${fixedMonthly ? `${round(employeeSlavaPaidHours)} plaćenih sati po osnovi od ${SLAVA_PAID_HOURS} h/dan` : "satnica: neplaćeno"}; ne ulazi u odrađene, noćne ni prekovremene sate.` : "",
       role === "owner" ? `Bolovanje: ${employeeSickDays} dana; ${fixedMonthly ? `${sickPaidDays} plaćenih dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency}/dan = ${sickPaidAmount} ${rules.currency}` : "satnica: neplaćeno"}.` : "",
-       `Dnevni prag je ${rules.dailyOvertimeHours} h: sati preko praga su prekovremeni; sati ispod praga evidentiraju se kao manjak do 8,5 h. Uneti stvarni početak i kraj imaju prednost nad planom.`,
+        `Dnevni prag je ${rules.dailyOvertimeHours} h: sati preko i ispod praga se sabiraju, a zatim međusobno prebijaju. Prikazuje se i obračunava samo neto prekovremeni rad ili neto manjak. Uneti stvarni početak i kraj imaju prednost nad planom.`,
       `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h.`,
-        `Prekovremeno: dnevni zbir max(0, sati − ${rules.dailyOvertimeHours}) = ${row.overtimeHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}; manjak do dnevnog praga ukupno ${row.shortfallHours} h.`,
+         `Neto rezultat dnevnih odstupanja: prebijeni prekovremeni ${row.overtimeHours} h; prebijeni manjak ${row.shortfallHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}. Detalj po danima prikazuje pojedinačna odstupanja.`,
       fixedMonthly
         ? `Satnica za preračun dodataka: mesečna plata ${salaryAmount} ÷ (${FIXED_SALARY_WORK_DAYS} radnih dana × ${FIXED_SALARY_HOURS_PER_DAY} h = ${FIXED_SALARY_HOUR_BASIS} h) = ${round(rate)} ${rules.currency}/h. Mesečna plata uključuje 4 plaćena slobodna dana.`
         : `Satnica je direktno uneta: ${round(rate)} ${rules.currency}/h; mesečna osnovica se ne koristi.`,
