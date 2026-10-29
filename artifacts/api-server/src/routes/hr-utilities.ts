@@ -146,7 +146,8 @@ router.get("/export", async (req, res) => {
        dailyOvertime, dailyShortfall,
       s.actualStart ?? "", s.actualEnd ?? "",
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
-      calculated?.actual ?? "", calculated?.night ?? ""].map(v => typeof v === "number" ? v : cleanText(v)));
+       Number(detailDay?.actualHours ?? calculated?.actual ?? 0), Number(detailDay?.nightHours ?? calculated?.night ?? 0)]
+       .map(v => typeof v === "number" ? v : cleanText(v)));
   });
   detail.columns.forEach(c => { c.width = 22; });
   const methodology = workbook.addWorksheet("Pravila računice");

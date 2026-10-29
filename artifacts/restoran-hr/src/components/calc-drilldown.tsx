@@ -81,7 +81,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const addMinus = (label: string, value: unknown, detail?: string) => add(minuses, label, value, detail);
 
   const hoursAdjustment = numeric(b.hoursAdjustment);
-  const netHoursAdjustment = numeric(b.netHoursAdjustment ?? (hoursAdjustment + numeric(b.overtimePay)));
+  const overtimePay = numeric(b.overtimePay ?? (numeric(b.netHoursAdjustment) - hoursAdjustment));
   const bonus = Math.max(0, numeric(b.bonus));
   const fine = Math.abs(numeric(b.fine));
   const shortage = Math.abs(numeric(b.shortage));
@@ -90,7 +90,8 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const cashCarryIn = numeric(b.cashCarryIn);
 
   addPlus('Osnovica', b.basePay);
-  if (netHoursAdjustment > 0) addPlus('Neto višak sati', netHoursAdjustment);
+  addPlus('Prekovremeni dodatak', overtimePay);
+  if (hoursAdjustment > 0) addPlus('Korekcija sati prema fondu', hoursAdjustment);
   addPlus('Naknada bolovanja', b.sickPaidAmount);
   addPlus('Noćni rad', b.nightPremium);
   addPlus('Nagrada', bonus);
@@ -100,7 +101,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   if (otherAdjustments > 0) addPlus('Ostale stavke', otherAdjustments);
   if (cashCarryIn > 0) addPlus('Novčani prenos iz prethodnog meseca', cashCarryIn);
 
-  if (netHoursAdjustment < 0) addMinus('Neto manjak sati', netHoursAdjustment);
+  if (hoursAdjustment < 0) addMinus('Korekcija sati prema fondu', hoursAdjustment);
   addMinus('Bolovanje · umanjenje redovne dnevne vrednosti', b.sickDayDeduction);
   addMinus('Manjak', shortage);
   addMinus('Kazna', fine);

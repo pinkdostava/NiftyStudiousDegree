@@ -89,15 +89,24 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const shift = ws.shiftTypes.find((s) => s.id === entry.shiftTypeId);
     return [sector?.name, shift?.name].filter(Boolean).join(' · ');
   }).filter(Boolean).join(', ');
+  const isDailyWageSector = (departmentId?: string) => {
+    const department = ws.departments.find(item => item.id === departmentId);
+    if (!department || Number(department.dailyRate ?? 0) <= 0) return false;
+    const normalized = department.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('sr-Latn');
+    return normalized === 'lozaci' || normalized === 'ciscenje lokala';
+  };
   const overnight = ps && pe && pe <= ps && st?.category === 'work';
   const actualOvernight = hasActual && as && ae && ae <= as;
   const currentStart = hasActual && as && ae ? as : ps;
   const currentEnd = hasActual && as && ae ? ae : pe;
   const countedWorkIntervals = [
-    ...(st?.category === 'work' && currentStart && currentEnd ? [{ start: currentStart, end: currentEnd }] : []),
+    ...(st?.category === 'work' && !isDailyWageSector(targetDepartment?.id ?? assignedEmployee?.departmentId) && currentStart && currentEnd
+      ? [{ start: currentStart, end: currentEnd }] : []),
     ...otherSameDayEntries.flatMap(entry => {
       const otherShift = ws.shiftTypes.find(shift => shift.id === entry.shiftTypeId);
       if (otherShift?.category !== 'work') return [];
+      const otherDepartmentId = entry.departmentId ?? ws.employees.find(employee => employee.id === entry.employeeId)?.departmentId;
+      if (isDailyWageSector(otherDepartmentId)) return [];
       const start = entry.actualStart && entry.actualEnd ? entry.actualStart : entry.plannedStart;
       const end = entry.actualStart && entry.actualEnd
         ? entry.actualEnd
