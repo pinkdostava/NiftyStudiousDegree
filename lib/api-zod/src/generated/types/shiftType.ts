@@ -14,5 +14,7 @@ export interface ShiftType {
   category: ShiftTypeCategory;
   start: string;
   end: string;
+  /** Pay this work shift using the configured daily rate of this sector, regardless of the schedule assignment sector. */
+  dailyRateDepartmentId?: string;
   version: number;
 }

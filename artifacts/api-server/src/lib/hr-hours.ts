@@ -173,25 +173,44 @@ function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], 
   return Math.max(0, baseQuota + carry);
 }
 function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, role: string, departmentId?: string, employeeId?: string) {
+  const departmentById = new Map(all.filter(r => r.kind === "departments").map(department => [department.id, department]));
+  const shifts = new Map(all.filter(r => r.kind === "shiftTypes").map(r => [r.id, r]));
+  const dailyWageDepartments = [...departmentById.values()]
+    .filter(department => supportsDepartmentDailyRate(department.name));
+  const normalizeSectorName = (value: unknown) => String(value ?? "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("sr-Latn");
+  const dailyWageDepartmentForEntry = (entry: Data, employeeDepartmentId: string) => {
+    const shift = shifts.get(entry.shiftTypeId);
+    if (shift?.category !== "work") return undefined;
+    const configuredDepartment = departmentById.get(String(shift?.dailyRateDepartmentId ?? ""));
+    if (configuredDepartment && supportsDepartmentDailyRate(configuredDepartment.name)) return configuredDepartment;
+    const assignedDepartment = departmentById.get(String(entry.departmentId ?? employeeDepartmentId));
+    if (assignedDepartment && supportsDepartmentDailyRate(assignedDepartment.name)) return assignedDepartment;
+    const shiftName = normalizeSectorName(shift?.name);
+    return dailyWageDepartments.find(department => {
+      const departmentName = normalizeSectorName(department.name);
+      return departmentName && shiftName.includes(departmentName);
+    });
+  };
+  const effectiveDepartmentIdForEntry = (entry: Data, employeeDepartmentId: string) =>
+    dailyWageDepartmentForEntry(entry, employeeDepartmentId)?.id ?? entry.departmentId ?? employeeDepartmentId;
   const employees = all.filter(r => r.kind === "employees" &&
     (r.status !== "former" || !r.leftAt || String(r.leftAt).slice(0, 7) >= month) &&
-    (!departmentId || r.departmentId === departmentId || schedule.some(s => s.employeeId === r.id && s.date.startsWith(month) && (s.departmentId ?? r.departmentId) === departmentId)) &&
+    (!departmentId || r.departmentId === departmentId || schedule.some(s => s.employeeId === r.id && s.date.startsWith(month) &&
+      effectiveDepartmentIdForEntry(s, String(r.departmentId ?? "")) === departmentId)) &&
     (!employeeId || r.id === employeeId));
-  const shifts = new Map(all.filter(r => r.kind === "shiftTypes").map(r => [r.id, r]));
   return employees.map(e => {
     const allEmployeeSchedule = schedule.filter(s => s.employeeId === e.id);
-    const employeeSchedule = allEmployeeSchedule.filter(s => !departmentId || (s.departmentId ?? e.departmentId) === departmentId);
-    const departmentById = new Map(all.filter(r => r.kind === "departments").map(department => [department.id, department]));
-    const dailyWageDepartmentIds = new Set([...departmentById.values()]
-      .filter(department => supportsDepartmentDailyRate(department.name) && Number(department.dailyRate ?? 0) > 0)
-      .map(department => String(department.id)));
-    const isDailyWageEntry = (entry: Data) => dailyWageDepartmentIds.has(String(entry.departmentId ?? e.departmentId));
+    const employeeSchedule = allEmployeeSchedule.filter(s => !departmentId ||
+      effectiveDepartmentIdForEntry(s, String(e.departmentId ?? "")) === departmentId);
+    const isDailyWageEntry = (entry: Data) => !!dailyWageDepartmentForEntry(entry, String(e.departmentId ?? ""));
     const dailyWageDatesByDepartment = new Map<string, Set<string>>();
     if (role === "owner") {
       for (const entry of employeeSchedule.filter(s => s.date.startsWith(month))) {
         if (shifts.get(entry.shiftTypeId)?.category !== "work") continue;
-        const sectorId = entry.departmentId ?? e.departmentId;
-        if (!isDailyWageEntry(entry)) continue;
+        const wageDepartment = dailyWageDepartmentForEntry(entry, String(e.departmentId ?? ""));
+        if (!wageDepartment) continue;
+        const sectorId = String(wageDepartment.id);
         const dates = dailyWageDatesByDepartment.get(sectorId) ?? new Set<string>();
         dates.add(entry.date);
         dailyWageDatesByDepartment.set(sectorId, dates);
