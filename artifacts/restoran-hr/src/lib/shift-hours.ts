@@ -1,9 +1,3 @@
-type ShiftTime = {
-  category?: string;
-  start?: string;
-  end?: string;
-};
-
 type PlannedTime = {
   plannedStart?: string | null;
   plannedEnd?: string | null;
@@ -31,12 +25,17 @@ export function effectivePlannedEnd({ plannedStart, plannedEnd, extraPlannedMinu
   return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
 }
 
-export function plannedShiftDeltaHours(entry: PlannedTime, shift: ShiftTime): number | null {
-  if (shift.category !== 'work' || !shift.start || !shift.end) return null;
-  const start = entry.plannedStart ?? shift.start;
-  const end = entry.plannedEnd ?? shift.end;
-  const plannedSpan = shiftDurationMinutes(start, end)
-    + Number(entry.extraPlannedMinutes ?? 0) - Number(entry.reducedWorkMinutes ?? 0);
-  const standardSpan = shiftDurationMinutes(shift.start, shift.end);
-  return Math.round((plannedSpan - standardSpan) / 60 * 100) / 100;
+export function nightHoursInWindow(start: string, end: string, windowStart: string, windowEnd: string) {
+  const span = shiftDurationMinutes(start, end);
+  const nightStart = clockMinutes(windowStart);
+  const nightEnd = clockMinutes(windowEnd);
+  let count = 0;
+  for (let minute = 0; minute < span; minute++) {
+    const time = (clockMinutes(start) + minute) % 1440;
+    const inWindow = nightStart < nightEnd
+      ? time >= nightStart && time < nightEnd
+      : time >= nightStart || time < nightEnd;
+    if (inWindow) count++;
+  }
+  return Math.round(count / 60 * 100) / 100;
 }

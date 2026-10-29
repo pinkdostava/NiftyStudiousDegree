@@ -8,11 +8,10 @@ import { fmtNum, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
-  extraPlannedHours: 'Višak prema standardnoj smeni h',
   actual: 'Obračunato h', actualHours: 'Obračunato h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
+  shortfallHours: 'Manjak do 8,5 h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
-  countedStart: 'Obračun od', countedEnd: 'Obračun do', countedExtraMinutes: 'Stari dodatak primenjen min',
-  reducedWorkHours: 'Manjak prema standardnoj smeni h', countedReductionHours: 'Staro umanjenje primenjeno h',
+  countedStart: 'Obračun od', countedEnd: 'Obračun do',
   hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto', taxiRideEligible: 'Taksi vožnja se računa',
   pay: 'Iznos', estimatedPay: 'Iznos', formula: 'Računica', calculation: 'Računica', note: 'Napomena',
 };
@@ -195,9 +194,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       </div>
       <div className="payslip-metrics">
         {[
-          ['Planirano sati', row.plannedHours], ['Višak prema standardnoj smeni', row.plannedExtraHours],
-          ['Manjak prema standardnoj smeni', row.reducedWorkHours],
-          ['Obračunato sati', row.actualHours], ['Noćni sati', row.nightHours],
+          ['Planirano sati', row.plannedHours], ['Obračunato sati', row.actualHours], ['Manjak do 8,5 h', row.shortfallHours], ['Noćni sati', row.nightHours],
           ['Prekovremeni sati', row.overtimeHours], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],

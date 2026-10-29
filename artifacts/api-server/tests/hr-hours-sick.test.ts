@@ -24,10 +24,14 @@ function payrollFor({
   sickDays = 1,
   payMode = "fixed_monthly",
   paymentDates,
+  shiftTimes = {},
+  overtimePremiumPercent = 0,
 }: {
   workedDays: number;
   sickDays?: number;
   payMode?: "fixed_monthly" | "hourly";
+  shiftTimes?: Record<number, { start: string; end: string }>;
+  overtimePremiumPercent?: number;
   paymentDates?: {
     accountDate?: string | null;
     advanceDate?: string | null;
@@ -63,14 +67,17 @@ function payrollFor({
     }] : []),
   ];
   const schedule = [
-    ...Array.from({ length: workedDays }, (_, index) => ({
-      id: `work-${index + 1}`,
-      employeeId: employee.id,
-      date: `${month}-${String(index + 1).padStart(2, "0")}`,
-      shiftTypeId: workShift.id,
-      plannedStart: "08:00",
-      plannedEnd: "16:30",
-    })),
+    ...Array.from({ length: workedDays }, (_, index) => {
+      const time = shiftTimes[index] ?? { start: "08:00", end: "16:30" };
+      return {
+        id: `work-${index + 1}`,
+        employeeId: employee.id,
+        date: `${month}-${String(index + 1).padStart(2, "0")}`,
+        shiftTypeId: workShift.id,
+        plannedStart: time.start,
+        plannedEnd: time.end,
+      };
+    }),
     ...Array.from({ length: sickDays }, (_, index) => ({
       id: `sick-${index + 1}`,
       employeeId: employee.id,
@@ -87,7 +94,7 @@ function payrollFor({
     legalNightEnd: "06:00",
     dailyOvertimeHours: 8.5,
     overtimeMode: "daily",
-    overtimePremiumPercent: 0,
+    overtimePremiumPercent,
     nightPremiumPercent: 0,
     applyLegalPremiumFloor: false,
     legalNightPremiumFloorPercent: 0,
@@ -226,4 +233,80 @@ test("satnica: bolovanje se ne plaća niti ulazi u plaćene sate", () => {
   assert.equal(pay.sickPaidAmount, 0);
   assert.equal(pay.sickDayDeduction, 0);
   assert.equal(row.estimatedPay, 85_000);
+});
+
+test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () => {
+  const { row, pay } = payrollFor({
+    workedDays: 26,
+    sickDays: 0,
+    overtimePremiumPercent: 9.89,
+    shiftTimes: { 25: { start: "16:30", end: "02:00" } },
+  });
+
+  assert.equal(row.overtimeHours, 1);
+  assert.equal(row.nightHours, 4);
+  assert.equal(row.shortfallHours, 0);
+  assert.equal(row.days.find(day => day.scheduleEntryId === "work-26")?.overtimeHours, 1);
+  assert.ok(Math.abs(Number(pay.overtimePay) - (65_000 / 221 * 0.0989)) < 0.01);
+});
+
+test("sati ispod 8,5 računaju manjak i umanjuju mesečnu platu po satnici", () => {
+  const { row, pay } = payrollFor({
+    workedDays: 26,
+    sickDays: 0,
+    shiftTimes: { 25: { start: "08:00", end: "16:00" } },
+  });
+
+  assert.equal(row.overtimeHours, 0);
+  assert.equal(row.shortfallHours, 0.5);
+  assert.ok(Math.abs(Number(pay.hoursAdjustment) + (65_000 / 221 * 0.5)) < 0.01);
+});
+
+test("dnevni prag sabira smene iz više sektora pre raspodele prekovremenih sati", () => {
+  const employee = {
+    id: "employee-multi",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Sektori",
+    departmentId: "department-1",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "fixed_monthly",
+    salary: 65_000,
+    hourlyRate: 0,
+    monthlyHours: 221,
+  };
+  const schedule = [
+    { id: "multi-1", employeeId: employee.id, date: `${month}-01`, shiftTypeId: workShift.id, departmentId: "department-1", plannedStart: "06:00", plannedEnd: "12:00" },
+    { id: "multi-2", employeeId: employee.id, date: `${month}-01`, shiftTypeId: workShift.id, departmentId: "department-2", plannedStart: "12:00", plannedEnd: "16:00" },
+  ];
+  const report = analytics(month, [
+    employee,
+    { ...workShift, kind: "shiftTypes" },
+    { id: "department-1", kind: "departments", name: "Kuhinja" },
+    { id: "department-2", kind: "departments", name: "Roštilj" },
+  ], schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 0,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const row = report.rows[0];
+
+  assert.equal(row?.actualHours, 10);
+  assert.equal(row?.overtimeHours, 1.5);
+  assert.equal(row?.shortfallHours, 0);
+  assert.equal(row?.days.find(day => day.scheduleEntryId === "multi-1")?.overtimeHours, 0.9);
+  assert.equal(row?.days.find(day => day.scheduleEntryId === "multi-2")?.overtimeHours, 0.6);
 });

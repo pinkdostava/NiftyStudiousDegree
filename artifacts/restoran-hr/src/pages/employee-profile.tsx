@@ -173,10 +173,11 @@ export default function EmployeeProfile() {
         <div className="space-y-4">
           {an.isLoading ? <LoadingBlock rows={4} /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
             <>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
                 <Stat label="Obračunato" value={`${fmtNum(row?.actualHours ?? 0)} h`} hint={`plan ${fmtNum(row?.plannedHours ?? 0)} h`} />
                 <Stat label="Noćni rad · interno" value={`${fmtNum(row?.nightHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />referentno {fmtNum(row?.legalNightHours ?? 0)} h ({ws.settings.legalNightStart}–{ws.settings.legalNightEnd})</span>} />
-                <Stat label="Prekovremeno" value={`${fmtNum(row?.overtimeHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />{ws.settings.overtimeMode === 'daily' ? 'dnevno' : 'mesečno'}</span>} />
+                <Stat label="Prekovremeno" value={`${fmtNum(row?.overtimeHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />preko {fmtNum(ws.settings.dailyOvertimeHours)} h dnevno</span>} />
+                <Stat label="Manjak do 8,5 h" value={`${fmtNum(row?.shortfallHours ?? 0)} h`} hint="Zbir sati ispod dnevnog praga na odrađenim danima" />
                 <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0) + (money ? (row?.slavaDays ?? 0) : 0)} d · GO plaćeno ${fmtNum(row?.vacationPaidHours ?? 0)} h${money && row?.slavaDays ? ` · slava ${row.slavaDays} d, plaćeno ${fmtNum(row.slavaPaidHours)} h` : ''}`} />
               </div>
               <Panel title="Računica po danima">

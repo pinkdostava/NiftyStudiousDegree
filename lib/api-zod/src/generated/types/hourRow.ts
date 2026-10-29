@@ -12,8 +12,7 @@ export interface HourRow {
   name: string;
   departmentId: string;
   plannedHours: number;
-  plannedExtraHours: number;
-  reducedWorkHours: number;
+  shortfallHours: number;
   actualHours: number;
   nightHours: number;
   legalNightHours: number;

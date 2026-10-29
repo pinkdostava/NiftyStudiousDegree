@@ -13,7 +13,7 @@ import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
-import { effectivePlannedEnd, plannedShiftDeltaHours, shiftDurationMinutes } from '@/lib/shift-hours';
+import { effectivePlannedEnd, nightHoursInWindow, shiftDurationMinutes } from '@/lib/shift-hours';
 
 export type CellTarget = {
   employee?: Employee;
@@ -91,13 +91,30 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   }).filter(Boolean).join(', ');
   const overnight = ps && pe && pe <= ps && st?.category === 'work';
   const actualOvernight = hasActual && as && ae && ae <= as;
-  const plannedDeltaHours = st?.category === 'work' && ps && pe
-    ? plannedShiftDeltaHours({ plannedStart: ps, plannedEnd: pe }, st)
-    : null;
-  const plannedHours = ps && pe ? shiftDurationMinutes(ps, pe) / 60 : null;
-  const standardHours = st?.category === 'work' && st.start && st.end
-    ? shiftDurationMinutes(st.start, st.end) / 60
-    : null;
+  const currentStart = hasActual && as && ae ? as : ps;
+  const currentEnd = hasActual && as && ae ? ae : pe;
+  const countedWorkIntervals = [
+    ...(st?.category === 'work' && currentStart && currentEnd ? [{ start: currentStart, end: currentEnd }] : []),
+    ...otherSameDayEntries.flatMap(entry => {
+      const otherShift = ws.shiftTypes.find(shift => shift.id === entry.shiftTypeId);
+      if (otherShift?.category !== 'work') return [];
+      const start = entry.actualStart && entry.actualEnd ? entry.actualStart : entry.plannedStart;
+      const end = entry.actualStart && entry.actualEnd
+        ? entry.actualEnd
+        : effectivePlannedEnd(entry);
+      return start && end ? [{ start, end }] : [];
+    }),
+  ];
+  const dailyHours = countedWorkIntervals.reduce((total, interval) =>
+    total + shiftDurationMinutes(interval.start, interval.end) / 60, 0);
+  const dailyThreshold = Number(ws.settings.dailyOvertimeHours ?? 8.5);
+  const dailyOvertime = Math.max(0, dailyHours - dailyThreshold);
+  const dailyShortfall = dailyHours > 0 ? Math.max(0, dailyThreshold - dailyHours) : 0;
+  const dailyNightHours = countedWorkIntervals.reduce((total, interval) =>
+    total + nightHoursInWindow(
+      interval.start, interval.end,
+      ws.settings.nightStart ?? '22:00', ws.settings.nightEnd ?? '04:00',
+    ), 0);
 
   const performSave = (confirmed: boolean) => {
     if (!target) return;
@@ -196,14 +213,10 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 <Field label="Od"><Input type="time" value={ps} onChange={(e) => setPs(e.target.value)} data-testid="input-planned-start" /></Field>
                 <Field label="Do"><Input type="time" value={pe} onChange={(e) => setPe(e.target.value)} data-testid="input-planned-end" /></Field>
               </div>
-              {plannedDeltaHours != null && plannedHours != null && standardHours != null && (
-                <p className="rounded-md bg-muted px-3 py-2 text-xs tnum" aria-live="polite" data-testid="planned-hours-delta">
-                  Standardna smena: {fmtNum(standardHours)} h · planirano: {fmtNum(plannedHours)} h ·{' '}
-                  {plannedDeltaHours > 0
-                    ? `višak +${fmtNum(plannedDeltaHours)} h`
-                    : plannedDeltaHours < 0
-                    ? `manjak −${fmtNum(Math.abs(plannedDeltaHours))} h`
-                    : 'bez viška ili manjka'}
+              {st?.category === 'work' && countedWorkIntervals.length > 0 && (
+                <p className="rounded-md bg-muted px-3 py-2 text-xs tnum" aria-live="polite" data-testid="daily-hours-breakdown">
+                  Dnevni zbir: {fmtNum(dailyHours)} h · prekovremeno: {fmtNum(dailyOvertime)} h · noćno: {fmtNum(dailyNightHours)} h
+                  {dailyShortfall > 0 ? ` · manjak do ${fmtNum(dailyThreshold)} h: ${fmtNum(dailyShortfall)} h` : ''}
                 </p>
               )}
               {overnight && <p className="text-[11px] text-primary">Smena prelazi ponoć, završava se narednog dana.</p>}
