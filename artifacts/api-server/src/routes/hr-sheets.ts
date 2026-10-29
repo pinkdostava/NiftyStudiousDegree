@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { atomic, audit, entries, HrError, putRecord, records, type Data } from "../lib/hr-store";
 import { saveCell } from "../lib/hr-schedule";
+import { matchingShiftType } from "../lib/hr-shift-matching";
 import { owner } from "../middlewares/hr-auth";
 
 const router: IRouter = Router();
@@ -57,18 +58,6 @@ function parseShiftHeader(header: string) {
   const start = timeValue(parts[0][1], parts[0][2]);
   const end = timeValue(parts.at(-1)![1], parts.at(-1)![2]);
   return start && end && start !== end ? { start, end } : null;
-}
-function matchingShiftType(category: string, time: { start: string; end: string } | null | undefined, label: string, shiftTypes: Data[]) {
-  const candidates = shiftTypes.filter(shift => shift.category === category);
-  if (category !== "work" || !time) return candidates[0];
-  const sameTime = candidates.filter(shift => shift.start === time.start && shift.end === time.end);
-  if (sameTime.length <= 1) return sameTime[0];
-  const normalizedLabel = normalize(label);
-  const namedMatch = sameTime.find(shift =>
-    normalizedLabel.includes(normalize(shift.name)) ||
-    (String(shift.code).length > 1 && normalizedLabel.includes(normalize(shift.code))),
-  );
-  return namedMatch ?? sameTime[0];
 }
 function parseStatus(raw: string, defaultCategory: string) {
   const text = normalize(raw);
@@ -145,21 +134,19 @@ function parseSheet(values: string[][], tabTitle: string, all: Data[], schedule:
           }
           const category = status.category;
            const time = category === "work" ? person.override ?? headerTime : undefined;
-           // Resolve the saved shift from the sheet column's scheduled time, not
-           // merely from the "work" category. Person-specific time edits remain
-           // on plannedStart/plannedEnd but do not collapse every entry onto the
-           // first configured work shift.
-           const shiftType = matchingShiftType(category, headerTime, shiftLabel, shiftTypes);
+            // Match by the actual imported time (including person-specific edits),
+            // while retaining that exact interval on the schedule entry.
+            const shiftType = matchingShiftType(category, time, shiftLabel, shiftTypes);
           if (!shiftType) {
              issues.push(category === "work"
-               ? `Ne postoji sačuvana smena ${headerTime?.start ?? ""}–${headerTime?.end ?? ""} za „${shiftLabel}“ (${person.name}, ${date}); stavka nije uvezena.`
+                ? `Ne postoji sačuvana smena za ${time?.start ?? ""}–${time?.end ?? ""} (${person.name}, ${date}); stavka nije uvezena.`
                : `Nedostaje šifra smene za kategoriju „${category}“ (${person.name}, ${date}).`);
             continue;
           }
           entriesOut.push({
             date, employeeId, employeeName: employeesById.get(employeeId)?.nickname ?? person.name,
             departmentId: department.id, departmentName: department.name, shiftTypeId: shiftType.id,
-            shiftCode: time ? `${time.start}–${time.end}` : shiftType.code, category, shiftLabel,
+             shiftCode: shiftType.code, shiftName: shiftType.name, category, shiftLabel,
             plannedStart: time?.start ?? "00:00", plannedEnd: time?.end ?? "00:00",
             note: status.note,
           });

@@ -6,6 +6,7 @@ import test from "node:test";
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/test";
 
 const { analytics } = await import("../src/lib/hr-hours.ts");
+const { matchingShiftType } = await import("../src/lib/hr-shift-matching.ts");
 
 const month = "2026-10";
 const workShift = {
@@ -23,6 +24,32 @@ const offShift = {
   category: "off",
   code: "O",
 };
+
+test("uvoz bira najbližu smenu, ali zadržava izvorno vreme", () => {
+  const importedTime = { start: "13:30", end: "22:00" };
+  const selected = matchingShiftType("work", importedTime, "13:30–22:00", [
+    { id: "shift-2-1", category: "work", code: "2.1", name: "Druga smena 2.1", start: "13:00", end: "22:00" },
+    { id: "shift-2-0", category: "work", code: "2.0", name: "Druga smena 2.0", start: "14:00", end: "22:30" },
+    { id: "shift-night", category: "work", code: "3.0", name: "Treća smena", start: "16:30", end: "01:00" },
+  ]);
+
+  assert.equal(selected?.id, "shift-2-1");
+  assert.deepEqual(importedTime, { start: "13:30", end: "22:00" });
+});
+
+test("uvoz daje prednost tačnom vremenu i pravilno poredi smene preko ponoći", () => {
+  const exact = matchingShiftType("work", { start: "13:30", end: "22:00" }, "2.0", [
+    { id: "near", category: "work", code: "2.1", name: "Druga smena", start: "13:00", end: "22:00" },
+    { id: "exact", category: "work", code: "2.0", name: "Druga smena", start: "13:30", end: "22:00" },
+  ]);
+  const overnight = matchingShiftType("work", { start: "22:00", end: "02:00" }, "", [
+    { id: "far", category: "work", code: "3.0", name: "Treća", start: "20:00", end: "03:00" },
+    { id: "close", category: "work", code: "3.1", name: "Treća", start: "22:30", end: "02:30" },
+  ]);
+
+  assert.equal(exact?.id, "exact");
+  assert.equal(overnight?.id, "close");
+});
 
 function payrollFor({
   workedDays,
