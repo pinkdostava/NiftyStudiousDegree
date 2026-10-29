@@ -261,6 +261,13 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       const key = `${s.date}|${sectorId}`;
       actualHoursByDateDepartment.set(key, (actualHoursByDateDepartment.get(key) ?? 0) + h.actual);
     }
+    const dailyWageOnlyCreditEntryIds = new Set();
+    const dailyWageOnlyDates = new Set();
+    for (const s of employeeSchedule.filter(s => s.date.startsWith(month) && isDailyWageEntry(s))) {
+      if (actualHoursByDate.has(s.date)) continue;
+      if (!dailyWageOnlyDates.has(s.date)) dailyWageOnlyCreditEntryIds.add(s.id);
+      dailyWageOnlyDates.add(s.date);
+    }
     const row: Data = { employeeId: e.id, name: `${e.firstName} ${e.lastName}`, departmentId: departmentId ?? e.departmentId,
       plannedHours: 0, paidHours: 0, shortfallHours: 0, actualHours: 0, nightHours: 0, legalNightHours: 0, overtimeHours: 0, workDays: 0, offDays: 0, offDayExcess: 0,
       dailySectorWageTotal, offDayPaymentEligible: false,
@@ -317,7 +324,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       const dailyShare = shift.category === "work" && !dailyWageShift && dailyHours > 0 ? h.actual / dailyHours : 0;
       const hiddenSlava = shift.category === "slava" && role !== "owner";
       const paidHours = dailyWageShift
-        ? 0
+        ? fixedMonthly && dailyWageOnlyCreditEntryIds.has(s.id) ? FIXED_SALARY_HOURS_PER_DAY : 0
         : shift.category === "work"
           ? (dailyHours ? Math.max(0, dailyHours - FIXED_SALARY_UNPAID_DAILY_MINUTES / 60) * h.actual / dailyHours : 0)
           : fixedMonthly && (["off", "vacation", "sick"].includes(shift.category) || shift.category === "slava" && role === "owner")
@@ -405,9 +412,10 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     row.offDayPaymentEligible = offDayPaymentEligible;
     const paidOffDayHours = fixedMonthly ? employeeOffDays * FIXED_SALARY_HOURS_PER_DAY : 0;
     const sickPaidHours = fixedMonthly ? sickPaidDays * FIXED_SALARY_HOURS_PER_DAY : 0;
+    const dailyWagePaidHours = fixedMonthly ? dailyWageOnlyCreditEntryIds.size * FIXED_SALARY_HOURS_PER_DAY : 0;
     const payActualHours = [...actualHoursByDate.values()].reduce((sum, dailyHours) =>
       sum + Math.max(0, dailyHours - FIXED_SALARY_UNPAID_DAILY_MINUTES / 60), 0);
-    const payrollHours = payActualHours + paidOffDayHours + employeeSlavaPaidHours + employeeVacationPaidHours + sickPaidHours;
+    const payrollHours = payActualHours + paidOffDayHours + employeeSlavaPaidHours + employeeVacationPaidHours + sickPaidHours + dailyWagePaidHours;
     row.paidHours = round(payrollHours);
     const base = fixedMonthly ? salaryAmount : payrollHours * rate;
     const rawHoursAdjustment = fixedMonthly ? round((payrollHours - monthlyFundHours) * rate) : 0;

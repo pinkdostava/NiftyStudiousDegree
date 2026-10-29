@@ -694,3 +694,127 @@ test("izolovani septembarski test za Nenada proverava 895 minuta manjka, 45 noć
   assert.equal(row?.days.find(day => day.scheduleEntryId === "nenad-test-lozaci-2026-09-22")?.actualHours, 0);
   assert.equal(row?.days.find(day => day.scheduleEntryId === "nenad-test-lozaci-2026-09-22")?.nightHours, 0);
 });
+
+test("smena Ložača ili čišćenja bez druge smene čuva mesečni fond bez sati, noćnog rada ili manjka", () => {
+  const testMonth = "2026-09";
+  const offDates = ["2026-09-05", "2026-09-12", "2026-09-19", "2026-09-26"];
+  const specialDate = "2026-09-22";
+  const regularDates = Array.from({ length: 30 }, (_, index) => `2026-09-${String(index + 1).padStart(2, "0")}`)
+    .filter(date => !offDates.includes(date) && date !== specialDate);
+  const rules = {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  };
+  const dailyWageSectors = [
+    { id: "department-lozaci", name: "Ložači", shiftName: "Ložači 03:00–07:00", start: "03:00", end: "07:00", dailyRate: 5_000 },
+    { id: "department-cleaning", name: "Čišćenje lokala", shiftName: "Čišćenje lokala 05:00–09:00", start: "05:00", end: "09:00", dailyRate: 3_000 },
+  ];
+
+  for (const sector of dailyWageSectors) {
+    const employee = {
+      id: `employee-${sector.id}-monthly-test`,
+      kind: "employees",
+      firstName: "Test",
+      lastName: "Mesečna plata",
+      departmentId: "department-kitchen",
+      positionId: "",
+      hiredAt: "2026-01-01",
+      status: "active",
+      payMode: "fixed_monthly",
+      salary: 96_000,
+      hourlyRate: 0,
+      monthlyHours: 240,
+    };
+    const regularShift = { id: `shift-${sector.id}-regular`, kind: "shiftTypes", category: "work", code: "R" };
+    const offShiftType = { id: `shift-${sector.id}-off`, kind: "shiftTypes", category: "off", code: "O" };
+    const dailyWageShift = {
+      id: `shift-${sector.id}-daily`,
+      kind: "shiftTypes",
+      category: "work",
+      code: "D",
+      name: sector.shiftName,
+      dailyRateDepartmentId: sector.id,
+    };
+    const schedule = [
+      ...regularDates.map(date => ({
+        id: `regular-${sector.id}-${date}`,
+        employeeId: employee.id,
+        date,
+        shiftTypeId: regularShift.id,
+        departmentId: "department-kitchen",
+        plannedStart: "08:00",
+        plannedEnd: "16:30",
+      })),
+      ...offDates.map(date => ({
+        id: `off-${sector.id}-${date}`,
+        employeeId: employee.id,
+        date,
+        shiftTypeId: offShiftType.id,
+        departmentId: "department-kitchen",
+        plannedStart: "00:00",
+        plannedEnd: "00:00",
+      })),
+      {
+        id: `daily-${sector.id}-${specialDate}`,
+        employeeId: employee.id,
+        date: specialDate,
+        shiftTypeId: dailyWageShift.id,
+        departmentId: "department-kitchen",
+        plannedStart: sector.start,
+        plannedEnd: sector.end,
+      },
+    ];
+    const all = [
+      employee,
+      regularShift,
+      offShiftType,
+      dailyWageShift,
+      { id: "department-kitchen", kind: "departments", name: "Kuhinja" },
+      { id: sector.id, kind: "departments", name: sector.name, dailyRate: sector.dailyRate },
+    ];
+    const row = analytics(testMonth, all, schedule, rules, "owner", undefined, employee.id).rows[0];
+
+    assert.equal(row?.workDays, 26);
+    assert.equal(row?.offDays, 4);
+    assert.equal(row?.actualHours, 212.5);
+    assert.equal(row?.paidHours, 240);
+    assert.equal(row?.nightHours, 0);
+    assert.equal(row?.overtimeHours, 0);
+    assert.equal(row?.shortfallHours, 0);
+    assert.equal(row?.dailySectorWageTotal, sector.dailyRate);
+    assert.equal(row?.estimatedPay, 96_000 + sector.dailyRate);
+    const dailyWageDay = row?.days.find(day => day.scheduleEntryId === `daily-${sector.id}-${specialDate}`);
+    assert.equal(dailyWageDay?.paidHours, 8);
+    assert.equal(dailyWageDay?.actualHours, 0);
+    assert.equal(dailyWageDay?.nightHours, 0);
+    assert.equal(dailyWageDay?.overtimeHours, 0);
+    assert.equal(dailyWageDay?.shortfallHours, 0);
+
+    const hourlyEmployee = {
+      ...employee,
+      id: `employee-${sector.id}-hourly-test`,
+      firstName: "Test",
+      lastName: "Satnica",
+      payMode: "hourly",
+      salary: 0,
+      hourlyRate: 400,
+    };
+    const hourlySchedule = schedule.map(entry => ({ ...entry, employeeId: hourlyEmployee.id }));
+    const hourlyRow = analytics(testMonth, [hourlyEmployee, ...all.slice(1)], hourlySchedule, rules, "owner", undefined, hourlyEmployee.id).rows[0];
+    assert.equal(hourlyRow?.paidHours, 200);
+    assert.equal(hourlyRow?.dailySectorWageTotal, sector.dailyRate);
+    assert.equal(hourlyRow?.estimatedPay, 80_000 + sector.dailyRate);
+  }
+});
