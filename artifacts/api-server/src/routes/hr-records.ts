@@ -18,7 +18,7 @@ function workspaceDefaults(record: Data): Data {
     profilePhotoObjectPath: "", profilePhotoMimeType: "", profilePhotoSizeBytes: 0,
     payMode: Number(record.salary ?? 0) > 0 ? "fixed_monthly" : "hourly",
     contractType: "other", salary: 0, hourlyRate: 0, annualLeaveDays: null,
-    note: "", demo: false,
+    contractDurationMonths: 0, sanitaryExamDate: "", note: "", demo: false,
   });
   if (record.kind === "contracts") Object.assign(base, {
     customTypeName: "", contractDurationMonths: 0, cooperativeName: "",
@@ -39,6 +39,8 @@ function workspaceDefaults(record: Data): Data {
     normalized.slavaMonthDay = typeof record.slavaMonthDay === "string" ? record.slavaMonthDay : "";
     normalized.bankAccount = typeof record.bankAccount === "string" ? record.bankAccount : "";
     normalized.leftAt = record.leftAt ?? "";
+    normalized.contractDurationMonths = Number.isFinite(Number(record.contractDurationMonths)) ? Number(record.contractDurationMonths) : 0;
+    normalized.sanitaryExamDate = typeof record.sanitaryExamDate === "string" ? record.sanitaryExamDate : "";
     normalized.hiredAt = record.hiredAt ?? "";
     normalized.status = ["active", "inactive", "former"].includes(record.status) ? record.status : "active";
     normalized.monthlyHours = Number.isFinite(Number(record.monthlyHours)) ? Number(record.monthlyHours) : 240;
@@ -62,6 +64,10 @@ export function redact(all: Data[], role: string): Data[] {
       delete out.profilePhotoObjectPath;
       delete out.profilePhotoMimeType;
       delete out.profilePhotoSizeBytes;
+      if (role !== "owner") {
+        delete out.contractDurationMonths;
+        delete out.sanitaryExamDate;
+      }
     }
     if (role !== "owner") {
       delete out.salary; delete out.hourlyRate; delete out.bankAccount;
@@ -92,7 +98,7 @@ router.get("/workspace", async (req, res) => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};
       const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
-        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "address", "slavaName", "slavaMonthDay", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
+        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "address", "slavaName", "slavaMonthDay", "contractDurationMonths", "sanitaryExamDate", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
         JSON.stringify(before[k]) !== JSON.stringify(after[k]));
       return { id: r.id, actor: r.actor, entity: r.entity, entityId: r.entity_id, action: r.action,
         createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
@@ -146,7 +152,7 @@ router.post("/records/:kind", async (req, res) => {
       if (input.leftAt && input.leftAt < input.hiredAt) throw new HrError(400, "Datum odlaska ne može biti pre datuma zaposlenja.");
       if (req.hr.role !== "owner") {
         if (["salary", "hourlyRate", "payMode", "weeklyHours", "contractType", "bankAccount"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Ugovorne, platne i bankovne podatke menja samo vlasnik.");
-        if (["address", "slavaName", "slavaMonthDay"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Adresu i podatke o slavi može da menja samo vlasnik.");
+         if (["address", "slavaName", "slavaMonthDay", "contractDurationMonths", "sanitaryExamDate"].some(k => Object.hasOwn(req.body, k))) throw new HrError(403, "Lične podatke, podatke o ugovoru i sanitarnom pregledu može da menja samo vlasnik.");
         input.salary = old?.salary ?? 0; input.hourlyRate = old?.hourlyRate ?? 0;
         input.payMode = old?.payMode ?? (input.salary > 0 ? "fixed_monthly" : "hourly");
         input.weeklyHours = old?.weeklyHours ?? 0;
@@ -155,15 +161,18 @@ router.post("/records/:kind", async (req, res) => {
         input.address = old?.address ?? "";
         input.slavaName = old?.slavaName ?? "";
         input.slavaMonthDay = old?.slavaMonthDay ?? "";
+        input.contractDurationMonths = old?.contractDurationMonths ?? 0;
+        input.sanitaryExamDate = old?.sanitaryExamDate ?? "";
       } else {
         input.salary ??= old?.salary ?? 0; input.hourlyRate ??= old?.hourlyRate ?? 0;
         input.payMode ??= old?.payMode ?? (input.salary > 0 ? "fixed_monthly" : "hourly");
         input.weeklyHours ??= old?.weeklyHours ?? 0;
         input.contractType ??= old?.contractType;
         if (!Object.hasOwn(req.body, "bankAccount")) input.bankAccount = old?.bankAccount ?? "";
-        for (const field of ["address", "slavaName", "slavaMonthDay"]) {
+        for (const field of ["address", "slavaName", "slavaMonthDay", "sanitaryExamDate"]) {
           if (!Object.hasOwn(req.body, field)) input[field] = old?.[field] ?? "";
         }
+        if (!Object.hasOwn(req.body, "contractDurationMonths")) input.contractDurationMonths = old?.contractDurationMonths ?? 0;
       }
       input.demo ??= false;
       for (const field of ["profilePhotoObjectPath", "profilePhotoMimeType", "profilePhotoSizeBytes"]) {

@@ -58,6 +58,23 @@ export function fmtDate(s?: string | null): string {
   if (!d) return s;
   return `${d}.${m}.${y}.`;
 }
+export function addCalendarMonths(date: string, months: number): string {
+  const [year, month, day] = date.slice(0, 10).split('-').map(Number);
+  if (!year || !month || !day || !Number.isInteger(months)) return '';
+  const targetMonth = month - 1 + months;
+  const targetYear = year + Math.floor(targetMonth / 12);
+  const normalizedMonth = ((targetMonth % 12) + 12) % 12;
+  const targetDay = Math.min(day, new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate());
+  return `${targetYear}-${String(normalizedMonth + 1).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`;
+}
+export function employeeContractExpiry(employee: Pick<Employee, 'hiredAt' | 'contractType' | 'contractDurationMonths'>): string {
+  return employee.contractType === 'fixed_term' && Number(employee.contractDurationMonths) > 0
+    ? addCalendarMonths(employee.hiredAt, Number(employee.contractDurationMonths))
+    : '';
+}
+export function sanitaryRenewalDate(examDate?: string | null): string {
+  return examDate ? addCalendarMonths(examDate, 6) : '';
+}
 export function fmtDateTime(s: string): string {
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return s;

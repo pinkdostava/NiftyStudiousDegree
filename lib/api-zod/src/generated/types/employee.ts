@@ -32,6 +32,13 @@ export interface Employee {
   weeklyHours?: number;
   payMode?: EmployeePayMode;
   contractType?: EmployeeContractType;
+  /**
+     * @minimum 0
+     * @maximum 1200
+     */
+  contractDurationMonths?: number;
+  /** @pattern ^(?:|[0-9]{4}-[0-9]{2}-[0-9]{2})$ */
+  sanitaryExamDate?: string;
   salary?: number;
   hourlyRate?: number;
   /** @nullable */

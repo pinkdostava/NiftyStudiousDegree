@@ -316,6 +316,8 @@ components:
         weeklyHours: {type: number}
         payMode: {type: string, enum: [fixed_monthly, hourly]}
         contractType: {type: string, enum: [indefinite, fixed_term, temporary, student, other]}
+        contractDurationMonths: {type: integer, minimum: 0, maximum: 1200}
+        sanitaryExamDate: {type: string, pattern: '^(?:|[0-9]{4}-[0-9]{2}-[0-9]{2})$'}
         salary: {type: number}
         hourlyRate: {type: number}
         annualLeaveDays: {type: ["number", "null"]}

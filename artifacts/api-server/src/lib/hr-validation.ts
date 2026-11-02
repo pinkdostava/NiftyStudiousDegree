@@ -31,6 +31,8 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     profilePhotoSizeBytes: z.coerce.number().int().min(0).max(5 * 1024 * 1024).default(0),
     departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive", "former"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
+    contractDurationMonths: z.coerce.number().int().min(0).max(1200).default(0),
+    sanitaryExamDate: z.union([day, z.literal("")]).default(""),
       monthlyHours: z.coerce.number().min(0).max(744).default(240), salary: money.optional(), hourlyRate: money.optional(),
     weeklyHours: z.coerce.number().min(0).max(168).default(0),
     payMode: z.enum(["fixed_monthly", "hourly"]).optional(),
@@ -45,6 +47,9 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     }
     if (employee.status === "former" && !employee.leftAt) {
       ctx.addIssue({ code: "custom", message: "Za bivšeg zaposlenog unesite datum poslednjeg radnog dana.", path: ["leftAt"] });
+    }
+    if (employee.contractType === "fixed_term" && employee.contractDurationMonths < 1) {
+      ctx.addIssue({ code: "custom", message: "Za ugovor na određeno unesite trajanje od najmanje jednog meseca.", path: ["contractDurationMonths"] });
     }
     const hasPhotoPath = Boolean(employee.profilePhotoObjectPath);
     if (hasPhotoPath !== Boolean(employee.profilePhotoMimeType) ||

@@ -12,7 +12,7 @@ import { CalcTable } from '@/components/calc-drilldown';
 import { useAnalytics } from '@/hooks/use-hr';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, currentMonth, FIXED_SALARY_HOUR_BASIS, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount } from '@/lib/hr';
+import { can, currentMonth, employeeContractExpiry, FIXED_SALARY_HOUR_BASIS, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount, sanitaryRenewalDate } from '@/lib/hr';
 
 export default function EmployeeProfile() {
   const params = useParams<{ id: string }>();
@@ -144,9 +144,11 @@ export default function EmployeeProfile() {
             {e.note && <p className="mt-3 rounded-lg border px-2.5 py-2 text-xs text-muted-foreground">{e.note}</p>}
           </Panel>
 
-          {money && (e.address || e.slavaName || e.slavaMonthDay) && <Panel title="Lični podaci · samo vlasnik">
+          {money && (e.address || e.slavaName || e.slavaMonthDay || e.contractType === 'fixed_term' || e.sanitaryExamDate) && <Panel title="Lični podaci · samo vlasnik">
             {e.address && <div className="text-sm"><div className="text-xs text-muted-foreground">Adresa</div><div>{e.address}</div></div>}
             {e.slavaName && e.slavaMonthDay && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Krsna slava</div><div>{e.slavaName} · {e.slavaMonthDay.slice(3, 5)}.{e.slavaMonthDay.slice(0, 2)}. svake godine</div></div>}
+            {e.contractType === 'fixed_term' && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Ugovor na određeno</div><div>{e.contractDurationMonths ?? '—'} meseci · očekivani istek {fmtDate(employeeContractExpiry(e))}</div></div>}
+            {e.sanitaryExamDate && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Sanitarni pregled</div><div>Poslednji unos {fmtDate(e.sanitaryExamDate)} · obnova do {fmtDate(sanitaryRenewalDate(e.sanitaryExamDate))}</div></div>}
           </Panel>}
 
           <Panel title="Odsustva" bodyClass="p-0">

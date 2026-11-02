@@ -7,7 +7,7 @@ import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock } fr
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAnalytics, useSchedule, useHrMutations } from '@/hooks/use-hr';
-import { currentMonth, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney } from '@/lib/hr';
+import { currentDate, currentMonth, employeeContractExpiry, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
 
 function pct(cur: number, prev: number): number | null {
   if (!prev) return null;
@@ -19,7 +19,7 @@ export default function Dashboard() {
   const month = currentMonth();
   const an = useAnalytics({ month });
   const sched = useSchedule(month);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = currentDate();
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
@@ -34,10 +34,25 @@ export default function Dashboard() {
     const candidates = [
       ...ws.contracts.filter(c => ['active', 'ended'].includes(c.status) && c.endDate).map(c => ({
         id: c.id, employeeId: c.employeeId, entityType: 'contract' as const, label: `Ugovor · ${c.contractNumber || 'bez broja'}`, expiresAt: c.endDate,
+        acknowledgement: { entityType: 'contract' as const, entityId: c.id },
       })),
       ...ws.documents.filter(d => !d.archived && d.expiresAt).map(d => ({
         id: d.id, employeeId: d.employeeId, entityType: 'document' as const, label: `Dokument · ${d.name}`, expiresAt: d.expiresAt,
+        acknowledgement: { entityType: 'document' as const, entityId: d.id },
       })),
+      ...(ws.role === 'owner' ? ws.employees
+        .filter(employee => employee.status === 'active' && employee.contractType === 'fixed_term' &&
+          !ws.contracts.some(contract => contract.employeeId === employee.id && contract.status === 'active' && contract.endDate))
+        .map(employee => ({
+          id: employee.id, employeeId: employee.id, entityType: 'employee_contract' as const,
+          label: 'Ugovor na određeno', expiresAt: employeeContractExpiry(employee), acknowledgement: undefined,
+        })).filter(item => item.expiresAt) : []),
+      ...(ws.role === 'owner' ? ws.employees
+        .filter(employee => employee.status === 'active' && employee.sanitaryExamDate)
+        .map(employee => ({
+          id: employee.id, employeeId: employee.id, entityType: 'sanitary' as const,
+          label: 'Sanitarni pregled', expiresAt: sanitaryRenewalDate(employee.sanitaryExamDate), acknowledgement: undefined,
+        })).filter(item => item.expiresAt) : []),
     ];
     return candidates.map(item => {
       const days = Math.ceil((new Date(`${item.expiresAt}T12:00:00`).getTime() - todayDate) / 86400000);
@@ -46,12 +61,13 @@ export default function Dashboard() {
       const acknowledgedUntil = acknowledgements.get(`${item.entityType}:${item.id}`);
       return item.days <= horizon && (!acknowledgedUntil || acknowledgedUntil < today);
     }).sort((a, b) => a.days - b.days);
-  }, [today, ws.contracts, ws.documents, ws.alertAcknowledgements, ws.settings.contractAlertDays]);
+  }, [today, ws.contracts, ws.documents, ws.employees, ws.role, ws.alertAcknowledgements, ws.settings.contractAlertDays]);
   const acknowledgeAlert = (item: (typeof expiryAlerts)[number]) => {
-    const old = ws.alertAcknowledgements.find(a => a.entityId === item.id && a.entityType === item.entityType);
+    if (!item.acknowledgement) return;
+    const old = ws.alertAcknowledgements.find(a => a.entityId === item.acknowledgement?.entityId && a.entityType === item.acknowledgement?.entityType);
     const until = new Date(); until.setDate(until.getDate() + 7);
     const data: Record<string, unknown> = {
-      employeeId: item.employeeId, entityId: item.id, entityType: item.entityType,
+      employeeId: item.employeeId, entityId: item.acknowledgement.entityId, entityType: item.acknowledgement.entityType,
       acknowledgedUntil: until.toISOString().slice(0, 10),
     };
     if (old) { data.id = old.id; data.version = old.version; }
@@ -76,7 +92,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {expiryAlerts.length > 0 && <Panel title={<span className="inline-flex items-center gap-1.5"><FileClock className="h-4 w-4 text-amber-600" />Ugovori i dokumenti za proveru ({expiryAlerts.length})</span>} bodyClass="p-0">
+      {expiryAlerts.length > 0 && <Panel title={<span className="inline-flex items-center gap-1.5"><FileClock className="h-4 w-4 text-amber-600" />Ugovori, sanitarni pregledi i dokumenti za proveru ({expiryAlerts.length})</span>} bodyClass="p-0">
         <ul className="divide-y">{expiryAlerts.slice(0, 8).map(item => {
           const person = empMap.get(item.employeeId);
           return <li key={`${item.entityType}:${item.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
@@ -86,7 +102,7 @@ export default function Dashboard() {
             </Link>
             <Badge variant={item.days <= 7 ? 'destructive' : 'secondary'}>{item.days < 0 ? `Istekao pre ${Math.abs(item.days)} d` : item.days === 0 ? 'Ističe danas' : `Ističe za ${item.days} d`}</Badge>
             {item.entityType === 'contract' && <Link href={`/employees/${item.employeeId}`} className="rounded-md border px-2 py-1 text-[11px] hover:bg-muted">Otvori dosije</Link>}
-            <Button variant="outline" size="sm" className="h-7" onClick={() => acknowledgeAlert(item)} disabled={saveRecord.isPending}>Potvrdi · 7 dana</Button>
+            {item.acknowledgement && <Button variant="outline" size="sm" className="h-7" onClick={() => acknowledgeAlert(item)} disabled={saveRecord.isPending}>Potvrdi · 7 dana</Button>}
           </li>;
         })}</ul>
       </Panel>}

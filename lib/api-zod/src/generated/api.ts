@@ -31,6 +31,10 @@ export const getWorkspaceResponseEmployeesItemSlavaNameMax = 160;
 export const getWorkspaceResponseEmployeesItemSlavaMonthDayRegExp = new RegExp('^(?:|(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]))$');
 export const getWorkspaceResponseEmployeesItemBankAccountMax = 64;
 
+export const getWorkspaceResponseEmployeesItemContractDurationMonthsMin = 0;
+export const getWorkspaceResponseEmployeesItemContractDurationMonthsMax = 1200;
+
+export const getWorkspaceResponseEmployeesItemSanitaryExamDateRegExp = new RegExp('^(?:|[0-9]{4}-[0-9]{2}-[0-9]{2})$');
 export const getWorkspaceResponseDepartmentsItemDailyRateMin = 0;
 
 export const getWorkspaceResponsePayrollPaymentsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
@@ -107,6 +111,8 @@ export const GetWorkspaceResponse = zod.object({
   "weeklyHours": zod.number().optional(),
   "payMode": zod.enum(['fixed_monthly', 'hourly']).optional(),
   "contractType": zod.enum(['indefinite', 'fixed_term', 'temporary', 'student', 'other']).optional(),
+  "contractDurationMonths": zod.number().int().min(getWorkspaceResponseEmployeesItemContractDurationMonthsMin).max(getWorkspaceResponseEmployeesItemContractDurationMonthsMax).optional(),
+  "sanitaryExamDate": zod.string().regex(getWorkspaceResponseEmployeesItemSanitaryExamDateRegExp).optional(),
   "salary": zod.number().optional(),
   "hourlyRate": zod.number().optional(),
   "annualLeaveDays": zod.number().nullable(),
