@@ -109,7 +109,7 @@ router.get("/workspace", async (req, res) => {
   for (const kind of ["employees", "departments", "positions", "shiftTypes", "leaves", "adjustments", "payrollPayments", "employeeLoans", "offDayResolutions", "members", "contracts", "documents", "alertAcknowledgements", "sheetSyncConfigs", "salaryChanges", "transportChanges", "payrollRuns"]) payload[kind] = all.filter(r => r.kind === kind);
   const parsed = GetWorkspaceResponse.safeParse(payload);
   if (!parsed.success) {
-    req.log.error({ issues: parsed.error.issues.map(issue => ({ path: issue.path.join("."), message: issue.message })) }, "HR workspace response validation failed");
+    req.log.error({ issues: parsed.error.issues.map((issue: { path: unknown[]; message: string }) => ({ path: issue.path.join("."), message: issue.message })) }, "HR workspace response validation failed");
     throw new HrError(500, "Podaci HR prostora nisu usklađeni. Osvežite stranicu; greška je zabeležena za proveru.");
   }
   res.json(parsed.data);
