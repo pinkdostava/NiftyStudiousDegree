@@ -32,6 +32,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     departmentId: name, positionId: z.string().trim().max(160).default(""), status: z.enum(["active", "inactive", "former"]).default("active"),
     hiredAt: day, leftAt: z.union([day, z.literal("")]).default(""),
     contractDurationMonths: z.coerce.number().int().min(0).max(1200).default(0),
+    contractRenewalAnchorDate: z.union([day, z.literal("")]).default(""),
     sanitaryExamDate: z.union([day, z.literal("")]).default(""),
       monthlyHours: z.coerce.number().min(0).max(744).default(240), salary: money.optional(), hourlyRate: money.optional(),
     weeklyHours: z.coerce.number().min(0).max(168).default(0),
@@ -50,6 +51,9 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     }
     if (employee.contractType === "fixed_term" && employee.contractDurationMonths < 1) {
       ctx.addIssue({ code: "custom", message: "Za ugovor na određeno unesite trajanje od najmanje jednog meseca.", path: ["contractDurationMonths"] });
+    }
+    if (employee.contractRenewalAnchorDate && employee.contractRenewalAnchorDate < employee.hiredAt) {
+      ctx.addIssue({ code: "custom", message: "Datum poslednjeg produženja ili izmene ne može biti pre datuma zaposlenja.", path: ["contractRenewalAnchorDate"] });
     }
     const hasPhotoPath = Boolean(employee.profilePhotoObjectPath);
     if (hasPhotoPath !== Boolean(employee.profilePhotoMimeType) ||

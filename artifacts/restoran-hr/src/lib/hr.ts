@@ -67,10 +67,25 @@ export function addCalendarMonths(date: string, months: number): string {
   const targetDay = Math.min(day, new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate());
   return `${targetYear}-${String(normalizedMonth + 1).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`;
 }
-export function employeeContractExpiry(employee: Pick<Employee, 'hiredAt' | 'contractType' | 'contractDurationMonths'>): string {
-  return employee.contractType === 'fixed_term' && Number(employee.contractDurationMonths) > 0
-    ? addCalendarMonths(employee.hiredAt, Number(employee.contractDurationMonths))
-    : '';
+export function employeeContractExpiry(
+  employee: Pick<Employee, 'hiredAt' | 'contractType' | 'contractDurationMonths'> & Partial<Pick<Employee, 'contractRenewalAnchorDate'>>,
+  today = currentDate(),
+): string {
+  const duration = Number(employee.contractDurationMonths);
+  if (employee.contractType !== 'fixed_term' || !Number.isInteger(duration) || duration < 1) return '';
+  const anchor = employee.contractRenewalAnchorDate || employee.hiredAt;
+  if (!anchor) return '';
+
+  const [anchorYear, anchorMonth] = anchor.slice(0, 10).split('-').map(Number);
+  const [todayYear, todayMonth] = today.slice(0, 10).split('-').map(Number);
+  const monthsSinceAnchor = (todayYear - anchorYear) * 12 + todayMonth - anchorMonth;
+  let cycle = Math.max(1, Math.floor(monthsSinceAnchor / duration));
+  let expiry = addCalendarMonths(anchor, cycle * duration);
+  while (expiry && expiry < today) {
+    cycle += 1;
+    expiry = addCalendarMonths(anchor, cycle * duration);
+  }
+  return expiry;
 }
 export function sanitaryRenewalDate(examDate?: string | null): string {
   return examDate ? addCalendarMonths(examDate, 6) : '';

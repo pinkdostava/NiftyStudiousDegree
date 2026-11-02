@@ -115,6 +115,8 @@ export interface Employee {
      */
   contractDurationMonths?: number;
   /** @pattern ^(?:|[0-9]{4}-[0-9]{2}-[0-9]{2})$ */
+  contractRenewalAnchorDate?: string;
+  /** @pattern ^(?:|[0-9]{4}-[0-9]{2}-[0-9]{2})$ */
   sanitaryExamDate?: string;
   salary?: number;
   hourlyRate?: number;

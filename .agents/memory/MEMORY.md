@@ -1,4 +1,5 @@
 - [HR privacy boundary](hr-privacy-boundary.md) — employee, contract, salary, bank-account and document data must remain private and role-restricted.
+- [Fixed-term renewal dates](fixed-term-renewal-dates.md) — assume contracts renew on recurring hire-date cycles until the owner enters a new date for a changed contract.
 - [Schedule hours rule](schedule-hours-rule.md) — every saved work shift counts in calculations; use actual times when entered, otherwise the planned shift.
 - [Salary split and adjustments](salary-split-and-adjustments.md) — baseline pay is 65,000 RSD; bank payment is entered, cash is the remainder, and bonuses/fines/shortages stay distinct.
 - [Payroll advances](payroll-advances.md) — record employee advances separately from bank transfers and deduct them from the remaining payout.

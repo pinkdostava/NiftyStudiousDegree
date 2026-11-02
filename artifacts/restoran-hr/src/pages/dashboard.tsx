@@ -31,8 +31,11 @@ export default function Dashboard() {
     const todayDate = new Date(`${today}T12:00:00`).getTime();
     const horizon = Math.max(...ws.settings.contractAlertDays, 0);
     const acknowledgements = new Map(ws.alertAcknowledgements.map(a => [`${a.entityType}:${a.entityId}`, a.acknowledgedUntil]));
+    const recurringContractEmployeeIds = new Set(ws.employees
+      .filter(employee => employee.status === 'active' && employee.contractType === 'fixed_term' && Number(employee.contractDurationMonths) > 0)
+      .map(employee => employee.id));
     const candidates = [
-      ...ws.contracts.filter(c => ['active', 'ended'].includes(c.status) && c.endDate).map(c => ({
+      ...ws.contracts.filter(c => ['active', 'ended'].includes(c.status) && c.endDate && !recurringContractEmployeeIds.has(c.employeeId)).map(c => ({
         id: c.id, employeeId: c.employeeId, entityType: 'contract' as const, label: `Ugovor · ${c.contractNumber || 'bez broja'}`, expiresAt: c.endDate,
         acknowledgement: { entityType: 'contract' as const, entityId: c.id },
       })),
@@ -41,8 +44,7 @@ export default function Dashboard() {
         acknowledgement: { entityType: 'document' as const, entityId: d.id },
       })),
       ...(ws.role === 'owner' ? ws.employees
-        .filter(employee => employee.status === 'active' && employee.contractType === 'fixed_term' &&
-          !ws.contracts.some(contract => contract.employeeId === employee.id && contract.status === 'active' && contract.endDate))
+        .filter(employee => employee.status === 'active' && employee.contractType === 'fixed_term')
         .map(employee => ({
           id: employee.id, employeeId: employee.id, entityType: 'employee_contract' as const,
           label: 'Ugovor na određeno', expiresAt: employeeContractExpiry(employee), acknowledgement: undefined,

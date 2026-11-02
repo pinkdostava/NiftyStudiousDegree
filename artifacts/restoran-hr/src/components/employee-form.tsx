@@ -14,7 +14,7 @@ import { can, convertPayAmount, currentMonth, employeeContractExpiry, errorMessa
 type FormState = {
   firstName: string; lastName: string; nickname: string; phone: string; email: string; address: string; slavaName: string; slavaMonthDay: string; bankAccount: string;
   departmentId: string; positionId: string; status: Employee['status']; hiredAt: string; leftAt: string;
-  contractDurationMonths: string; sanitaryExamDate: string;
+  contractDurationMonths: string; contractRenewalAnchorDate: string; sanitaryExamDate: string;
   monthlyHours: string; weeklyHours: string; payMode: 'fixed_monthly' | 'hourly'; contractType: NonNullable<Employee['contractType']>;
   salary: string; hourlyRate: string; salaryEffectiveMonth: string; transportAmount: string; transportEffectiveMonth: string;
   annualLeaveDays: string; leaveYear: string; mealEligible: boolean; note: string;
@@ -33,7 +33,7 @@ function toForm(e?: Employee | null): FormState {
     bankAccount: e?.bankAccount ?? '',
     departmentId: e?.departmentId ?? '', positionId: e?.positionId ?? '', status: e?.status ?? 'active',
     hiredAt: e?.hiredAt ?? new Date().toISOString().slice(0, 10), leftAt: e?.leftAt ?? '',
-    contractDurationMonths: String(e?.contractDurationMonths ?? ''), sanitaryExamDate: e?.sanitaryExamDate ?? '',
+    contractDurationMonths: String(e?.contractDurationMonths ?? ''), contractRenewalAnchorDate: e?.contractRenewalAnchorDate ?? '', sanitaryExamDate: e?.sanitaryExamDate ?? '',
     monthlyHours: e?.monthlyHours != null ? String(e.monthlyHours) : '240', weeklyHours: String(e?.weeklyHours ?? 0),
     payMode: e?.payMode ?? (e ? (Number(e.salary ?? 0) > 0 ? 'fixed_monthly' : 'hourly') : 'fixed_monthly'), contractType: e?.contractType ?? 'other',
     salary: e?.salary != null ? String(e.salary) : e ? '' : '65000', hourlyRate: e?.hourlyRate != null ? String(e.hourlyRate) : '',
@@ -121,6 +121,9 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
       (!Number.isInteger(Number(f.contractDurationMonths)) || Number(f.contractDurationMonths) < 1 || Number(f.contractDurationMonths) > 1200)) {
       return setErr('Za ugovor na određeno unesite trajanje od 1 do 1200 meseci.');
     }
+    if (owner && f.contractRenewalAnchorDate && f.contractRenewalAnchorDate < f.hiredAt) {
+      return setErr('Datum poslednjeg produženja ili izmene ne može biti pre datuma zaposlenja.');
+    }
     if (employee && money && (f.salary.trim() === '' || !Number.isFinite(Number(f.salary)) || Number(f.salary) < 0)) {
       return setErr('Unesite važeću platu ili satnicu.');
     }
@@ -147,6 +150,7 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
     if (money) {
       data.contractType = f.contractType;
       data.contractDurationMonths = f.contractType === 'fixed_term' ? Number(f.contractDurationMonths) : 0;
+      data.contractRenewalAnchorDate = f.contractType === 'fixed_term' ? f.contractRenewalAnchorDate : '';
       data.weeklyHours = Number(f.weeklyHours) || 0;
       data.bankAccount = f.bankAccount.trim();
       if (employee) {
@@ -277,13 +281,16 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
               <Field label="Način obračuna zarade"><Select value={f.payMode} onValueChange={(v) => setPayMode(v as PayMode)}><SelectTrigger data-testid="select-pay-mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem></SelectContent></Select></Field>
               <Field label="Vrsta ugovora"><Select value={f.contractType} onValueChange={(v) => set('contractType', v as FormState['contractType'])}><SelectTrigger data-testid="select-employee-contract-type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="indefinite">Na neodređeno</SelectItem><SelectItem value="fixed_term">Na određeno</SelectItem><SelectItem value="temporary">Privremeni i povremeni poslovi</SelectItem><SelectItem value="student">Studentska zadruga</SelectItem><SelectItem value="other">Drugo</SelectItem></SelectContent></Select></Field>
               {f.contractType === 'fixed_term' && <>
-                <Field label="Trajanje ugovora (meseci) *" hint="Rok se računa od datuma zaposlenja.">
+                <Field label="Trajanje ugovora (meseci) *">
                   <Input type="number" min={1} max={1200} step={1} required value={f.contractDurationMonths} onChange={(e) => set('contractDurationMonths', e.target.value)} data-testid="input-contract-duration-months" />
+                </Field>
+                <Field label="Datum poslednjeg produženja ili izmene" hint="Ostavite prazno da se rok računa u ciklusima od datuma zaposlenja. Unesite datum kada se uslovi ili trajanje ugovora promene.">
+                  <Input type="date" value={f.contractRenewalAnchorDate} onChange={(e) => set('contractRenewalAnchorDate', e.target.value)} data-testid="input-contract-renewal-anchor-date" />
                 </Field>
                 <Field label="Očekivani istek ugovora">
                   <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm" data-testid="text-contract-expiry">
                     {Number(f.contractDurationMonths) > 0
-                      ? fmtDate(employeeContractExpiry({ hiredAt: f.hiredAt, contractType: f.contractType, contractDurationMonths: Number(f.contractDurationMonths) }))
+                      ? fmtDate(employeeContractExpiry({ hiredAt: f.hiredAt, contractType: f.contractType, contractDurationMonths: Number(f.contractDurationMonths), contractRenewalAnchorDate: f.contractRenewalAnchorDate }))
                       : 'Unesite trajanje ugovora'}
                   </div>
                 </Field>
