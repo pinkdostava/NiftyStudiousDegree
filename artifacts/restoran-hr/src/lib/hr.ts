@@ -87,8 +87,15 @@ export function employeeContractExpiry(
   }
   return expiry;
 }
-export function sanitaryRenewalDate(examDate?: string | null): string {
-  return examDate ? addCalendarMonths(examDate, 6) : '';
+export function sanitaryRenewalDate(examDate?: string | null, today = currentDate()): string {
+  if (!examDate) return '';
+  let cycle = 1;
+  let renewalDate = addCalendarMonths(examDate, 6);
+  while (renewalDate && renewalDate <= today) {
+    cycle += 1;
+    renewalDate = addCalendarMonths(examDate, 6 * cycle);
+  }
+  return renewalDate;
 }
 export function fmtDateTime(s: string): string {
   const d = new Date(s);

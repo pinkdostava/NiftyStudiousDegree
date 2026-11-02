@@ -65,3 +65,9 @@ test("renewal dates clamp to the last day in shorter calendar months", () => {
   assert.equal(dateHelpers.employeeContractExpiry(employeeInput, "2026-05-01"), "2026-07-31");
   assert.equal(dateHelpers.sanitaryRenewalDate("2026-08-31"), "2027-02-28");
 });
+
+test("sanitary renewal advances by six-month cycles when the due date arrives", () => {
+  assert.equal(dateHelpers.sanitaryRenewalDate("2026-08-31", "2027-02-27"), "2027-02-28");
+  assert.equal(dateHelpers.sanitaryRenewalDate("2026-08-31", "2027-02-28"), "2027-08-31");
+  assert.equal(dateHelpers.sanitaryRenewalDate("2026-01-15", "2027-06-20"), "2027-07-15");
+});

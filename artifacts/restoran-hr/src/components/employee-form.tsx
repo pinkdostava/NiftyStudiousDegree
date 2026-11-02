@@ -231,7 +231,7 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
             </Field>
             <p className="self-end pb-2 text-[11px] text-muted-foreground">Adresa, slava i sanitarni pregled vidljivi su samo vlasniku. Slava se u rasporedu prikazuje kao plaćeno odsustvo.</p>
             {f.sanitaryExamDate && <div className="sm:col-span-3 rounded-md border bg-background px-3 py-2 text-xs" data-testid="text-sanitary-next-date">
-              Sledeći sanitarni pregled najkasnije do <b>{fmtDate(sanitaryRenewalDate(f.sanitaryExamDate))}</b>.
+              Sledeći rok za sanitarni pregled: <b>{fmtDate(sanitaryRenewalDate(f.sanitaryExamDate))}</b>. Kada rok prođe, sledeći se automatski pomera za 6 meseci; datum poslednjeg unetog pregleda ostaje sačuvan.
             </div>}
           </div>}
           <div className="grid gap-3 sm:grid-cols-3">

@@ -148,7 +148,7 @@ export default function EmployeeProfile() {
             {e.address && <div className="text-sm"><div className="text-xs text-muted-foreground">Adresa</div><div>{e.address}</div></div>}
             {e.slavaName && e.slavaMonthDay && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Krsna slava</div><div>{e.slavaName} · {e.slavaMonthDay.slice(3, 5)}.{e.slavaMonthDay.slice(0, 2)}. svake godine</div></div>}
             {e.contractType === 'fixed_term' && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Ugovor na određeno</div><div>{e.contractDurationMonths ?? '—'} meseci · sledeći očekivani istek {fmtDate(employeeContractExpiry(e))}</div><div className="mt-1 text-xs text-muted-foreground">{e.contractRenewalAnchorDate ? `Ciklus od poslednje promene · ${fmtDate(e.contractRenewalAnchorDate)}` : `Pretpostavljeno produžavanje od datuma zaposlenja · ${fmtDate(e.hiredAt)}`}</div></div>}
-            {e.sanitaryExamDate && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Sanitarni pregled</div><div>Poslednji unos {fmtDate(e.sanitaryExamDate)} · obnova do {fmtDate(sanitaryRenewalDate(e.sanitaryExamDate))}</div></div>}
+            {e.sanitaryExamDate && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Sanitarni pregled</div><div>Poslednji pregled unet {fmtDate(e.sanitaryExamDate)} · sledeći rok {fmtDate(sanitaryRenewalDate(e.sanitaryExamDate))}</div><div className="mt-1 text-xs text-muted-foreground">Rok se automatski pomera za 6 meseci kada dođe datum obnove. Unesite novi datum kada pregled bude obavljen.</div></div>}
           </Panel>}
 
           <Panel title="Odsustva" bodyClass="p-0">
