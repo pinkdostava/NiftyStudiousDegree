@@ -6,8 +6,11 @@
  */
 import type { KioskEmployee } from './kioskEmployee';
 import type { KioskShift } from './kioskShift';
+import type { KioskUnplannedPunch } from './kioskUnplannedPunch';
 
 export interface KioskVerifyResult {
   employee: KioskEmployee;
   shifts: KioskShift[];
+  canClockUnscheduled: boolean;
+  unplannedPunch: KioskUnplannedPunch | null;
 }

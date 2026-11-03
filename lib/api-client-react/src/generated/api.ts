@@ -40,6 +40,8 @@ import type {
   HealthStatus,
   KioskPunchInput,
   KioskPunchResult,
+  KioskUnplannedPunchInput,
+  KioskUnplannedPunchResult,
   KioskVerifyInput,
   KioskVerifyResult,
   PayrollRun,
@@ -55,6 +57,8 @@ import type {
   SheetsLegacyImportStatus,
   SheetsMetadata,
   SheetsPreview,
+  UnplannedAttendanceConfirmationInput,
+  UnplannedAttendanceReview,
   Workspace
 } from './api.schemas';
 
@@ -532,6 +536,266 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getPunchKioskShiftMutationOptions(options), queryClient);
+    }
+
+export const getPunchKioskUnplannedAttendanceUrl = () => {
+
+
+
+
+  return `/api/hr/kiosk/unplanned-punch`
+}
+
+export const punchKioskUnplannedAttendance = async (kioskUnplannedPunchInput: KioskUnplannedPunchInput, options?: Parameters<typeof customFetch>[1]): Promise<KioskUnplannedPunchResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<KioskUnplannedPunchResult>(getPunchKioskUnplannedAttendanceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(kioskUnplannedPunchInput)
+  }
+);}
+
+
+
+
+
+export const getPunchKioskUnplannedAttendanceMutationKey = () => ['punchKioskUnplannedAttendance'] as const;
+
+export const getPunchKioskUnplannedAttendanceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof punchKioskUnplannedAttendance>>, TError,PunchKioskUnplannedAttendanceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof punchKioskUnplannedAttendance>>, TError,PunchKioskUnplannedAttendanceMutationVariables, TContext> => {
+
+const mutationKey = getPunchKioskUnplannedAttendanceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof punchKioskUnplannedAttendance>>, PunchKioskUnplannedAttendanceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  punchKioskUnplannedAttendance(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PunchKioskUnplannedAttendanceMutationResult = NonNullable<Awaited<ReturnType<typeof punchKioskUnplannedAttendance>>>
+    export type PunchKioskUnplannedAttendanceMutationBody = BodyType<KioskUnplannedPunchInput>
+    export type PunchKioskUnplannedAttendanceMutationError = ErrorType<unknown>
+    export type PunchKioskUnplannedAttendanceMutationVariables = {data: BodyType<KioskUnplannedPunchInput>}
+
+    export const usePunchKioskUnplannedAttendance = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof punchKioskUnplannedAttendance>>, TError,PunchKioskUnplannedAttendanceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof punchKioskUnplannedAttendance>>,
+        TError,
+        PunchKioskUnplannedAttendanceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPunchKioskUnplannedAttendanceMutationOptions(options), queryClient);
+    }
+
+export const getGetUnplannedAttendanceUrl = () => {
+
+
+
+
+  return `/api/hr/attendance/unplanned`
+}
+
+export const getUnplannedAttendance = async ( options?: Parameters<typeof customFetch>[1]): Promise<UnplannedAttendanceReview[]> => {
+
+  return customFetch<UnplannedAttendanceReview[]>(getGetUnplannedAttendanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUnplannedAttendanceQueryKey = () => {
+    return [
+    `/api/hr/attendance/unplanned`
+    ] as const;
+    }
+
+
+export const getGetUnplannedAttendanceQueryOptions = <TData = Awaited<ReturnType<typeof getUnplannedAttendance>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUnplannedAttendance>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUnplannedAttendanceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUnplannedAttendance>>> = ({ signal }) => getUnplannedAttendance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUnplannedAttendance>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetUnplannedAttendanceQueryResult = NonNullable<Awaited<ReturnType<typeof getUnplannedAttendance>>>
+export type GetUnplannedAttendanceQueryError = ErrorType<unknown>
+
+
+export function useGetUnplannedAttendance<TData = Awaited<ReturnType<typeof getUnplannedAttendance>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUnplannedAttendance>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUnplannedAttendance>>,
+          TError,
+          Awaited<ReturnType<typeof getUnplannedAttendance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetUnplannedAttendance<TData = Awaited<ReturnType<typeof getUnplannedAttendance>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUnplannedAttendance>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getUnplannedAttendance>>,
+          TError,
+          Awaited<ReturnType<typeof getUnplannedAttendance>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetUnplannedAttendance<TData = Awaited<ReturnType<typeof getUnplannedAttendance>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUnplannedAttendance>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetUnplannedAttendance<TData = Awaited<ReturnType<typeof getUnplannedAttendance>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUnplannedAttendance>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetUnplannedAttendanceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConfirmUnplannedAttendanceUrl = (id: string,) => {
+
+
+
+
+  return `/api/hr/attendance/unplanned/${id}/confirm`
+}
+
+export const confirmUnplannedAttendance = async (id: string,
+    unplannedAttendanceConfirmationInput: UnplannedAttendanceConfirmationInput, options?: Parameters<typeof customFetch>[1]): Promise<ScheduleEntry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ScheduleEntry>(getConfirmUnplannedAttendanceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(unplannedAttendanceConfirmationInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmUnplannedAttendanceMutationKey = () => ['confirmUnplannedAttendance'] as const;
+
+export const getConfirmUnplannedAttendanceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmUnplannedAttendance>>, TError,ConfirmUnplannedAttendanceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmUnplannedAttendance>>, TError,ConfirmUnplannedAttendanceMutationVariables, TContext> => {
+
+const mutationKey = getConfirmUnplannedAttendanceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmUnplannedAttendance>>, ConfirmUnplannedAttendanceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmUnplannedAttendance(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmUnplannedAttendanceMutationResult = NonNullable<Awaited<ReturnType<typeof confirmUnplannedAttendance>>>
+    export type ConfirmUnplannedAttendanceMutationBody = BodyType<UnplannedAttendanceConfirmationInput>
+    export type ConfirmUnplannedAttendanceMutationError = ErrorType<unknown>
+    export type ConfirmUnplannedAttendanceMutationVariables = {id: string;data: BodyType<UnplannedAttendanceConfirmationInput>}
+
+    export const useConfirmUnplannedAttendance = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmUnplannedAttendance>>, TError,ConfirmUnplannedAttendanceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmUnplannedAttendance>>,
+        TError,
+        ConfirmUnplannedAttendanceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmUnplannedAttendanceMutationOptions(options), queryClient);
     }
 
 export const getSetEmployeeAttendancePinUrl = (id: string,) => {

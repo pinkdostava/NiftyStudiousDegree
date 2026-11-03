@@ -1,16 +1,26 @@
 import { Router, type IRouter } from "express";
+import { randomUUID } from "node:crypto";
 import {
   VerifyKioskEmployeeBody,
   VerifyKioskEmployeeResponse,
   PunchKioskShiftBody,
   PunchKioskShiftResponse,
+  PunchKioskUnplannedAttendanceBody,
+  PunchKioskUnplannedAttendanceResponse,
+  GetUnplannedAttendanceResponse,
+  ConfirmUnplannedAttendanceParams,
+  ConfirmUnplannedAttendanceBody,
+  ConfirmUnplannedAttendanceResponse,
   SetEmployeeAttendancePinParams,
   SetEmployeeAttendancePinBody,
   SetEmployeeAttendancePinResponse,
 } from "@workspace/api-zod";
-import { atomic, records, entries, putRecord, audit, seal, HrError, type Data } from "../lib/hr-store";
+import { atomic, records, entries, putRecord, audit, seal, HrError, dateValid, type Data } from "../lib/hr-store";
 import { createAttendancePinCredential, findAttendancePinMatches, matchesAttendancePin } from "../lib/hr-kiosk-pin";
 import { owner } from "../middlewares/hr-auth";
+import { saveCell } from "../lib/hr-schedule";
+import { actualPunchDurationMinutes, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
+import { employeeHasSlavaOn } from "../lib/hr-slava";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
@@ -73,6 +83,14 @@ function previousDay(date: string) {
   return new Date(Date.parse(`${date}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
 }
 
+function nextDay(date: string) {
+  return new Date(Date.parse(`${date}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+}
+
+function isWorkEntry(entry: Data, all: Data[]) {
+  return all.some(record => record.kind === "shiftTypes" && record.id === entry.shiftTypeId && record.category === "work");
+}
+
 function kioskEmployee(employee: Data) {
   return {
     id: employee.id,
@@ -117,6 +135,35 @@ function kioskShifts(employeeId: string, today: string, all: Data[], schedule: D
     });
 }
 
+function kioskUnplannedPunch(employeeId: string, today: string, events: Data[]) {
+  const yesterday = previousDay(today);
+  const mine = events.filter(event => event.employeeId === employeeId && !event.confirmedScheduleId);
+  const open = mine.filter(event => !event.actualEnd)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  if (open) {
+    return {
+      id: open.id,
+      date: open.date,
+      actualStart: open.actualStart,
+      actualEnd: null,
+      actualEndDate: null,
+      status: "open",
+      canClockOut: open.date === today || open.date === yesterday,
+    };
+  }
+  const waiting = mine.find(event => event.date === today && event.actualEnd);
+  if (!waiting) return null;
+  return {
+    id: waiting.id,
+    date: waiting.date,
+    actualStart: waiting.actualStart,
+    actualEnd: waiting.actualEnd,
+    actualEndDate: waiting.actualEndDate ?? null,
+    status: "awaiting_confirmation",
+    canClockOut: false,
+  };
+}
+
 router.post("/kiosk/verify", async (req, res): Promise<void> => {
   if (req.hr.role !== "kiosk") throw new HrError(403, "Samo kiosk nalog može da koristi čekiranje.");
   const input = VerifyKioskEmployeeBody.parse(req.body);
@@ -131,9 +178,16 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
   const employee = matches[0];
   clearPinFailures(req.hr.userId);
   const now = belgradeNow();
+  const all = await records();
+  const schedule = await entries();
+  const shifts = kioskShifts(employee.id, now.date, all, schedule);
+  const unplanned = await records(undefined, "unplannedAttendance");
+  const openUnplanned = kioskUnplannedPunch(employee.id, now.date, unplanned);
   const result = {
     employee: kioskEmployee(employee),
-    shifts: kioskShifts(employee.id, now.date, await records(), await entries()),
+    shifts,
+    canClockUnscheduled: shifts.length === 0 && canStartUnplannedAttendance(employee.id, now.date, all, schedule, unplanned),
+    unplannedPunch: openUnplanned,
   };
   res.setHeader("Cache-Control", "no-store, private");
   res.json(VerifyKioskEmployeeResponse.parse(result));
@@ -196,6 +250,185 @@ router.post("/kiosk/punch", async (req, res): Promise<void> => {
   });
   res.setHeader("Cache-Control", "no-store, private");
   res.json(PunchKioskShiftResponse.parse(result));
+});
+
+router.post("/kiosk/unplanned-punch", async (req, res): Promise<void> => {
+  if (req.hr.role !== "kiosk") throw new HrError(403, "Samo kiosk nalog može da evidentira dolazak i odlazak.");
+  const input = PunchKioskUnplannedAttendanceBody.parse(req.body);
+  const result = await atomic(async c => {
+    const employee = await verifyEmployee(req.hr.userId, input.employeeId, input.pin, c);
+    const now = belgradeNow();
+    const all = await records(c);
+    const schedule = await entries(c);
+    const events = await records(c, "unplannedAttendance");
+    const mine = events.filter(event => event.employeeId === employee.id && !event.confirmedScheduleId);
+
+    if (input.action === "start") {
+      if (schedule.some(entry => entry.employeeId === employee.id && entry.date === now.date && isWorkEntry(entry, all))) {
+        throw new HrError(409, "Za danas već postoji planirana radna smena. Čekirajte dolazak u toj smeni.");
+      }
+      if (schedule.some(entry => entry.employeeId === employee.id && entry.date === now.date &&
+        !isWorkEntry(entry, all) && all.some(record => record.kind === "shiftTypes" && record.id === entry.shiftTypeId && record.category !== "off"))) {
+        throw new HrError(409, "Za danas postoji evidentirano odsustvo. Obratite se vlasniku pre čekiranja.");
+      }
+      if (schedule.some(entry =>
+        entry.employeeId === employee.id && entry.date >= previousDay(now.date) && entry.date <= now.date &&
+        entry.actualStart && !entry.actualEnd && isWorkEntry(entry, all))) {
+        throw new HrError(409, "Prvo evidentirajte odlazak sa prethodne smene.");
+      }
+      if (mine.some(event => !event.actualEnd)) {
+        throw new HrError(409, "Već postoji otvoreno čekiranje. Prvo evidentirajte odlazak.");
+      }
+      if (mine.some(event => event.date === now.date && event.actualEnd)) {
+        throw new HrError(409, "Današnje čekiranje van rasporeda već čeka potvrdu vlasnika.");
+      }
+      const event = await putRecord(c, "unplannedAttendance", {
+        id: randomUUID(),
+        employeeId: employee.id,
+        date: now.date,
+        actualStart: now.time,
+        actualEnd: null,
+        actualEndDate: null,
+        confirmedScheduleId: null,
+      });
+      await audit(c, req.hr.userId, "Dolazak van rasporeda", "unplannedAttendance", event.id, null, {
+        employeeId: employee.id, date: event.date, actualStart: event.actualStart,
+      });
+      return { action: input.action, date: event.date, actualStart: event.actualStart, actualEnd: null, actualEndDate: null };
+    }
+
+    const open = mine.filter(event => !event.actualEnd && event.date >= previousDay(now.date) && event.date <= now.date)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    if (!open) throw new HrError(409, "Nema otvorenog čekiranja van rasporeda za danas ili prethodni dan.");
+    if (now.date !== open.date && now.date !== nextDay(open.date)) {
+      throw new HrError(409, "Ovo čekiranje je starije od jednog dana. Obratite se vlasniku.");
+    }
+    if (actualPunchDurationMinutes(open.date, open.actualStart, now.date, now.time) === null) {
+      throw new HrError(409, "Vreme odlaska nije ispravno za ovu smenu. Obratite se vlasniku.");
+    }
+    const updated = await putRecord(c, "unplannedAttendance", {
+      ...open, actualEnd: now.time, actualEndDate: now.date,
+    });
+    await audit(c, req.hr.userId, "Odlazak van rasporeda", "unplannedAttendance", updated.id,
+      { actualStart: open.actualStart, actualEnd: null },
+      { actualStart: updated.actualStart, actualEnd: updated.actualEnd, actualEndDate: updated.actualEndDate });
+    return {
+      action: input.action, date: updated.date, actualStart: updated.actualStart,
+      actualEnd: updated.actualEnd, actualEndDate: updated.actualEndDate,
+    };
+  });
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(PunchKioskUnplannedAttendanceResponse.parse(result));
+});
+
+router.get("/attendance/unplanned", async (req, res): Promise<void> => {
+  owner(req);
+  const all = await records();
+  const schedule = await entries();
+  const employees = new Map(all.filter(record => record.kind === "employees").map(employee => [employee.id, employee]));
+  const shifts = all.filter(record => record.kind === "shiftTypes" && record.category === "work");
+  const result = (await records(undefined, "unplannedAttendance"))
+    .filter(event => !event.confirmedScheduleId)
+    .map(event => {
+      const employee = employees.get(event.employeeId);
+      const suggestion = event.actualEnd ? suggestedShiftForPunch(event.actualStart, event.actualEnd, shifts) : undefined;
+      const dayEntries = schedule.filter(entry => entry.employeeId === event.employeeId && entry.date === event.date);
+      const existing = dayEntries.length === 1 ? dayEntries[0] : undefined;
+      const existingShift = existing && all.find(record => record.kind === "shiftTypes" && record.id === existing.shiftTypeId);
+      const hasSlava = Boolean(employee && employeeHasSlavaOn(employee, event.date));
+      const existingCategory = hasSlava ? "slava" : dayEntries.length > 1 ? "multiple" : existingShift?.category ?? null;
+      return {
+        id: event.id,
+        employeeId: event.employeeId,
+        employeeName: `${employee?.firstName ?? ""} ${employee?.lastName ?? ""}`.trim(),
+        nickname: employee?.nickname ?? "",
+        date: event.date,
+        actualStart: event.actualStart,
+        actualEnd: event.actualEnd ?? null,
+        actualEndDate: event.actualEndDate ?? null,
+        departmentId: event.departmentId ?? employee?.departmentId ?? null,
+        suggestedShiftTypeId: suggestion?.id ?? null,
+        suggestedShiftName: suggestion?.name ?? null,
+        suggestedShiftCode: suggestion?.code ?? null,
+        existingEntryId: existing?.id ?? null,
+        existingEntryCategory: existingCategory,
+        existingEntryLabel: hasSlava ? "Slava · plaćeno odsustvo" : dayEntries.length > 1 ? "Više unosa u rasporedu" : existingShift?.name ?? null,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date) || a.actualStart.localeCompare(b.actualStart));
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(GetUnplannedAttendanceResponse.parse(result));
+});
+
+router.post("/attendance/unplanned/:id/confirm", async (req, res): Promise<void> => {
+  owner(req);
+  const { id } = ConfirmUnplannedAttendanceParams.parse(req.params);
+  const input = ConfirmUnplannedAttendanceBody.parse(req.body);
+  const result = await atomic(async c => {
+    const event = (await records(c, "unplannedAttendance")).find(record => record.id === id);
+    if (!event) throw new HrError(404, "Čekiranje van rasporeda nije pronađeno.");
+    if (event.confirmedScheduleId) throw new HrError(409, "Ovo čekiranje je već potvrđeno.");
+    const actualEnd = event.actualEnd ?? input.actualEnd;
+    const actualEndDate = event.actualEndDate ?? input.actualEndDate;
+    if (!actualEnd || !actualEndDate) throw new HrError(400, "Unesite stvarno vreme i datum odlaska pre potvrde.");
+    if (event.actualEnd && (input.actualEnd || input.actualEndDate)) {
+      throw new HrError(409, "Sačuvano vreme odlaska se ne može prepisati potvrdom.");
+    }
+    if (!dateValid(actualEndDate) || actualEndDate > belgradeNow().date ||
+        actualPunchDurationMinutes(event.date, event.actualStart, actualEndDate, actualEnd) === null) {
+      throw new HrError(400, "Datum i vreme odlaska moraju biti u okviru smene do 24 sata.");
+    }
+
+    const all = await records(c);
+    const employee = all.find(record => record.kind === "employees" && record.id === event.employeeId);
+    const shift = all.find(record => record.kind === "shiftTypes" && record.id === input.shiftTypeId);
+    if (!employee || !shift || shift.category !== "work") throw new HrError(400, "Izaberite postojeću radnu smenu.");
+    if (!shift.start || !shift.end) throw new HrError(400, "Izabrana smena nema podešeno planirano vreme.");
+    if (!all.some(record => record.kind === "departments" && record.id === input.departmentId)) {
+      throw new HrError(400, "Izaberite postojeći sektor.");
+    }
+
+    const dayEntries = (await entries(c)).filter(entry => entry.employeeId === employee.id && entry.date === event.date);
+    let replacedOff: Data | undefined;
+    if (dayEntries.length) {
+      if (dayEntries.length === 1) {
+        const existingShift = all.find(record => record.kind === "shiftTypes" && record.id === dayEntries[0].shiftTypeId);
+        if (existingShift?.category === "off" && !dayEntries[0].sourceLeaveId) replacedOff = dayEntries[0];
+      }
+      if (!replacedOff) {
+        throw new HrError(409, "Za ovaj datum već postoji smena ili odsustvo koje ne može automatski da se zameni. Pregledajte raspored pre potvrde.");
+      }
+    }
+
+    const saved = await saveCell(c, {
+      ...(replacedOff ? { id: replacedOff.id, version: replacedOff.version } : {}),
+      employeeId: employee.id,
+      date: event.date,
+      shiftTypeId: shift.id,
+      departmentId: input.departmentId,
+      plannedStart: shift.start,
+      plannedEnd: shift.end,
+      extraPlannedMinutes: 0,
+      reducedWorkMinutes: 0,
+      actualStart: event.actualStart,
+      actualEnd,
+      note: "Potvrđeno iz čekiranja van rasporeda",
+    }, req.hr.userId, { allowHistoricalBeforeHireDate: true });
+
+    const updatedEvent = await putRecord(c, "unplannedAttendance", {
+      ...event,
+      actualEnd,
+      actualEndDate,
+      confirmedScheduleId: saved.id,
+      confirmedAt: new Date().toISOString(),
+      confirmedBy: req.hr.userId,
+    });
+    await audit(c, req.hr.userId, "Potvrđeno čekiranje van rasporeda", "unplannedAttendance", updatedEvent.id,
+      { confirmedScheduleId: null, actualStart: event.actualStart, actualEnd: event.actualEnd ?? null },
+      { confirmedScheduleId: saved.id, shiftTypeId: shift.id, departmentId: input.departmentId, actualStart: event.actualStart, actualEnd });
+    return saved;
+  });
+  res.json(ConfirmUnplannedAttendanceResponse.parse(result));
 });
 
 router.put("/employees/:id/attendance-pin", async (req, res): Promise<void> => {

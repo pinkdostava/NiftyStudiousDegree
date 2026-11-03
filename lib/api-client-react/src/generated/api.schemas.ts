@@ -187,9 +187,39 @@ export interface KioskVerifyInput {
   pin: string;
 }
 
+export type KioskUnplannedPunchStatus = typeof KioskUnplannedPunchStatus[keyof typeof KioskUnplannedPunchStatus];
+
+
+export const KioskUnplannedPunchStatus = {
+  open: 'open',
+  awaiting_confirmation: 'awaiting_confirmation',
+} as const;
+
+export interface KioskUnplannedPunch {
+  id: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$ */
+  actualStart: string;
+  /**
+     * @nullable
+     * @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$
+     */
+  actualEnd: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualEndDate: string | null;
+  status: KioskUnplannedPunchStatus;
+  canClockOut: boolean;
+}
+
 export interface KioskVerifyResult {
   employee: KioskEmployee;
   shifts: KioskShift[];
+  canClockUnscheduled: boolean;
+  unplannedPunch: KioskUnplannedPunch | null;
 }
 
 export type KioskPunchInputAction = typeof KioskPunchInputAction[keyof typeof KioskPunchInputAction];
@@ -228,6 +258,91 @@ export interface KioskPunchResult {
   actualStart: string | null;
   /** @nullable */
   actualEnd: string | null;
+}
+
+export type KioskUnplannedPunchInputAction = typeof KioskUnplannedPunchInputAction[keyof typeof KioskUnplannedPunchInputAction];
+
+
+export const KioskUnplannedPunchInputAction = {
+  start: 'start',
+  end: 'end',
+} as const;
+
+export interface KioskUnplannedPunchInput {
+  employeeId: string;
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
+  action: KioskUnplannedPunchInputAction;
+}
+
+export type KioskUnplannedPunchResultAction = typeof KioskUnplannedPunchResultAction[keyof typeof KioskUnplannedPunchResultAction];
+
+
+export const KioskUnplannedPunchResultAction = {
+  start: 'start',
+  end: 'end',
+} as const;
+
+export interface KioskUnplannedPunchResult {
+  action: KioskUnplannedPunchResultAction;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$ */
+  actualStart: string;
+  /**
+     * @nullable
+     * @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$
+     */
+  actualEnd: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualEndDate: string | null;
+}
+
+export interface UnplannedAttendanceReview {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  nickname: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$ */
+  actualStart: string;
+  /**
+     * @nullable
+     * @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$
+     */
+  actualEnd: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualEndDate: string | null;
+  /** @nullable */
+  departmentId: string | null;
+  /** @nullable */
+  suggestedShiftTypeId: string | null;
+  /** @nullable */
+  suggestedShiftName: string | null;
+  /** @nullable */
+  suggestedShiftCode: string | null;
+  /** @nullable */
+  existingEntryId: string | null;
+  /** @nullable */
+  existingEntryCategory: string | null;
+  /** @nullable */
+  existingEntryLabel: string | null;
+}
+
+export interface UnplannedAttendanceConfirmationInput {
+  shiftTypeId: string;
+  departmentId: string;
+  /** @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$ */
+  actualEnd?: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  actualEndDate?: string;
 }
 
 export interface AttendancePinInput {

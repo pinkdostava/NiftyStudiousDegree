@@ -60,6 +60,45 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/KioskPunchResult"}
+  /hr/kiosk/unplanned-punch:
+    post:
+      operationId: punchKioskUnplannedAttendance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/KioskUnplannedPunchInput"}
+      responses:
+        "200":
+          description: Clock-in or clock-out recorded without a planned schedule entry
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/KioskUnplannedPunchResult"}
+  /hr/attendance/unplanned:
+    get:
+      operationId: getUnplannedAttendance
+      responses:
+        "200":
+          description: Unplanned punches awaiting owner review
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/UnplannedAttendanceReview"}}
+  /hr/attendance/unplanned/{id}/confirm:
+    post:
+      operationId: confirmUnplannedAttendance
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/UnplannedAttendanceConfirmationInput"}
+      responses:
+        "200":
+          description: Confirmed attendance saved to the employee schedule using the selected existing shift
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ScheduleEntry"}
   /hr/employees/{id}/attendance-pin:
     put:
       operationId: setEmployeeAttendancePin
@@ -430,10 +469,23 @@ components:
         pin: {type: string, pattern: "^[0-9]{6}$"}
     KioskVerifyResult:
       type: object
-      required: [employee, shifts]
+      required: [employee, shifts, canClockUnscheduled, unplannedPunch]
       properties:
         employee: {$ref: "#/components/schemas/KioskEmployee"}
         shifts: {type: array, items: {$ref: "#/components/schemas/KioskShift"}}
+        canClockUnscheduled: {type: boolean}
+        unplannedPunch: {oneOf: [{$ref: "#/components/schemas/KioskUnplannedPunch"}, {type: "null"}]}
+    KioskUnplannedPunch:
+      type: object
+      required: [id, date, actualStart, actualEnd, actualEndDate, status, canClockOut]
+      properties:
+        id: {type: string}
+        date: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        actualStart: {type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEnd: {type: ["string", "null"], pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEndDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+        status: {type: string, enum: [open, awaiting_confirmation]}
+        canClockOut: {type: boolean}
     KioskPunchInput:
       type: object
       required: [employeeId, pin, entryId, action]
@@ -455,6 +507,49 @@ components:
         plannedEnd: {type: string}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
+    KioskUnplannedPunchInput:
+      type: object
+      required: [employeeId, pin, action]
+      properties:
+        employeeId: {type: string}
+        pin: {type: string, pattern: "^[0-9]{6}$"}
+        action: {type: string, enum: [start, end]}
+    KioskUnplannedPunchResult:
+      type: object
+      required: [action, date, actualStart, actualEnd, actualEndDate]
+      properties:
+        action: {type: string, enum: [start, end]}
+        date: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        actualStart: {type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEnd: {type: ["string", "null"], pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEndDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+    UnplannedAttendanceReview:
+      type: object
+      required: [id, employeeId, employeeName, nickname, date, actualStart, actualEnd, actualEndDate, departmentId, suggestedShiftTypeId, suggestedShiftName, suggestedShiftCode, existingEntryId, existingEntryCategory, existingEntryLabel]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        employeeName: {type: string}
+        nickname: {type: string}
+        date: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        actualStart: {type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEnd: {type: ["string", "null"], pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEndDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+        departmentId: {type: ["string", "null"]}
+        suggestedShiftTypeId: {type: ["string", "null"]}
+        suggestedShiftName: {type: ["string", "null"]}
+        suggestedShiftCode: {type: ["string", "null"]}
+        existingEntryId: {type: ["string", "null"]}
+        existingEntryCategory: {type: ["string", "null"]}
+        existingEntryLabel: {type: ["string", "null"]}
+    UnplannedAttendanceConfirmationInput:
+      type: object
+      required: [shiftTypeId, departmentId]
+      properties:
+        shiftTypeId: {type: string}
+        departmentId: {type: string}
+        actualEnd: {type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        actualEndDate: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
     AttendancePinInput:
       type: object
       required: [pin]

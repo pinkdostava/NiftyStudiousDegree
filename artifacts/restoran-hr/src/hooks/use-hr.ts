@@ -9,6 +9,8 @@ import {
   getGetAnalyticsQueryKey,
   useGetAttendanceAlerts,
   getGetAttendanceAlertsQueryKey,
+  useGetUnplannedAttendance,
+  getGetUnplannedAttendanceQueryKey,
   useSaveRecord,
   useDeleteRecord,
   useSaveSettings,
@@ -18,6 +20,7 @@ import {
   useManageDemo,
   useSavePayrollRun,
   useSetEmployeeAttendancePin,
+  useConfirmUnplannedAttendance,
 } from '@workspace/api-client-react';
 import type { GetAnalyticsParams } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -39,6 +42,17 @@ export function useAttendanceAlerts() {
   });
 }
 
+export function useUnplannedAttendance(enabled: boolean) {
+  return useGetUnplannedAttendance({
+    query: {
+      queryKey: getGetUnplannedAttendanceQueryKey(),
+      enabled,
+      refetchOnWindowFocus: true,
+      refetchInterval: enabled ? 60_000 : false,
+    },
+  });
+}
+
 export function useAnalytics(params: GetAnalyticsParams) {
   const clean: GetAnalyticsParams = { month: params.month };
   if (params.departmentId) clean.departmentId = params.departmentId;
@@ -53,6 +67,7 @@ export function useInvalidateAll() {
     qc.invalidateQueries({ queryKey: getGetScheduleQueryKey() });
     qc.invalidateQueries({ queryKey: getGetAnalyticsQueryKey() });
     qc.invalidateQueries({ queryKey: getGetAttendanceAlertsQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetUnplannedAttendanceQueryKey() });
   }, [qc]);
 }
 
@@ -82,5 +97,6 @@ export function useHrMutations() {
     manageDemo: useManageDemo(opts),
     savePayrollRun: useSavePayrollRun(opts),
     setAttendancePin: useSetEmployeeAttendancePin(opts),
+    confirmUnplannedAttendance: useConfirmUnplannedAttendance(opts),
   };
 }

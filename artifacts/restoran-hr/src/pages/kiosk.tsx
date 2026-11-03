@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { usePunchKioskShift, useVerifyKioskEmployee } from '@workspace/api-client-react';
+import { usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
 import type { KioskEmployee, KioskShift, KioskVerifyResult } from '@workspace/api-client-react';
 import { KeyRound, LogOut, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -59,6 +59,7 @@ export default function KioskPage() {
   const queryClient = useQueryClient();
   const verify = useVerifyKioskEmployee();
   const punch = usePunchKioskShift();
+  const unplannedPunch = usePunchKioskUnplannedAttendance();
   const [pin, setPin] = useState('');
   const [verified, setVerified] = useState<KioskVerifyResult | null>(null);
   const [error, setError] = useState('');
@@ -89,6 +90,18 @@ export default function KioskPage() {
     punch.mutate({ data: { employeeId: verified.employee.id, pin, entryId: shift.id, action } }, {
       onSuccess: (result) => {
         setSuccess(`${employeeLabel(verified.employee)} · ${result.departmentName}: ${action === 'start' ? `dolazak ${result.actualStart}` : `odlazak ${result.actualEnd}`}.`);
+        setPin('');
+        setVerified(null);
+      },
+      onError: (reason) => setError(errorMessage(reason)),
+    });
+  };
+  const recordUnplannedPunch = (action: 'start' | 'end') => {
+    if (!verified || pin.length !== 6) return;
+    setError('');
+    unplannedPunch.mutate({ data: { employeeId: verified.employee.id, pin, action } }, {
+      onSuccess: (result) => {
+        setSuccess(`${employeeLabel(verified.employee)} · čekiranje van rasporeda: ${action === 'start' ? `dolazak ${result.actualStart}` : `odlazak ${result.actualEnd}`}.`);
         setPin('');
         setVerified(null);
       },
@@ -142,11 +155,36 @@ export default function KioskPage() {
               <div><div className="text-xs font-semibold uppercase tracking-wide text-primary">Prepoznat zaposleni</div><h2 className="mt-1 font-display text-xl font-semibold">{employeeLabel(verified.employee)}</h2><p className="text-sm text-muted-foreground">Nadimak: {verified.employee.nickname}</p></div>
               <Button variant="ghost" onClick={resetToPin} data-testid="button-kiosk-change-employee">Nije moje ime</Button>
             </div>
-            {verified.shifts.length === 0 ? (
-              <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-                Za danas nema planirane smene. Ako ste zaboravili da evidentirate odlazak sa jučerašnje smene, obratite se menadžeru.
+            {verified.unplannedPunch && (
+              <article className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4" data-testid="kiosk-unplanned-punch">
+                <div className="font-semibold text-amber-950">Čekiranje van rasporeda · {fmtDate(verified.unplannedPunch.date)}</div>
+                <p className="mt-1 text-sm text-amber-900">
+                  Stvarno {verified.unplannedPunch.actualStart}
+                  {verified.unplannedPunch.actualEnd ? `–${verified.unplannedPunch.actualEnd}` : ' · odlazak nije unet'}
+                </p>
+                {verified.unplannedPunch.status === 'awaiting_confirmation'
+                  ? <p className="mt-2 text-sm text-amber-900">Vlasnik treba da potvrdi sektor i predloženu smenu.</p>
+                  : verified.unplannedPunch.canClockOut
+                    ? <Button className="mt-3 min-h-11" onClick={() => recordUnplannedPunch('end')} disabled={unplannedPunch.isPending} data-testid="button-kiosk-unplanned-out">
+                        {unplannedPunch.isPending ? 'Čuvanje…' : 'Čekiraj odlazak'}
+                      </Button>
+                    : <p className="mt-2 text-sm text-amber-900">Ovo čekiranje je starije od jednog dana. Obratite se vlasniku.</p>}
+              </article>
+            )}
+            {verified.shifts.length === 0 && !verified.unplannedPunch && verified.canClockUnscheduled && (
+              <div className="rounded-xl border border-dashed px-4 py-7 text-center">
+                <p className="text-sm text-muted-foreground">Nemate planiranu smenu. Ako ste pozvani na posao, evidentirajte stvarni dolazak.</p>
+                <Button className="mt-4 min-h-12" onClick={() => recordUnplannedPunch('start')} disabled={unplannedPunch.isPending} data-testid="button-kiosk-unplanned-in">
+                  {unplannedPunch.isPending ? 'Čuvanje…' : 'Čekiraj dolazak van rasporeda'}
+                </Button>
               </div>
-            ) : (
+            )}
+            {verified.shifts.length === 0 && !verified.unplannedPunch && !verified.canClockUnscheduled && (
+              <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+                Nema dostupne smene za čekiranje. Ako ste zaboravili odlazak, obratite se vlasniku.
+              </div>
+            )}
+            {verified.shifts.length > 0 && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Izaberite odgovarajuću radnju. Stvarno vreme će biti sačuvano uz planirano.</p>
                 {verified.shifts.map(shift => <ShiftCard key={shift.id} shift={shift} onPunch={recordPunch} busy={punch.isPending} />)}

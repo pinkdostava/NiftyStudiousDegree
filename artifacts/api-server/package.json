@@ -11,6 +11,7 @@
     "test:payroll-runs": "tsx --test tests/hr-payroll-runs.test.ts",
     "test:kiosk": "tsx --test tests/hr-kiosk-pin.test.ts",
     "test:attendance-alerts": "tsx --test tests/hr-attendance-alerts.test.ts",
+    "test:unplanned-attendance": "tsx --test tests/hr-unplanned-attendance.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

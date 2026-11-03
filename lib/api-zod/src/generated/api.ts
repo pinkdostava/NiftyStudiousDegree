@@ -429,6 +429,12 @@ export const VerifyKioskEmployeeBody = zod.object({
   "pin": zod.string().regex(verifyKioskEmployeeBodyPinRegExp)
 })
 
+export const verifyKioskEmployeeResponseUnplannedPunchOneDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseUnplannedPunchOneActualStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
 export const VerifyKioskEmployeeResponse = zod.object({
   "employee": zod.object({
   "id": zod.string(),
@@ -448,7 +454,17 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "actualEnd": zod.string().nullable(),
   "canClockIn": zod.boolean(),
   "canClockOut": zod.boolean()
-}))
+})),
+  "canClockUnscheduled": zod.boolean(),
+  "unplannedPunch": zod.union([zod.object({
+  "id": zod.string(),
+  "date": zod.string().regex(verifyKioskEmployeeResponseUnplannedPunchOneDateRegExp),
+  "actualStart": zod.string().regex(verifyKioskEmployeeResponseUnplannedPunchOneActualStartRegExp),
+  "actualEnd": zod.string().regex(verifyKioskEmployeeResponseUnplannedPunchOneActualEndRegExp).nullable(),
+  "actualEndDate": zod.string().regex(verifyKioskEmployeeResponseUnplannedPunchOneActualEndDateRegExp).nullable(),
+  "status": zod.enum(['open', 'awaiting_confirmation']),
+  "canClockOut": zod.boolean()
+}),zod.null()])
 })
 
 
@@ -473,6 +489,103 @@ export const PunchKioskShiftResponse = zod.object({
   "actualStart": zod.string().nullable(),
   "actualEnd": zod.string().nullable()
 })
+
+
+export const punchKioskUnplannedAttendanceBodyPinRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const PunchKioskUnplannedAttendanceBody = zod.object({
+  "employeeId": zod.string(),
+  "pin": zod.string().regex(punchKioskUnplannedAttendanceBodyPinRegExp),
+  "action": zod.enum(['start', 'end'])
+})
+
+export const punchKioskUnplannedAttendanceResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const punchKioskUnplannedAttendanceResponseActualStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const punchKioskUnplannedAttendanceResponseActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const punchKioskUnplannedAttendanceResponseActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const PunchKioskUnplannedAttendanceResponse = zod.object({
+  "action": zod.enum(['start', 'end']),
+  "date": zod.string().regex(punchKioskUnplannedAttendanceResponseDateRegExp),
+  "actualStart": zod.string().regex(punchKioskUnplannedAttendanceResponseActualStartRegExp),
+  "actualEnd": zod.string().regex(punchKioskUnplannedAttendanceResponseActualEndRegExp).nullable(),
+  "actualEndDate": zod.string().regex(punchKioskUnplannedAttendanceResponseActualEndDateRegExp).nullable()
+})
+
+
+export const getUnplannedAttendanceResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getUnplannedAttendanceResponseActualStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const getUnplannedAttendanceResponseActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const getUnplannedAttendanceResponseActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetUnplannedAttendanceResponseItem = zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "nickname": zod.string(),
+  "date": zod.string().regex(getUnplannedAttendanceResponseDateRegExp),
+  "actualStart": zod.string().regex(getUnplannedAttendanceResponseActualStartRegExp),
+  "actualEnd": zod.string().regex(getUnplannedAttendanceResponseActualEndRegExp).nullable(),
+  "actualEndDate": zod.string().regex(getUnplannedAttendanceResponseActualEndDateRegExp).nullable(),
+  "departmentId": zod.string().nullable(),
+  "suggestedShiftTypeId": zod.string().nullable(),
+  "suggestedShiftName": zod.string().nullable(),
+  "suggestedShiftCode": zod.string().nullable(),
+  "existingEntryId": zod.string().nullable(),
+  "existingEntryCategory": zod.string().nullable(),
+  "existingEntryLabel": zod.string().nullable()
+})
+export const GetUnplannedAttendanceResponse = zod.array(GetUnplannedAttendanceResponseItem)
+
+
+export const ConfirmUnplannedAttendanceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const confirmUnplannedAttendanceBodyActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const confirmUnplannedAttendanceBodyActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ConfirmUnplannedAttendanceBody = zod.object({
+  "shiftTypeId": zod.string(),
+  "departmentId": zod.string(),
+  "actualEnd": zod.string().regex(confirmUnplannedAttendanceBodyActualEndRegExp).optional(),
+  "actualEndDate": zod.string().regex(confirmUnplannedAttendanceBodyActualEndDateRegExp).optional()
+})
+
+export const confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMin = 0;
+export const confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMax = 1440;
+export const confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMultipleOf = 15;
+
+export const confirmUnplannedAttendanceResponseOneReducedWorkMinutesMin = 0;
+export const confirmUnplannedAttendanceResponseOneReducedWorkMinutesMax = 1440;
+export const confirmUnplannedAttendanceResponseOneReducedWorkMinutesMultipleOf = 15;
+
+
+
+export const ConfirmUnplannedAttendanceResponse = zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "date": zod.string(),
+  "shiftTypeId": zod.string(),
+  "departmentId": zod.string().optional(),
+  "plannedStart": zod.string().optional(),
+  "plannedEnd": zod.string().optional(),
+  "extraPlannedMinutes": zod.number().int().min(confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMin).max(confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMax).multipleOf(confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMultipleOf).optional(),
+  "reducedWorkMinutes": zod.number().int().min(confirmUnplannedAttendanceResponseOneReducedWorkMinutesMin).max(confirmUnplannedAttendanceResponseOneReducedWorkMinutesMax).multipleOf(confirmUnplannedAttendanceResponseOneReducedWorkMinutesMultipleOf).optional(),
+  "confirmMultiAssignment": zod.boolean().optional(),
+  "actualStart": zod.string().nullish(),
+  "actualEnd": zod.string().nullish(),
+  "note": zod.string().optional(),
+  "version": zod.number().int()
+}).and(zod.object({
+  "id": zod.string(),
+  "version": zod.number().int(),
+  "autoGenerated": zod.boolean().optional()
+}))
 
 
 export const SetEmployeeAttendancePinParams = zod.object({

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAnalytics, useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
 import { currentDate, currentMonth, employeeContractExpiry, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
+import { UnplannedAttendancePanel } from '@/components/unplanned-attendance-panel';
 
 function pct(cur: number, prev: number): number | null {
   if (!prev) return null;
@@ -131,6 +132,8 @@ export default function Dashboard() {
               </ul>
             ) : <p className="px-4 py-3 text-xs text-muted-foreground">Nema propuštenih dolazaka ni nezatvorenih odlazaka.</p>}
       </Panel>
+
+      {ws.role === 'owner' && <UnplannedAttendancePanel />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title={<span className="inline-flex items-center gap-1.5"><Sun className="h-3.5 w-3.5 text-primary" />Danas u smeni</span>} actions={<Link href="/schedule" className="text-xs text-primary inline-flex items-center gap-1" data-testid="link-dashboard-schedule">Raspored <ArrowRight className="h-3 w-3" /></Link>} bodyClass="p-0">
