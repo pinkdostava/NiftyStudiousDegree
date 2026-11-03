@@ -15,6 +15,8 @@ export * from './analyticsDepartmentTotalsItem';
 export * from './analyticsPreviousTotals';
 export * from './analyticsTotals';
 export * from './analyticsYearlyItem';
+export * from './attendanceAlert';
+export * from './attendanceAlertAlertType';
 export * from './attendancePinInput';
 export * from './attendancePinResult';
 export * from './auditEntry';

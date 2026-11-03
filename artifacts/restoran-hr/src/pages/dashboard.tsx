@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, Sun, Plane, ClipboardList, FileClock } from 'lucide-react';
+import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area } from 'recharts';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useAnalytics, useSchedule, useHrMutations } from '@/hooks/use-hr';
+import { useAnalytics, useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
 import { currentDate, currentMonth, employeeContractExpiry, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
 
 function pct(cur: number, prev: number): number | null {
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const month = currentMonth();
   const an = useAnalytics({ month });
   const sched = useSchedule(month);
+  const attendance = useAttendanceAlerts();
   const today = currentDate();
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
@@ -108,6 +109,28 @@ export default function Dashboard() {
           </li>;
         })}</ul>
       </Panel>}
+
+      <Panel
+        title={<span className="inline-flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-amber-600" />Dolazak i odlazak za proveru{attendance.data?.length ? ` (${attendance.data.length})` : ''}</span>}
+        actions={<Link href="/schedule" className="text-xs text-primary inline-flex items-center gap-1">Raspored <ArrowRight className="h-3 w-3" /></Link>}
+        bodyClass="p-0"
+      >
+        {attendance.isLoading ? <div className="p-4"><LoadingBlock rows={2} /></div>
+          : attendance.isError ? <div className="p-4"><ErrorBlock error={attendance.error} onRetry={() => attendance.refetch()} /></div>
+            : attendance.data?.length ? (
+              <ul className="divide-y max-h-72 overflow-y-auto">
+                {attendance.data.map(alert => (
+                  <li key={`${alert.alertType}:${alert.id}`} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
+                    <Link href="/schedule" className="min-w-0 flex-1 hover:text-primary">
+                      <span className="block truncate font-medium">{alert.employeeName} · {alert.departmentName}</span>
+                      <span className="text-muted-foreground">{alert.shiftName} · {alert.shiftCode} · {fmtDate(alert.dueDate)} u {alert.dueTime}</span>
+                    </Link>
+                    <Badge variant="destructive">{alert.alertType === 'arrival' ? 'Dolazak nije prijavljen' : 'Odlazak nije prijavljen'}</Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-4 py-3 text-xs text-muted-foreground">Nema propuštenih dolazaka ni nezatvorenih odlazaka.</p>}
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title={<span className="inline-flex items-center gap-1.5"><Sun className="h-3.5 w-3.5 text-primary" />Danas u smeni</span>} actions={<Link href="/schedule" className="text-xs text-primary inline-flex items-center gap-1" data-testid="link-dashboard-schedule">Raspored <ArrowRight className="h-3 w-3" /></Link>} bodyClass="p-0">

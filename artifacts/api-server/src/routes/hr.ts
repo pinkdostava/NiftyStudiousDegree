@@ -1,10 +1,11 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, defaultSettings, monthValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
 import { analytics } from "../lib/hr-hours";
+import { attendanceAlerts } from "../lib/hr-attendance-alerts";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
 import { saveCell } from "../lib/hr-schedule";
 import { SLAVA_SHIFT_ID, withSlavaSchedule } from "../lib/hr-slava";
@@ -41,6 +42,11 @@ router.use(utilityRoutes);
 router.use(dossierRoutes);
 router.use(sheetsRoutes);
 
+router.get("/attendance-alerts", async (req, res): Promise<void> => {
+  const result = attendanceAlerts(await records(), await entries());
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(GetAttendanceAlertsResponse.parse(result));
+});
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");

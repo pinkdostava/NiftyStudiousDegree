@@ -23,6 +23,15 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workspace"}
+  /hr/attendance-alerts:
+    get:
+      operationId: getAttendanceAlerts
+      responses:
+        "200":
+          description: Missing arrivals and overdue departures requiring review
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/AttendanceAlert"}}
   /hr/kiosk/verify:
     post:
       operationId: verifyKioskEmployee
@@ -396,6 +405,24 @@ components:
         actualEnd: {type: ["string", "null"]}
         canClockIn: {type: boolean}
         canClockOut: {type: boolean}
+    AttendanceAlert:
+      type: object
+      required: [id, employeeId, employeeName, nickname, departmentName, shiftDate, alertType, dueDate, dueTime, shiftCode, shiftName, plannedStart, plannedEnd, actualStart]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        employeeName: {type: string}
+        nickname: {type: string}
+        departmentName: {type: string}
+        shiftDate: {type: string}
+        alertType: {type: string, enum: [arrival, departure]}
+        dueDate: {type: string}
+        dueTime: {type: string}
+        shiftCode: {type: string}
+        shiftName: {type: string}
+        plannedStart: {type: string}
+        plannedEnd: {type: string}
+        actualStart: {type: ["string", "null"]}
     KioskVerifyInput:
       type: object
       required: [pin]

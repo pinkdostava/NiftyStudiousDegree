@@ -403,6 +403,25 @@ export const GetWorkspaceResponse = zod.object({
 })
 
 
+export const GetAttendanceAlertsResponseItem = zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "nickname": zod.string(),
+  "departmentName": zod.string(),
+  "shiftDate": zod.string(),
+  "alertType": zod.enum(['arrival', 'departure']),
+  "dueDate": zod.string(),
+  "dueTime": zod.string(),
+  "shiftCode": zod.string(),
+  "shiftName": zod.string(),
+  "plannedStart": zod.string(),
+  "plannedEnd": zod.string(),
+  "actualStart": zod.string().nullable()
+})
+export const GetAttendanceAlertsResponse = zod.array(GetAttendanceAlertsResponseItem)
+
+
 export const verifyKioskEmployeeBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 

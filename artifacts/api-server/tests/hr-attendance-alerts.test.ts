@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { attendanceAlerts } from "../src/lib/hr-attendance-alerts";
+import type { Data } from "../src/lib/hr-store";
+
+const all: Data[] = [
+  { id: "e1", kind: "employees", firstName: "Nina", lastName: "Test", nickname: "Nina", status: "active", departmentId: "d1" },
+  { id: "d1", kind: "departments", name: "Konobari" },
+  { id: "work", kind: "shiftTypes", category: "work", code: "1", name: "Prva" },
+];
+
+test("upcoming arrival is not warned until its planned start", () => {
+  const schedule: Data[] = [{
+    id: "s1", employeeId: "e1", departmentId: "d1", shiftTypeId: "work", date: "2026-11-03",
+    plannedStart: "08:00", plannedEnd: "16:30",
+  }];
+
+  assert.deepEqual(attendanceAlerts(all, schedule, new Date("2026-11-03T06:59:00Z")), []);
+  assert.equal(attendanceAlerts(all, schedule, new Date("2026-11-03T07:00:00Z"))[0]?.alertType, "arrival");
+});
+
+test("open overnight shift warns at its adjusted planned end and clears after checkout", () => {
+  const schedule: Data[] = [{
+    id: "s2", employeeId: "e1", departmentId: "d1", shiftTypeId: "work", date: "2026-11-02",
+    plannedStart: "16:30", plannedEnd: "01:30", extraPlannedMinutes: 30, actualStart: "16:25", actualEnd: null,
+  }];
+
+  assert.deepEqual(attendanceAlerts(all, schedule, new Date("2026-11-03T00:59:00Z")), []);
+  const overdue = attendanceAlerts(all, schedule, new Date("2026-11-03T01:00:00Z"));
+  assert.equal(overdue.length, 1);
+  assert.equal(overdue[0]?.alertType, "departure");
+  assert.equal(overdue[0]?.dueDate, "2026-11-03");
+  assert.equal(overdue[0]?.dueTime, "02:00");
+
+  assert.deepEqual(attendanceAlerts(all, [{ ...schedule[0], actualEnd: "02:07" }], new Date("2026-11-03T01:10:00Z")), []);
+});

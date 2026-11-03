@@ -7,6 +7,8 @@ import {
   getGetScheduleQueryKey,
   useGetAnalytics,
   getGetAnalyticsQueryKey,
+  useGetAttendanceAlerts,
+  getGetAttendanceAlertsQueryKey,
   useSaveRecord,
   useDeleteRecord,
   useSaveSettings,
@@ -31,6 +33,12 @@ export function useSchedule(month: string) {
   return useGetSchedule({ month }, { query: { queryKey: getGetScheduleQueryKey({ month }), refetchOnWindowFocus: true, enabled: /^\d{4}-\d{2}$/.test(month) } });
 }
 
+export function useAttendanceAlerts() {
+  return useGetAttendanceAlerts({
+    query: { queryKey: getGetAttendanceAlertsQueryKey(), refetchOnWindowFocus: true, refetchInterval: 60_000 },
+  });
+}
+
 export function useAnalytics(params: GetAnalyticsParams) {
   const clean: GetAnalyticsParams = { month: params.month };
   if (params.departmentId) clean.departmentId = params.departmentId;
@@ -44,6 +52,7 @@ export function useInvalidateAll() {
     qc.invalidateQueries({ queryKey: getGetWorkspaceQueryKey() });
     qc.invalidateQueries({ queryKey: getGetScheduleQueryKey() });
     qc.invalidateQueries({ queryKey: getGetAnalyticsQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetAttendanceAlertsQueryKey() });
   }, [qc]);
 }
 

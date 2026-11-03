@@ -156,6 +156,32 @@ export interface KioskShift {
   canClockOut: boolean;
 }
 
+export type AttendanceAlertAlertType = typeof AttendanceAlertAlertType[keyof typeof AttendanceAlertAlertType];
+
+
+export const AttendanceAlertAlertType = {
+  arrival: 'arrival',
+  departure: 'departure',
+} as const;
+
+export interface AttendanceAlert {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  nickname: string;
+  departmentName: string;
+  shiftDate: string;
+  alertType: AttendanceAlertAlertType;
+  dueDate: string;
+  dueTime: string;
+  shiftCode: string;
+  shiftName: string;
+  plannedStart: string;
+  plannedEnd: string;
+  /** @nullable */
+  actualStart: string | null;
+}
+
 export interface KioskVerifyInput {
   /** @pattern ^[0-9]{6}$ */
   pin: string;

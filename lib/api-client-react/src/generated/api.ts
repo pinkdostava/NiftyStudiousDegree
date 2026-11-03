@@ -26,6 +26,7 @@ import type {
 import type {
   ActionResult,
   Analytics,
+  AttendanceAlert,
   AttendancePinInput,
   AttendancePinResult,
   CopyInput,
@@ -262,6 +263,101 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetWorkspaceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAttendanceAlertsUrl = () => {
+
+
+
+
+  return `/api/hr/attendance-alerts`
+}
+
+export const getAttendanceAlerts = async ( options?: Parameters<typeof customFetch>[1]): Promise<AttendanceAlert[]> => {
+
+  return customFetch<AttendanceAlert[]>(getGetAttendanceAlertsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAttendanceAlertsQueryKey = () => {
+    return [
+    `/api/hr/attendance-alerts`
+    ] as const;
+    }
+
+
+export const getGetAttendanceAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getAttendanceAlerts>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttendanceAlertsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttendanceAlerts>>> = ({ signal }) => getAttendanceAlerts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAttendanceAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAttendanceAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof getAttendanceAlerts>>>
+export type GetAttendanceAlertsQueryError = ErrorType<unknown>
+
+
+export function useGetAttendanceAlerts<TData = Awaited<ReturnType<typeof getAttendanceAlerts>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttendanceAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getAttendanceAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttendanceAlerts<TData = Awaited<ReturnType<typeof getAttendanceAlerts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttendanceAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getAttendanceAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttendanceAlerts<TData = Awaited<ReturnType<typeof getAttendanceAlerts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAttendanceAlerts<TData = Awaited<ReturnType<typeof getAttendanceAlerts>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAttendanceAlertsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
