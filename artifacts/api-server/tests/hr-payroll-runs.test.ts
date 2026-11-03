@@ -82,12 +82,13 @@ function makeClient() {
     payMode: "fixed_monthly",
     salary: 65_000,
     hourlyRate: 0,
-    monthlyHours: 221,
+    monthlyHours: 240,
     weeklyHours: 40,
     mealEligible: true,
   });
   client.addRecord("departments", { id: "department-1", name: "Kuhinja", dailyRate: 0 });
   client.addRecord("shiftTypes", { id: "shift-work", category: "work", code: "R" });
+  client.addRecord("shiftTypes", { id: "shift-off", category: "off", code: "S" });
   client.addRecord("payrollPayments", {
     id: "payment-1",
     employeeId: "employee-1",
@@ -100,20 +101,22 @@ function makeClient() {
     actualCashPaidDate: "2026-10-31",
     note: "Uplata evidentirana",
   });
-  client.schedule = Array.from({ length: 26 }, (_, index) => {
+  client.schedule = Array.from({ length: 30 }, (_, index) => {
     const date = `2026-10-${String(index + 1).padStart(2, "0")}`;
     const id = `schedule-${index + 1}`;
+    const isWorkDay = index < 26;
+    const shiftTypeId = isWorkDay ? "shift-work" : "shift-off";
     return {
       id,
       employee_id: "employee-1",
       date,
-      shift_type_id: "shift-work",
+      shift_type_id: shiftTypeId,
       payload: seal({
         employeeId: "employee-1",
         date,
-        shiftTypeId: "shift-work",
-        plannedStart: "08:00",
-        plannedEnd: "16:30",
+        shiftTypeId,
+        plannedStart: isWorkDay ? "08:00" : "00:00",
+        plannedEnd: isWorkDay ? "16:30" : "00:00",
       }),
       version: 1,
     };
