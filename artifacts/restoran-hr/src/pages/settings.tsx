@@ -67,9 +67,9 @@ function MemberDialog({ open, onOpenChange, m }: { open: boolean; onOpenChange: 
       <DialogContent className="max-w-md">
         <DialogHeader><DialogTitle className="font-display">{m ? 'Izmena pristupa' : 'Dodaj korisnika'}</DialogTitle></DialogHeader>
         <form onSubmit={submit} className="space-y-3" data-testid="form-member">
-          <Field label="E-pošta naloga" hint="Korisnik se prijavljuje ovom adresom."><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="input-member-email" /></Field>
+          <Field label="E-pošta naloga" hint={role === 'kiosk' ? 'Prvo dodajte ovu adresu kao nalog za čekiranje, zatim aktivirajte poseban nalog sa istom adresom. Na tabletu se vide samo čekiranje i imena zaposlenih.' : 'Korisnik se prijavljuje ovom adresom.'}><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="input-member-email" /></Field>
           <Field label="Uloga"><Select value={role} onValueChange={(v) => setRole(v as MemberRole)}><SelectTrigger data-testid="select-member-role"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="owner">Vlasnik · sve</SelectItem><SelectItem value="manager">Menadžer · bez zarada i podešavanja</SelectItem><SelectItem value="viewer">Pregled · samo čitanje</SelectItem></SelectContent></Select></Field>
+            <SelectContent><SelectItem value="owner">Vlasnik · sve</SelectItem><SelectItem value="manager">Menadžer · bez zarada i podešavanja</SelectItem><SelectItem value="viewer">Pregled · samo čitanje</SelectItem><SelectItem value="kiosk">Čekiranje · samo dolazak i odlazak</SelectItem></SelectContent></Select></Field>
           {err && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</div>}
           <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending} data-testid="button-save-member">Sačuvaj</Button></DialogFooter>
         </form>

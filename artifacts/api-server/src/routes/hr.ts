@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
-import { atomic, records, entries, settings, monthValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
+import { atomic, records, entries, settings, defaultSettings, monthValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
 import { analytics } from "../lib/hr-hours";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
 import { saveCell } from "../lib/hr-schedule";
@@ -12,9 +12,30 @@ import recordRoutes from "./hr-records";
 import utilityRoutes from "./hr-utilities";
 import dossierRoutes from "./hr-dossier";
 import sheetsRoutes from "./hr-sheets";
+import kioskRoutes from "./hr-kiosk";
 
 const router: IRouter = Router();
 router.use(hrAuth);
+router.get("/workspace", async (req, res, next) => {
+  if (req.hr.role !== "kiosk") { next(); return; }
+  const empty: Data = {
+    role: "kiosk",
+    settings: defaultSettings,
+    employees: [], departments: [], positions: [], shiftTypes: [], leaves: [],
+    adjustments: [], payrollPayments: [], employeeLoans: [], offDayResolutions: [],
+    members: [], contracts: [], documents: [], alertAcknowledgements: [],
+    sheetSyncConfigs: [], salaryChanges: [], transportChanges: [], payrollRuns: [], audit: [],
+  };
+  res.json(GetWorkspaceResponse.parse(empty));
+});
+router.use(kioskRoutes);
+router.use((req, res, next) => {
+  if (req.hr.role === "kiosk") {
+    res.status(403).json({ error: "Ovaj nalog može da koristi samo čekiranje dolaska i odlaska." });
+    return;
+  }
+  next();
+});
 router.use(recordRoutes);
 router.use(utilityRoutes);
 router.use(dossierRoutes);

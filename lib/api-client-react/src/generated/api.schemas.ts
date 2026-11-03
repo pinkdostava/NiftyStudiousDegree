@@ -129,6 +129,90 @@ export interface Employee {
   demo: boolean;
   version: number;
   hasProfilePhoto?: boolean;
+  /** Owner-only status; the PIN itself is never returned */
+  hasAttendancePin?: boolean;
+}
+
+export interface KioskEmployee {
+  id: string;
+  firstName: string;
+  lastName: string;
+  nickname: string;
+}
+
+export interface KioskShift {
+  id: string;
+  date: string;
+  departmentName: string;
+  shiftCode: string;
+  shiftName: string;
+  plannedStart: string;
+  plannedEnd: string;
+  /** @nullable */
+  actualStart: string | null;
+  /** @nullable */
+  actualEnd: string | null;
+  canClockIn: boolean;
+  canClockOut: boolean;
+}
+
+export interface KioskVerifyInput {
+  employeeId: string;
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
+}
+
+export interface KioskVerifyResult {
+  employee: KioskEmployee;
+  shifts: KioskShift[];
+}
+
+export type KioskPunchInputAction = typeof KioskPunchInputAction[keyof typeof KioskPunchInputAction];
+
+
+export const KioskPunchInputAction = {
+  start: 'start',
+  end: 'end',
+} as const;
+
+export interface KioskPunchInput {
+  employeeId: string;
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
+  entryId: string;
+  action: KioskPunchInputAction;
+}
+
+export type KioskPunchResultAction = typeof KioskPunchResultAction[keyof typeof KioskPunchResultAction];
+
+
+export const KioskPunchResultAction = {
+  start: 'start',
+  end: 'end',
+} as const;
+
+export interface KioskPunchResult {
+  action: KioskPunchResultAction;
+  date: string;
+  departmentName: string;
+  shiftCode: string;
+  shiftName: string;
+  plannedStart: string;
+  plannedEnd: string;
+  /** @nullable */
+  actualStart: string | null;
+  /** @nullable */
+  actualEnd: string | null;
+}
+
+export interface AttendancePinInput {
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
+}
+
+export interface AttendancePinResult {
+  employeeId: string;
+  hasPin: boolean;
 }
 
 export interface Department {
@@ -305,6 +389,7 @@ export const MemberRole = {
   owner: 'owner',
   manager: 'manager',
   viewer: 'viewer',
+  kiosk: 'kiosk',
 } as const;
 
 export interface Member {
@@ -482,6 +567,7 @@ export const WorkspaceRole = {
   owner: 'owner',
   manager: 'manager',
   viewer: 'viewer',
+  kiosk: 'kiosk',
 } as const;
 
 export type AlertAcknowledgementEntityType = typeof AlertAcknowledgementEntityType[keyof typeof AlertAcknowledgementEntityType];

@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark, Camera, Printer } from 'lucide-react';
+import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark, Camera, Printer, KeyRound } from 'lucide-react';
 import { requestHrDocumentUpload } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, MonthPicker, EmptyBlock, LoadingBlock, ErrorBlock, Dot } from '@/components/common';
 import { EmployeeForm } from '@/components/employee-form';
@@ -20,11 +22,14 @@ export default function EmployeeProfile() {
   const ws = useWs();
   const [month, setMonth] = useState(currentMonth());
   const [open, setOpen] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
+  const [attendancePin, setAttendancePin] = useState('');
+  const [pinError, setPinError] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const photoInputRef = useRef<HTMLInputElement>(null);
-  const { saveRecord } = useHrMutations();
+  const { saveRecord, setAttendancePin: saveAttendancePin } = useHrMutations();
   const { toast } = useToast();
   const e = ws.employees.find((x) => x.id === params.id);
   const an = useAnalytics({ month, employeeId: params.id });
@@ -37,6 +42,22 @@ export default function EmployeeProfile() {
     document.body.classList.add('print-employee-profile');
     window.addEventListener('afterprint', () => document.body.classList.remove('print-employee-profile'), { once: true });
     window.setTimeout(() => window.print(), 120);
+  };
+  const submitAttendancePin = (event: FormEvent) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(attendancePin)) {
+      setPinError('PIN mora da sadrži tačno 6 cifara.');
+      return;
+    }
+    setPinError('');
+    saveAttendancePin.mutate({ id: params.id, data: { pin: attendancePin } }, {
+      onSuccess: () => {
+        setPinOpen(false);
+        setAttendancePin('');
+        toast({ title: 'PIN za čekiranje je sačuvan' });
+      },
+      onError: (error) => setPinError(error instanceof Error ? error.message : 'PIN nije sačuvan. Pokušajte ponovo.'),
+    });
   };
   useEffect(() => {
     setPhotoFailed(false);
@@ -105,6 +126,7 @@ export default function EmployeeProfile() {
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">„{e.nickname}“ · {pos?.name ?? 'Bez pozicije'} <Badge variant={e.status === 'active' ? 'default' : 'secondary'}>{e.status === 'active' ? 'Aktivan' : e.status === 'former' ? 'Bivši zaposleni' : 'Arhiviran'}</Badge></span>}
         actions={<div className="no-print flex flex-wrap items-center gap-2">
           {money && <Button variant="outline" onClick={printProfile} data-testid="button-print-employee-profile"><Printer className="h-4 w-4 mr-1.5" />Štampa profila</Button>}
+          {ws.role === 'owner' && <Button variant="outline" onClick={() => { setPinError(''); setAttendancePin(''); setPinOpen(true); }} data-testid="button-set-attendance-pin"><KeyRound className="h-4 w-4 mr-1.5" />{e.hasAttendancePin ? 'Promeni PIN' : 'Postavi PIN'}</Button>}
           {can.edit(ws.role) && <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-edit-profile"><Pencil className="h-4 w-4 mr-1.5" />Izmeni</Button>}
           <MonthPicker value={month} onChange={setMonth} />
         </div>} />
@@ -136,6 +158,7 @@ export default function EmployeeProfile() {
               <div className="flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-muted-foreground" /><span className="truncate">{e.email || '—'}</span></div>
               <div className="flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />Od {fmtDate(e.hiredAt)}{e.leftAt ? ` do ${fmtDate(e.leftAt)}` : ''}</div>
               <div className="flex items-center gap-2"><Clock className="h-3.5 w-3.5 text-muted-foreground" />Fond {e.monthlyHours} h mesečno</div>
+              {ws.role === 'owner' && <div className="flex items-center gap-2"><KeyRound className="h-3.5 w-3.5 text-muted-foreground" />Čekiranje: {e.hasAttendancePin ? 'PIN je podešen' : 'PIN nije podešen'}</div>}
             </dl>
             <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">Godišnji ({e.leaveYear ?? '—'})</div><div className="tnum font-semibold text-sm">{e.annualLeaveDays == null ? 'Nije uneto' : `${e.annualLeaveDays} d`}</div></div>
@@ -205,6 +228,26 @@ export default function EmployeeProfile() {
         </div>
       </div>
       <EmployeeForm open={open} onOpenChange={setOpen} employee={e} />
+      <Dialog open={pinOpen} onOpenChange={setPinOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>PIN za čekiranje zaposlenog</DialogTitle>
+            <DialogDescription>Unesite novi šestocifreni PIN. PIN se čuva kao zaštićen zapis i ne može se pregledati, samo promeniti.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitAttendancePin} className="space-y-3">
+            <Input autoFocus type="password" inputMode="numeric" autoComplete="new-password" maxLength={6}
+              value={attendancePin} onChange={(event) => setAttendancePin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="6 cifara" data-testid="input-attendance-pin" />
+            {pinError && <p className="text-xs text-destructive" role="alert">{pinError}</p>}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setPinOpen(false)}>Otkaži</Button>
+              <Button type="submit" disabled={saveAttendancePin.isPending || attendancePin.length !== 6} data-testid="button-save-attendance-pin">
+                {saveAttendancePin.isPending ? 'Čuvanje…' : 'Sačuvaj PIN'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       {money && <section className="print-only employee-profile-print">
         <h1>Profil zaposlenog</h1>
         <EmployeePrintCard employee={e} includeHistory />

@@ -23,6 +23,59 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workspace"}
+  /hr/kiosk/roster:
+    get:
+      operationId: getKioskRoster
+      responses:
+        "200":
+          description: Active employees with attendance PINs; minimal data for the kiosk
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: "#/components/schemas/KioskEmployee"}}
+  /hr/kiosk/verify:
+    post:
+      operationId: verifyKioskEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/KioskVerifyInput"}
+      responses:
+        "200":
+          description: Employee's current or open overnight shifts after PIN verification
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/KioskVerifyResult"}
+  /hr/kiosk/punch:
+    post:
+      operationId: punchKioskShift
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/KioskPunchInput"}
+      responses:
+        "200":
+          description: Actual arrival or departure time saved on the planned shift
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/KioskPunchResult"}
+  /hr/employees/{id}/attendance-pin:
+    put:
+      operationId: setEmployeeAttendancePin
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AttendancePinInput"}
+      responses:
+        "200":
+          description: New employee attendance PIN saved as a salted hash
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AttendancePinResult"}
   /hr/records/{kind}:
     post:
       operationId: saveRecord
@@ -328,6 +381,74 @@ components:
         demo: {type: boolean}
         version: {type: integer}
         hasProfilePhoto: {type: boolean}
+        hasAttendancePin: {type: boolean, description: Owner-only status; the PIN itself is never returned}
+    KioskEmployee:
+      type: object
+      required: [id, firstName, lastName, nickname]
+      properties:
+        id: {type: string}
+        firstName: {type: string}
+        lastName: {type: string}
+        nickname: {type: string}
+    KioskShift:
+      type: object
+      required: [id, date, departmentName, shiftCode, shiftName, plannedStart, plannedEnd, actualStart, actualEnd, canClockIn, canClockOut]
+      properties:
+        id: {type: string}
+        date: {type: string}
+        departmentName: {type: string}
+        shiftCode: {type: string}
+        shiftName: {type: string}
+        plannedStart: {type: string}
+        plannedEnd: {type: string}
+        actualStart: {type: ["string", "null"]}
+        actualEnd: {type: ["string", "null"]}
+        canClockIn: {type: boolean}
+        canClockOut: {type: boolean}
+    KioskVerifyInput:
+      type: object
+      required: [employeeId, pin]
+      properties:
+        employeeId: {type: string}
+        pin: {type: string, pattern: "^[0-9]{6}$"}
+    KioskVerifyResult:
+      type: object
+      required: [employee, shifts]
+      properties:
+        employee: {$ref: "#/components/schemas/KioskEmployee"}
+        shifts: {type: array, items: {$ref: "#/components/schemas/KioskShift"}}
+    KioskPunchInput:
+      type: object
+      required: [employeeId, pin, entryId, action]
+      properties:
+        employeeId: {type: string}
+        pin: {type: string, pattern: "^[0-9]{6}$"}
+        entryId: {type: string}
+        action: {type: string, enum: [start, end]}
+    KioskPunchResult:
+      type: object
+      required: [action, date, departmentName, shiftCode, shiftName, plannedStart, plannedEnd, actualStart, actualEnd]
+      properties:
+        action: {type: string, enum: [start, end]}
+        date: {type: string}
+        departmentName: {type: string}
+        shiftCode: {type: string}
+        shiftName: {type: string}
+        plannedStart: {type: string}
+        plannedEnd: {type: string}
+        actualStart: {type: ["string", "null"]}
+        actualEnd: {type: ["string", "null"]}
+    AttendancePinInput:
+      type: object
+      required: [pin]
+      properties:
+        pin: {type: string, pattern: "^[0-9]{6}$"}
+    AttendancePinResult:
+      type: object
+      required: [employeeId, hasPin]
+      properties:
+        employeeId: {type: string}
+        hasPin: {type: boolean}
     Department:
       type: object
       required: [id, name, color, version]
@@ -424,7 +545,7 @@ components:
       properties:
         id: {type: string}
         email: {type: string}
-        role: {type: string, enum: [owner, manager, viewer]}
+        role: {type: string, enum: [owner, manager, viewer, kiosk]}
         version: {type: integer}
     Contract:
       type: object
@@ -516,7 +637,7 @@ components:
       type: object
       required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, payrollPayments, employeeLoans, offDayResolutions, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollRuns, audit]
       properties:
-        role: {type: string, enum: [owner, manager, viewer]}
+        role: {type: string, enum: [owner, manager, viewer, kiosk]}
         settings: {$ref: "#/components/schemas/Settings"}
         employees: {type: array, items: {$ref: "#/components/schemas/Employee"}}
         departments: {type: array, items: {$ref: "#/components/schemas/Department"}}

@@ -346,16 +346,16 @@ export default function SchedulePage() {
                               <div className="flex min-w-[34px] flex-col gap-0.5">
                                 {cellEntries.map((en, index) => {
                                   const t = typeMap.get(en.shiftTypeId);
-                                  const hasActual = !!(en.actualStart && en.actualEnd);
+                                  const hasActual = Boolean(en.actualStart || en.actualEnd);
                                   return (
                                     <button key={en.id} type="button" onClick={() => setTarget({
                                       employee: e, date: day, entry: en, departmentId: en.departmentId ?? e.departmentId, entriesForDay,
                                     })}
-                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${hasActual ? ` · ostv. ${en.actualStart}–${en.actualEnd}` : ''}${en.note ? ` · ${en.note}` : ''}`}
-                                      className="relative h-7 w-full rounded-md text-[10px] font-semibold tnum transition-all hover:shadow focus:outline-none focus:ring-2 focus:ring-primary"
+                                      title={`${t?.name ?? ''} ${en.plannedStart ?? ''}–${en.plannedEnd ?? ''}${hasActual ? ` · stvarno ${en.actualStart ?? '—'}–${en.actualEnd ?? 'u toku'}` : ''}${en.note ? ` · ${en.note}` : ''}`}
+                                      className={`relative ${hasActual ? 'h-9' : 'h-7'} w-full rounded-md text-[10px] font-semibold tnum transition-all hover:shadow focus:outline-none focus:ring-2 focus:ring-primary`}
                                       style={{ background: `${t?.color ?? '#94a3b8'}22`, color: t?.color ?? undefined, boxShadow: `inset 0 0 0 1px ${t?.color ?? '#94a3b8'}55` }}
                                       data-testid={index === 0 ? `cell-${e.id}-${day}` : `cell-${e.id}-${day}-${en.id}`}>
-                                      {t?.code ?? '?'}
+                                      {hasActual ? <span className="flex h-full flex-col items-center justify-center leading-tight"><span>{t?.code ?? '?'}</span><span className="text-[8px] font-medium">{en.actualStart ?? '—'}–{en.actualEnd ?? '…'}</span></span> : t?.code ?? '?'}
                                       {hasActual && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />}
                                       {en.note && <span className="absolute left-0.5 bottom-0.5 h-1 w-1 rounded-full bg-amber-500" />}
                                     </button>
@@ -413,7 +413,7 @@ export default function SchedulePage() {
                 <td>{entry.plannedStart ?? '—'}–{entry.plannedEnd ?? '—'}</td>
                 <td>{daily.overtime > 0 ? `${fmtNum(daily.overtime)} h` : '—'}</td>
                 <td>{daily.shortfall > 0 ? `${fmtNum(daily.shortfall)} h` : '—'}</td>
-                <td>{entry.actualStart && entry.actualEnd ? `${entry.actualStart}–${entry.actualEnd}` : 'Nije posebno uneto'}</td>
+                <td>{entry.actualStart || entry.actualEnd ? `${entry.actualStart ?? '—'}–${entry.actualEnd ?? 'odlazak nije unet'}` : 'Nije posebno uneto'}</td>
                 <td>{entry.note ?? ''}</td>
               </tr>;
             })}</tbody>

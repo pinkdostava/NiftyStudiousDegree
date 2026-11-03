@@ -52,4 +52,6 @@ export interface Employee {
   demo: boolean;
   version: number;
   hasProfilePhoto?: boolean;
+  /** Owner-only status; the PIN itself is never returned */
+  hasAttendancePin?: boolean;
 }

@@ -2,7 +2,7 @@ import { clerkClient, getAuth } from "@clerk/express";
 import type { Request, Response, NextFunction } from "express";
 import { records, HrError } from "../lib/hr-store";
 
-export type HrRole = "owner" | "manager" | "viewer";
+export type HrRole = "owner" | "manager" | "viewer" | "kiosk";
 declare global {
   namespace Express { interface Request { hr: { userId: string; role: HrRole }; } }
 }

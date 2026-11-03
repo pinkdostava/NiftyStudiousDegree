@@ -86,7 +86,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     note: z.string().max(20000).default("") }),
   employeeLoans: z.object({ ...base, employeeId: name, principal: money.min(0.01, "Iznos pozajmice mora biti najmanje 0,01 RSD."),
     startMonth: month, months: z.coerce.number().int().min(1).max(120), note: z.string().max(20000).default("") }),
-  members: z.object({ ...base, email: z.string().trim().toLowerCase().email(), role: z.enum(["owner", "manager", "viewer"]) }),
+  members: z.object({ ...base, email: z.string().trim().toLowerCase().email(), role: z.enum(["owner", "manager", "viewer", "kiosk"]) }),
   contracts: z.object({ ...base, employeeId: name,
     type: z.enum(["indefinite", "fixed_term", "temporary", "student", "other"]),
     customTypeName: z.string().max(240).default(""),

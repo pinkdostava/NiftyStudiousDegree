@@ -62,9 +62,12 @@ export function redact(all: Data[], role: string): Data[] {
     delete out.objectPath;
     if (r.kind === "employees") {
       out.hasProfilePhoto = role !== "viewer" && Boolean(out.profilePhotoObjectPath);
+      if (role === "owner") out.hasAttendancePin = Boolean(out.attendancePinHash && out.attendancePinSalt);
       delete out.profilePhotoObjectPath;
       delete out.profilePhotoMimeType;
       delete out.profilePhotoSizeBytes;
+      delete out.attendancePinHash;
+      delete out.attendancePinSalt;
       if (role !== "owner") {
         delete out.contractDurationMonths;
         delete out.contractRenewalAnchorDate;
@@ -100,7 +103,7 @@ router.get("/workspace", async (req, res) => {
       const snapshot = unseal(r.payload);
       const before = snapshot.before ?? {}, after = snapshot.after ?? {};
       const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k =>
-        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "address", "slavaName", "slavaMonthDay", "contractDurationMonths", "contractRenewalAnchorDate", "sanitaryExamDate", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
+        !["kind", "version", "id", "salary", "hourlyRate", "bankAccount", "address", "slavaName", "slavaMonthDay", "contractDurationMonths", "contractRenewalAnchorDate", "sanitaryExamDate", "attendancePinHash", "attendancePinSalt", "amount", "breakMinutes", "actualBreakMinutes"].includes(k) &&
         JSON.stringify(before[k]) !== JSON.stringify(after[k]));
       return { id: r.id, actor: r.actor, entity: r.entity, entityId: r.entity_id, action: r.action,
         createdAt: r.created_at.toISOString(), detail: fields.length ? `Promenjena polja: ${fields.join(", ")}` : "Promena je zabeležena." };
@@ -148,6 +151,10 @@ router.post("/records/:kind", async (req, res) => {
     if (input.id && !old) throw new HrError(404, "Podatak nije pronađen.");
     if (old) input.demo = old.demo ?? false;
     if (kind === "employees") {
+        // Attendance PIN credentials are managed through their dedicated
+        // owner-only endpoint and must survive ordinary profile edits.
+        input.attendancePinHash = old?.attendancePinHash ?? "";
+        input.attendancePinSalt = old?.attendancePinSalt ?? "";
       if (!all.some(r => r.kind === "departments" && r.id === input.departmentId)) throw new HrError(400, "Izaberite postojeći sektor.");
       if (input.positionId && !all.some(r => r.kind === "positions" && r.id === input.positionId && r.departmentId === input.departmentId)) throw new HrError(400, "Pozicija ne pripada izabranom sektoru.");
       if (all.some(r => r.kind === kind && r.id !== input.id && r.nickname.toLocaleLowerCase("sr-Latn") === input.nickname.toLocaleLowerCase("sr-Latn"))) throw new HrError(409, "Nadimak je već u upotrebi.");

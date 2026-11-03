@@ -12,4 +12,5 @@ export const WorkspaceRole = {
   owner: 'owner',
   manager: 'manager',
   viewer: 'viewer',
+  kiosk: 'kiosk',
 } as const;

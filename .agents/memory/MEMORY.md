@@ -1,4 +1,4 @@
-- [HR privacy boundary](hr-privacy-boundary.md) — HR data stays role-restricted; AI may use relevant sensitive records only for the owner's approved, owner-only assistant.
+- [HR privacy boundary](hr-privacy-boundary.md) — Keep HR records role-restricted; shared attendance tablets use a kiosk-only account and employee PINs.
 - [Fixed-term renewal dates](fixed-term-renewal-dates.md) — assume contracts renew on recurring hire-date cycles until the owner enters a new date for a changed contract.
 - [Sanitary renewal cycle](sanitary-renewal-cycle.md) — advance the next reminder every six months after it becomes due, without implying a completed exam.
 - [Schedule hours rule](schedule-hours-rule.md) — every saved work shift counts in calculations; use actual times when entered, otherwise the planned shift.

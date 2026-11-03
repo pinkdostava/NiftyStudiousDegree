@@ -15,6 +15,7 @@ import {
   useCopySchedule,
   useManageDemo,
   useSavePayrollRun,
+  useSetEmployeeAttendancePin,
 } from '@workspace/api-client-react';
 import type { GetAnalyticsParams } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -71,5 +72,6 @@ export function useHrMutations() {
     copySchedule: useCopySchedule(opts),
     manageDemo: useManageDemo(opts),
     savePayrollRun: useSavePayrollRun(opts),
+    setAttendancePin: useSetEmployeeAttendancePin(opts),
   };
 }

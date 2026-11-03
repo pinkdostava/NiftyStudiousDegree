@@ -17,7 +17,7 @@ export const can = {
   settings: (r?: Role) => r === 'owner',
 };
 
-export const roleLabel: Record<MemberRole, string> = { owner: 'Vlasnik', manager: 'Menadžer', viewer: 'Pregled' };
+export const roleLabel: Record<MemberRole, string> = { owner: 'Vlasnik', manager: 'Menadžer', viewer: 'Pregled', kiosk: 'Samo čekiranje' };
 export const leaveTypeLabel: Record<LeaveType, string> = { vacation: 'Godišnji odmor', sick: 'Bolovanje', other: 'Ostalo' };
 export const leaveStatusLabel: Record<LeaveStatus, string> = { pending: 'Na čekanju', approved: 'Odobreno', rejected: 'Odbijeno' };
 export const categoryLabel: Record<ShiftTypeCategory, string> = { work: 'Rad', off: 'Slobodan dan', vacation: 'Godišnji', sick: 'Bolovanje', other: 'Ostalo', slava: 'Plaćena slava' };

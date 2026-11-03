@@ -13,6 +13,7 @@ import { roleLabel, errorStatus } from '@/lib/hr';
 import { ErrorBlock } from '@/components/common';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import KioskPage from '@/pages/kiosk';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -134,6 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (st === 403) return <NoAccess />;
   if (ws.isError || !ws.data) return <div className="min-h-[100dvh] grid place-items-center p-6"><div className="max-w-md w-full"><ErrorBlock error={ws.error} onRetry={() => ws.refetch()} /></div></div>;
   const data = ws.data;
+  if (data.role === 'kiosk') return <KioskPage />;
 
   return (
     <WsContext.Provider value={data}>

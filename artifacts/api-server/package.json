@@ -9,6 +9,7 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "test:sick-pay": "tsx --test tests/hr-hours-sick.test.ts",
     "test:payroll-runs": "tsx --test tests/hr-payroll-runs.test.ts",
+    "test:kiosk": "tsx --test tests/hr-kiosk-pin.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

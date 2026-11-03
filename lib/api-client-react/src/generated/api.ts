@@ -26,6 +26,8 @@ import type {
 import type {
   ActionResult,
   Analytics,
+  AttendancePinInput,
+  AttendancePinResult,
   CopyInput,
   DemoInput,
   DocumentUploadInput,
@@ -35,6 +37,11 @@ import type {
   GetHrSheetsMetadataParams,
   GetScheduleParams,
   HealthStatus,
+  KioskEmployee,
+  KioskPunchInput,
+  KioskPunchResult,
+  KioskVerifyInput,
+  KioskVerifyResult,
   PayrollRun,
   PayrollRunInput,
   PreviewHrSheetsImportParams,
@@ -267,6 +274,348 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
 
 
 
+
+export const getGetKioskRosterUrl = () => {
+
+
+
+
+  return `/api/hr/kiosk/roster`
+}
+
+export const getKioskRoster = async ( options?: Parameters<typeof customFetch>[1]): Promise<KioskEmployee[]> => {
+
+  return customFetch<KioskEmployee[]>(getGetKioskRosterUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetKioskRosterQueryKey = () => {
+    return [
+    `/api/hr/kiosk/roster`
+    ] as const;
+    }
+
+
+export const getGetKioskRosterQueryOptions = <TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetKioskRosterQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKioskRoster>>> = ({ signal }) => getKioskRoster({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetKioskRosterQueryResult = NonNullable<Awaited<ReturnType<typeof getKioskRoster>>>
+export type GetKioskRosterQueryError = ErrorType<unknown>
+
+
+export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getKioskRoster>>,
+          TError,
+          Awaited<ReturnType<typeof getKioskRoster>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getKioskRoster>>,
+          TError,
+          Awaited<ReturnType<typeof getKioskRoster>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetKioskRosterQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getVerifyKioskEmployeeUrl = () => {
+
+
+
+
+  return `/api/hr/kiosk/verify`
+}
+
+export const verifyKioskEmployee = async (kioskVerifyInput: KioskVerifyInput, options?: Parameters<typeof customFetch>[1]): Promise<KioskVerifyResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<KioskVerifyResult>(getVerifyKioskEmployeeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(kioskVerifyInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyKioskEmployeeMutationKey = () => ['verifyKioskEmployee'] as const;
+
+export const getVerifyKioskEmployeeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyKioskEmployee>>, TError,VerifyKioskEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyKioskEmployee>>, TError,VerifyKioskEmployeeMutationVariables, TContext> => {
+
+const mutationKey = getVerifyKioskEmployeeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyKioskEmployee>>, VerifyKioskEmployeeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyKioskEmployee(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyKioskEmployeeMutationResult = NonNullable<Awaited<ReturnType<typeof verifyKioskEmployee>>>
+    export type VerifyKioskEmployeeMutationBody = BodyType<KioskVerifyInput>
+    export type VerifyKioskEmployeeMutationError = ErrorType<unknown>
+    export type VerifyKioskEmployeeMutationVariables = {data: BodyType<KioskVerifyInput>}
+
+    export const useVerifyKioskEmployee = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyKioskEmployee>>, TError,VerifyKioskEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyKioskEmployee>>,
+        TError,
+        VerifyKioskEmployeeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyKioskEmployeeMutationOptions(options), queryClient);
+    }
+
+export const getPunchKioskShiftUrl = () => {
+
+
+
+
+  return `/api/hr/kiosk/punch`
+}
+
+export const punchKioskShift = async (kioskPunchInput: KioskPunchInput, options?: Parameters<typeof customFetch>[1]): Promise<KioskPunchResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<KioskPunchResult>(getPunchKioskShiftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(kioskPunchInput)
+  }
+);}
+
+
+
+
+
+export const getPunchKioskShiftMutationKey = () => ['punchKioskShift'] as const;
+
+export const getPunchKioskShiftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof punchKioskShift>>, TError,PunchKioskShiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof punchKioskShift>>, TError,PunchKioskShiftMutationVariables, TContext> => {
+
+const mutationKey = getPunchKioskShiftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof punchKioskShift>>, PunchKioskShiftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  punchKioskShift(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PunchKioskShiftMutationResult = NonNullable<Awaited<ReturnType<typeof punchKioskShift>>>
+    export type PunchKioskShiftMutationBody = BodyType<KioskPunchInput>
+    export type PunchKioskShiftMutationError = ErrorType<unknown>
+    export type PunchKioskShiftMutationVariables = {data: BodyType<KioskPunchInput>}
+
+    export const usePunchKioskShift = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof punchKioskShift>>, TError,PunchKioskShiftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof punchKioskShift>>,
+        TError,
+        PunchKioskShiftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPunchKioskShiftMutationOptions(options), queryClient);
+    }
+
+export const getSetEmployeeAttendancePinUrl = (id: string,) => {
+
+
+
+
+  return `/api/hr/employees/${id}/attendance-pin`
+}
+
+export const setEmployeeAttendancePin = async (id: string,
+    attendancePinInput: AttendancePinInput, options?: Parameters<typeof customFetch>[1]): Promise<AttendancePinResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AttendancePinResult>(getSetEmployeeAttendancePinUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(attendancePinInput)
+  }
+);}
+
+
+
+
+
+export const getSetEmployeeAttendancePinMutationKey = () => ['setEmployeeAttendancePin'] as const;
+
+export const getSetEmployeeAttendancePinMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setEmployeeAttendancePin>>, TError,SetEmployeeAttendancePinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setEmployeeAttendancePin>>, TError,SetEmployeeAttendancePinMutationVariables, TContext> => {
+
+const mutationKey = getSetEmployeeAttendancePinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setEmployeeAttendancePin>>, SetEmployeeAttendancePinMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setEmployeeAttendancePin(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetEmployeeAttendancePinMutationResult = NonNullable<Awaited<ReturnType<typeof setEmployeeAttendancePin>>>
+    export type SetEmployeeAttendancePinMutationBody = BodyType<AttendancePinInput>
+    export type SetEmployeeAttendancePinMutationError = ErrorType<unknown>
+    export type SetEmployeeAttendancePinMutationVariables = {id: string;data: BodyType<AttendancePinInput>}
+
+    export const useSetEmployeeAttendancePin = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setEmployeeAttendancePin>>, TError,SetEmployeeAttendancePinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setEmployeeAttendancePin>>,
+        TError,
+        SetEmployeeAttendancePinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetEmployeeAttendancePinMutationOptions(options), queryClient);
+    }
 
 export const getSaveRecordUrl = (kind: 'employees' | 'departments' | 'positions' | 'shiftTypes' | 'leaves' | 'adjustments' | 'members' | 'contracts' | 'documents' | 'alertAcknowledgements' | 'sheetSyncConfigs' | 'salaryChanges' | 'transportChanges' | 'payrollPayments' | 'employeeLoans' | 'offDayResolutions',) => {
 

@@ -70,7 +70,7 @@ export const getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownActualCashPa
 
 
 export const GetWorkspaceResponse = zod.object({
-  "role": zod.enum(['owner', 'manager', 'viewer']),
+  "role": zod.enum(['owner', 'manager', 'viewer', 'kiosk']),
   "settings": zod.object({
   "restaurantName": zod.string(),
   "setupComplete": zod.boolean(),
@@ -123,7 +123,8 @@ export const GetWorkspaceResponse = zod.object({
   "note": zod.string().optional(),
   "demo": zod.boolean(),
   "version": zod.number().int(),
-  "hasProfilePhoto": zod.boolean().optional()
+  "hasProfilePhoto": zod.boolean().optional(),
+  "hasAttendancePin": zod.boolean().optional().describe('Owner-only status; the PIN itself is never returned')
 })),
   "departments": zod.array(zod.object({
   "id": zod.string(),
@@ -202,7 +203,7 @@ export const GetWorkspaceResponse = zod.object({
   "members": zod.array(zod.object({
   "id": zod.string(),
   "email": zod.string(),
-  "role": zod.enum(['owner', 'manager', 'viewer']),
+  "role": zod.enum(['owner', 'manager', 'viewer', 'kiosk']),
   "version": zod.number().int()
 })),
   "contracts": zod.array(zod.object({
@@ -399,6 +400,86 @@ export const GetWorkspaceResponse = zod.object({
   "createdAt": zod.string(),
   "detail": zod.string()
 }))
+})
+
+
+export const GetKioskRosterResponseItem = zod.object({
+  "id": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "nickname": zod.string()
+})
+export const GetKioskRosterResponse = zod.array(GetKioskRosterResponseItem)
+
+
+export const verifyKioskEmployeeBodyPinRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const VerifyKioskEmployeeBody = zod.object({
+  "employeeId": zod.string(),
+  "pin": zod.string().regex(verifyKioskEmployeeBodyPinRegExp)
+})
+
+export const VerifyKioskEmployeeResponse = zod.object({
+  "employee": zod.object({
+  "id": zod.string(),
+  "firstName": zod.string(),
+  "lastName": zod.string(),
+  "nickname": zod.string()
+}),
+  "shifts": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string(),
+  "departmentName": zod.string(),
+  "shiftCode": zod.string(),
+  "shiftName": zod.string(),
+  "plannedStart": zod.string(),
+  "plannedEnd": zod.string(),
+  "actualStart": zod.string().nullable(),
+  "actualEnd": zod.string().nullable(),
+  "canClockIn": zod.boolean(),
+  "canClockOut": zod.boolean()
+}))
+})
+
+
+export const punchKioskShiftBodyPinRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const PunchKioskShiftBody = zod.object({
+  "employeeId": zod.string(),
+  "pin": zod.string().regex(punchKioskShiftBodyPinRegExp),
+  "entryId": zod.string(),
+  "action": zod.enum(['start', 'end'])
+})
+
+export const PunchKioskShiftResponse = zod.object({
+  "action": zod.enum(['start', 'end']),
+  "date": zod.string(),
+  "departmentName": zod.string(),
+  "shiftCode": zod.string(),
+  "shiftName": zod.string(),
+  "plannedStart": zod.string(),
+  "plannedEnd": zod.string(),
+  "actualStart": zod.string().nullable(),
+  "actualEnd": zod.string().nullable()
+})
+
+
+export const SetEmployeeAttendancePinParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setEmployeeAttendancePinBodyPinRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const SetEmployeeAttendancePinBody = zod.object({
+  "pin": zod.string().regex(setEmployeeAttendancePinBodyPinRegExp)
+})
+
+export const SetEmployeeAttendancePinResponse = zod.object({
+  "employeeId": zod.string(),
+  "hasPin": zod.boolean()
 })
 
 

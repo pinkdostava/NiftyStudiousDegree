@@ -54,6 +54,7 @@ export default function Landing() {
                   ['Vlasnik', 'Sve, uključujući zarade, pravila obračuna i korisnike.'],
                   ['Menadžer', 'Zaposleni, raspored i odsustva, bez uvida u zarade.'],
                   ['Pregled', 'Samo čitanje, iznosi zarada skriveni.'],
+                  ['Čekiranje', 'Zajednički tablet i lični PIN; samo dolazak i odlazak.'],
                 ].map(([r, d], i) => (
                   <li key={r} className="flex gap-3">
                     <span className="tnum grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent text-[11px] font-semibold text-accent-foreground">{i + 1}</span>

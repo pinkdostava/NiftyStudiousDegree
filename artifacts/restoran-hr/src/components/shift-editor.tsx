@@ -147,7 +147,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     if (!target) return;
     if (!target.employee && !employeeId) return setErr({ msg: 'Izaberite zaposlenog.', conflict: false });
     if (!shiftTypeId) return setErr({ msg: 'Izaberite tip smene.', conflict: false });
-    if (hasActual && (!as || !ae)) return setErr({ msg: 'Za ostvareno vreme unesite i početak i kraj, ili isključite evidenciju.', conflict: false });
+    if (hasActual && !as) return setErr({ msg: 'Za ostvareno vreme unesite početak smene.', conflict: false });
     if (otherSameDayEntries.length && blockedByOtherCategory) {
       return setErr({ msg: 'Slobodan dan ili odsustvo ne može da postoji uz drugu dodelu istog dana.', conflict: true });
     }
@@ -255,7 +255,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
             </div>
             <div className="rounded-lg border p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <div><div className="text-xs font-semibold">Stvarno vreme</div><div className="text-[11px] text-muted-foreground">Uneto stvarno vreme ima prednost nad planiranim vremenom u obračunu.</div></div>
+                <div><div className="text-xs font-semibold">Stvarno vreme</div><div className="text-[11px] text-muted-foreground">Obračun koristi stvarno vreme kada unesete početak i kraj smene.</div></div>
                 <Switch checked={hasActual} onCheckedChange={setHasActual} data-testid="switch-actual" />
               </div>
               {hasActual && (
