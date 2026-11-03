@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildHrAssistantContext } from "../src/lib/hr-assistant-context";
+import { buildHrAssistantContext, resolveAssistantMonth } from "../src/lib/hr-assistant-context";
 
 const employees = [
   { id: "emp-r", alias: "ZAPOSLENI_001", name: "Ratka Kovačević", nickname: "Ratka" },
@@ -25,7 +25,7 @@ const all = [
   { id: "sheets", kind: "sheetSyncConfigs", spreadsheetUrl: "https://docs.google.com/spreadsheets/d/private" },
 ];
 
-function contextFor(content: string, month = "2026-10") {
+function contextFor(content: string, month = "2026-10", auditRecords: any[] = []) {
   return buildHrAssistantContext({
     month,
     messages: [{ role: "user", content }],
@@ -38,6 +38,7 @@ function contextFor(content: string, month = "2026-10") {
     rules: { currency: "RSD", dailyOvertimeHours: 8.5 },
     report: { month, totals: {}, previousTotals: {}, yearly: [], departmentTotals: [], rows: [], rules: "test" },
     employees,
+    auditRecords,
   });
 }
 
@@ -69,4 +70,17 @@ test("cross-employee contract questions include relevant fields without unrelate
 test("the chosen month is the default schedule range", () => {
   const context = contextFor("Prikaži raspored za Ratku");
   assert.deepEqual(context.schedule.map(item => item.date), ["2026-10-01"]);
+});
+
+test("an explicit Serbian month overrides the picker month", () => {
+  assert.equal(resolveAssistantMonth([{ role: "user", content: "Prikaži raspored za septembar 2026." }], "2026-10"), "2026-09");
+});
+
+test("employee history includes only changes linked to that employee", () => {
+  const context = contextFor("Prikaži istoriju izmena za Ratku", "2026-10", [
+    { employeeId: "emp-r", changedBy: "owner@example.com", changedAt: "2026-10-01T10:00:00Z", action: "Izmena" },
+    { employeeId: "emp-m", changedBy: "manager@example.com", changedAt: "2026-10-02T10:00:00Z", action: "Izmena" },
+  ]);
+  assert.equal(context.recentChanges.length, 1);
+  assert.equal(context.recentChanges[0].employeeId, "ZAPOSLENI_001");
 });

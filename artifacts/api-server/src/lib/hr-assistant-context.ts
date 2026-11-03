@@ -43,6 +43,11 @@ export function resolveAssistantMonth(messages: { role: string; content: string 
   return fallbackMonth;
 }
 
+export function assistantQueryNeedsHistory(messages: { role: string; content: string }[]) {
+  const text = messages.filter(message => message.role === "user").map(message => message.content).join("\n");
+  return contains(text, /(istorij|prethodn|ranije|promen|izmen|svih mesec|od pocetka|celokupna istorija|sve informacije|svi podaci|sve podatke)/);
+}
+
 function cleanValue(
   value: unknown,
   key: string,
@@ -100,6 +105,7 @@ export function buildHrAssistantContext(input: {
   rules: Data;
   report: Data;
   employees: AssistantEmployee[];
+  auditRecords?: Data[];
 }) {
   const userQuery = input.messages.filter(message => message.role === "user").map(message => message.content).join("\n");
   const broad = contains(userQuery, /(sve informacije|svi podaci|sve podatke|cela evidencija|celu bazu|ceo program|sve iz programa|sve sto postoji|sve što postoji)/);
@@ -127,7 +133,7 @@ export function buildHrAssistantContext(input: {
   const matchedEmployees = input.employees.filter(employee =>
     new RegExp(`\\b${employee.alias}\\b`, "i").test(safeQuery));
   const hasNamedEmployee = matchedEmployees.length > 0;
-  const queryNeedsPeople = broad || fullEmployeeList || hasNamedEmployee ||
+  const queryNeedsPeople = broad || historyQuery || fullEmployeeList || hasNamedEmployee ||
     payrollQuery || scheduleQuery || contractQuery || employeeQuery;
   const selectedEmployees = hasNamedEmployee
     ? matchedEmployees
@@ -144,7 +150,7 @@ export function buildHrAssistantContext(input: {
   const aliasesById = new Map(input.employees.map(employee => [employee.id, employee]));
   const availableKinds = new Set(ALWAYS_AVAILABLE);
 
-  if (broad || hasNamedEmployee) {
+  if (broad || historyQuery || hasNamedEmployee) {
     for (const record of input.all) if (record.kind !== SHEETS_KIND) availableKinds.add(record.kind);
   } else {
     if (payrollQuery) ["adjustments", "payrollPayments", "employeeLoans", "offDayResolutions", "salaryChanges",
@@ -164,6 +170,11 @@ export function buildHrAssistantContext(input: {
       (record.endDate < `${selectedMonth}-01` || record.startDate > `${selectedMonth}-31`)) return false;
     return true;
   });
+  const auditRecords = (input.auditRecords ?? []).filter(record => {
+    if (!broad && !historyQuery) return false;
+    if (!hasNamedEmployee || broad) return true;
+    return typeof record.employeeId === "string" && selectedIds.has(record.employeeId);
+  }).slice(0, 100);
 
   const employees = selectedEmployees.map(employeeRef => {
     const source = input.all.find(record => record.kind === "employees" && record.id === employeeRef.id);
@@ -230,6 +241,7 @@ export function buildHrAssistantContext(input: {
       }
       return cleanValue(source, "", aliasesById, departmentsById, positionsById, shiftsById);
     }),
+    recentChanges: auditRecords.map(record => cleanValue(record, "", aliasesById, departmentsById, positionsById, shiftsById)),
     scheduleWindow,
     schedule: scheduleRecords,
     monthlyAnalytics,

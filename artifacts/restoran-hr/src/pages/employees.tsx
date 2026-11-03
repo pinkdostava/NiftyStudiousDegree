@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { Plus, Search, Pencil, Archive, ArchiveRestore, Trash2, Users, UserX } from 'lucide-react';
+import { Plus, Search, Pencil, Archive, ArchiveRestore, Trash2, Users, UserX, Printer } from 'lucide-react';
 import type { Employee } from '@workspace/api-client-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { useWs } from '@/components/app-shell';
 import { normalizeSearchText } from '@/components/searchable-select';
 import { PageHeader, EmptyBlock, ConfirmButton, Dot, ReadOnlyNote } from '@/components/common';
 import { EmployeeForm } from '@/components/employee-form';
+import { EmployeePrintCard } from '@/components/employee-print-card';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { can, currentMonth, fullName, initials, fmtDate, fmtMoney } from '@/lib/hr';
@@ -64,11 +65,22 @@ export default function EmployeesPage() {
   const activeCount = ws.employees.filter((e) => e.status === 'active').length;
   const formerCount = ws.employees.filter((e) => e.status === 'former').length;
   const archivedCount = ws.employees.filter((e) => e.status === 'inactive').length;
+  const printEmployees = useMemo(() => [...ws.employees].sort((a, b) =>
+    a.lastName.localeCompare(b.lastName, 'sr') || a.firstName.localeCompare(b.firstName, 'sr')),
+  [ws.employees]);
+  const printAllEmployees = () => {
+    document.body.classList.add('print-employee-directory');
+    window.addEventListener('afterprint', () => document.body.classList.remove('print-employee-directory'), { once: true });
+    window.setTimeout(() => window.print(), 120);
+  };
 
   return (
     <div>
       <PageHeader eyebrow="Osoblje" title="Zaposleni" subtitle={`${activeCount} aktivnih · ${formerCount} bivših · ${archivedCount} arhiviranih. Istorija zaposlenih ostaje sačuvana.`}
-        actions={editable && <Button onClick={() => { setEditing(null); setOpen(true); }} disabled={ws.departments.length === 0} data-testid="button-add-employee"><Plus className="h-4 w-4 mr-1.5" />Novi zaposleni</Button>} />
+        actions={<div className="flex flex-wrap items-center gap-2">
+          {money && <Button variant="outline" onClick={printAllEmployees} data-testid="button-print-all-employees"><Printer className="h-4 w-4 mr-1.5" />Štampa svih</Button>}
+          {editable && <Button onClick={() => { setEditing(null); setOpen(true); }} disabled={ws.departments.length === 0} data-testid="button-add-employee"><Plus className="h-4 w-4 mr-1.5" />Novi zaposleni</Button>}
+        </div>} />
       {!editable && <ReadOnlyNote />}
       {editable && ws.departments.length === 0 && <div className="mb-4 rounded-lg border bg-accent/60 px-3 py-2 text-xs">Prvo dodajte bar jedan sektor u <Link href="/departments" className="font-semibold underline">Sektorima</Link>.</div>}
 
@@ -147,6 +159,11 @@ export default function EmployeesPage() {
       )}
       <EmployeeForm open={open} onOpenChange={setOpen} employee={editing}
         onStatusSaved={(savedStatus) => { if (editing && savedStatus !== editing.status) setStatus(savedStatus); }} />
+      {money && <section className="print-only employee-directory-print">
+        <h1>Spisak svih zaposlenih</h1>
+        <p>{printEmployees.length} zaposlenih · svi statusi · štampano {new Intl.DateTimeFormat('sr-Latn-RS', { dateStyle: 'long' }).format(new Date())}</p>
+        {printEmployees.map(employee => <EmployeePrintCard key={employee.id} employee={employee} />)}
+      </section>}
     </div>
   );
 }

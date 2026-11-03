@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Link, useParams } from 'wouter';
-import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark, Camera } from 'lucide-react';
+import { ArrowLeft, Pencil, Phone, Mail, CalendarDays, Clock, Moon, Timer, Landmark, Camera, Printer } from 'lucide-react';
 import { requestHrDocumentUpload } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, Stat, MonthPicker, EmptyBlock, LoadingBlock, ErrorBlock, Dot } from '@/components/common';
 import { EmployeeForm } from '@/components/employee-form';
+import { EmployeePrintCard } from '@/components/employee-print-card';
 import { EmployeeDossier } from '@/components/employee-dossier';
 import { CalcTable } from '@/components/calc-drilldown';
 import { useAnalytics } from '@/hooks/use-hr';
@@ -32,6 +33,11 @@ export default function EmployeeProfile() {
   const adjustments = useMemo(() => ws.adjustments.filter((a) => a.employeeId === params.id).sort((a, b) => b.month.localeCompare(a.month)), [ws.adjustments, params.id]);
   const salaryHistory = useMemo(() => ws.salaryChanges.filter((change) => change.employeeId === params.id).sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges, params.id]);
   const money = can.money(ws.role);
+  const printProfile = () => {
+    document.body.classList.add('print-employee-profile');
+    window.addEventListener('afterprint', () => document.body.classList.remove('print-employee-profile'), { once: true });
+    window.setTimeout(() => window.print(), 120);
+  };
   useEffect(() => {
     setPhotoFailed(false);
     setPhotoError('');
@@ -97,7 +103,11 @@ export default function EmployeeProfile() {
       <Link href="/employees" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary" data-testid="link-back-employees"><ArrowLeft className="h-3.5 w-3.5" />Svi zaposleni</Link>
       <PageHeader eyebrow={dep?.name ?? 'Zaposleni'} title={fullName(e)}
         subtitle={<span className="inline-flex flex-wrap items-center gap-2">„{e.nickname}“ · {pos?.name ?? 'Bez pozicije'} <Badge variant={e.status === 'active' ? 'default' : 'secondary'}>{e.status === 'active' ? 'Aktivan' : e.status === 'former' ? 'Bivši zaposleni' : 'Arhiviran'}</Badge></span>}
-        actions={<>{can.edit(ws.role) && <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-edit-profile"><Pencil className="h-4 w-4 mr-1.5" />Izmeni</Button>}<MonthPicker value={month} onChange={setMonth} /></>} />
+        actions={<div className="no-print flex flex-wrap items-center gap-2">
+          {money && <Button variant="outline" onClick={printProfile} data-testid="button-print-employee-profile"><Printer className="h-4 w-4 mr-1.5" />Štampa profila</Button>}
+          {can.edit(ws.role) && <Button variant="outline" onClick={() => setOpen(true)} data-testid="button-edit-profile"><Pencil className="h-4 w-4 mr-1.5" />Izmeni</Button>}
+          <MonthPicker value={month} onChange={setMonth} />
+        </div>} />
 
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <div className="space-y-4">
@@ -195,6 +205,10 @@ export default function EmployeeProfile() {
         </div>
       </div>
       <EmployeeForm open={open} onOpenChange={setOpen} employee={e} />
+      {money && <section className="print-only employee-profile-print">
+        <h1>Profil zaposlenog</h1>
+        <EmployeePrintCard employee={e} includeHistory />
+      </section>}
     </div>
   );
 }

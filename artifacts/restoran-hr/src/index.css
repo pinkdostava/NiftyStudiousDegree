@@ -449,6 +449,8 @@
   @page { margin: 10mm; }
   @page schedule { size: landscape; margin: 8mm; }
   @page payslip { size: portrait; margin: 12mm; }
+  @page employeeDirectory { size: portrait; margin: 9mm; }
+  @page employeeProfile { size: portrait; margin: 10mm; }
   aside, header, .no-print { display: none !important; }
   main { padding: 0 !important; }
   body.print-schedule * { visibility: hidden !important; }
@@ -496,4 +498,41 @@
   .payslip-pay td:last-child { text-align: right; white-space: nowrap; }
   .payslip-pay .payslip-total { font-weight: 700; border-top: 2px solid #334155; }
   .payslip-pay > p { color: #555; font-size: 9px; }
+  body.print-employee-directory * { visibility: hidden !important; }
+  body.print-employee-directory .employee-directory-print,
+  body.print-employee-directory .employee-directory-print * { visibility: visible !important; }
+  body.print-employee-directory .employee-directory-print {
+    display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%;
+    color: #111; background: #fff; font: 9px Arial, sans-serif; page: employeeDirectory;
+  }
+  body.print-employee-profile * { visibility: hidden !important; }
+  body.print-employee-profile .employee-profile-print,
+  body.print-employee-profile .employee-profile-print * { visibility: visible !important; }
+  body.print-employee-profile .employee-profile-print {
+    display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%;
+    color: #111; background: #fff; font: 9px Arial, sans-serif; page: employeeProfile;
+  }
+  .employee-directory-print > h1, .employee-profile-print > h1 { margin: 0 0 4px; font-size: 20px; }
+  .employee-directory-print > p { margin: 0 0 12px; color: #444; }
+  .employee-print-card { margin: 0 0 10px; padding: 0 0 9px; border-bottom: 1px solid #aab4c0; }
+  .employee-directory-print .employee-print-card { break-inside: avoid; page-break-inside: avoid; }
+  body.print-employee-directory .employee-print-card > header,
+  body.print-employee-profile .employee-print-card > header {
+    display: block !important; visibility: visible !important; margin: 0 0 6px; padding: 0; border: 0;
+  }
+  .employee-print-card > header h2 { margin: 0; font-size: 13px; }
+  .employee-print-card > header p { margin: 2px 0 0; color: #444; }
+  .employee-print-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin: 0; }
+  .employee-print-fields > div { min-width: 0; border-bottom: 1px dotted #d2d7de; padding: 2px 0; break-inside: avoid; }
+  .employee-print-fields dt { color: #555; font-size: 8px; }
+  .employee-print-fields dd { margin: 1px 0 0; overflow-wrap: anywhere; font-weight: 600; }
+  .employee-print-history { margin-top: 7px; break-inside: auto; }
+  .employee-print-history h3 { margin: 0 0 3px; font-size: 10px; break-after: avoid; }
+  .employee-print-history ul { margin: 0; padding: 0; list-style: none; }
+  .employee-print-history li { margin: 0 0 4px; padding: 0 0 3px; border-bottom: 1px dotted #d2d7de; break-inside: avoid; }
+  .employee-print-history li b, .employee-print-history li span { display: block; }
+  .employee-print-history li span { margin-top: 1px; color: #333; }
+  .employee-print-muted, .employee-print-card footer { color: #555; }
+  .employee-print-muted { margin: 2px 0; }
+  .employee-print-card footer { margin-top: 8px; font-size: 8px; }
 }
