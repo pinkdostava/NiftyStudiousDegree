@@ -74,7 +74,7 @@ export default function AssistantPage() {
       <PageHeader
         eyebrow="Analitika uz AI"
         title="AI izveštaji"
-        subtitle="Postavljajte pitanja o satima, odsustvima, sektorima i proceni plata za izabrani mesec."
+        subtitle="Postavljajte pitanja o evidenciji zaposlenih, rasporedu, odsustvima, ugovorima i obračunima."
         actions={
           <div className="flex items-center gap-2">
             <label htmlFor="assistant-month" className="sr-only">Mesec izveštaja</label>
@@ -101,9 +101,9 @@ export default function AssistantPage() {
             <Sparkles className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">Pitajte o podacima za {monthLabel(month)}</div>
+            <div className="font-semibold">Pitajte o HR podacima</div>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Odgovori se zasnivaju na postojećem rasporedu i obračunima; plata je interna procena, ne zvaničan obračun.
+              Izabrani mesec {monthLabel(month)} je podrazumevani period; tražite i istoriju ili podatke o konkretnom zaposlenom.
             </p>
           </div>
         </div>
@@ -145,7 +145,7 @@ export default function AssistantPage() {
           {loading && (
             <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status">
               <div className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary"><Bot className="h-4 w-4" /></div>
-              Pripremam analizu za {monthLabel(month)}…
+              Pretražujem podatke i pripremam odgovor…
             </div>
           )}
           {error && <div className="ml-11 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">{error}</div>}
@@ -159,7 +159,7 @@ export default function AssistantPage() {
               id="assistant-message"
               value={draft}
               onChange={event => setDraft(event.target.value)}
-              placeholder="Npr. uporedi noćni i prekovremeni rad po sektorima…"
+              placeholder="Npr. prikaži sve podatke iz profila zaposlenog…"
               className="min-h-[48px] max-h-36 resize-y"
               maxLength={3000}
               disabled={loading}
@@ -170,9 +170,9 @@ export default function AssistantPage() {
             </Button>
           </div>
           <div className="mt-2 flex flex-col gap-1 text-[11px] leading-relaxed text-muted-foreground sm:flex-row sm:items-start sm:justify-between">
-            <span>Razgovor se čuva samo dok je ova stranica otvorena.</span>
+              <span>Razgovor se čuva samo dok je ova stranica otvorena.</span>
             <span className="sm:max-w-[65%] sm:text-right">
-              Radi odgovora, pitanje i anonimizovani brojevi iz {monthLabel(month)} šalju se OpenAI-ju preko Replit integracije. Ne šalju se imena, adrese, telefoni ni računi; nemojte unositi druge lične podatke u pitanje.
+              U zavisnosti od pitanja, relevantni HR podaci — uključujući imena, kontakt, račune, zarade, odsustva, ugovore, napomene i podatke o dokumentima — šalju se OpenAI-ju preko Replit integracije. Sadržaj privatnih fajlova i fotografije se ne šalju. Korišćenje se obračunava kroz Replit integraciju. Asistent ne menja evidenciju.
             </span>
           </div>
         </form>
