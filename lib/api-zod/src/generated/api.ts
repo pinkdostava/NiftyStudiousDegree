@@ -894,29 +894,6 @@ export const GetAnalyticsResponse = zod.object({
 })
 
 
-/**
- * @summary Answer a private HR analytics question for the owner
- */
-export const askHrAssistantBodyMonthRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])$');
-export const askHrAssistantBodyMessagesItemContentMax = 3000;
-
-export const askHrAssistantBodyMessagesMax = 10;
-
-
-
-export const AskHrAssistantBody = zod.object({
-  "month": zod.string().regex(askHrAssistantBodyMonthRegExp),
-  "messages": zod.array(zod.object({
-  "role": zod.enum(['user', 'assistant']),
-  "content": zod.string().min(1).max(askHrAssistantBodyMessagesItemContentMax)
-})).min(1).max(askHrAssistantBodyMessagesMax)
-})
-
-export const AskHrAssistantResponse = zod.object({
-  "answer": zod.string()
-})
-
-
 export const savePayrollRunBodyMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 
 

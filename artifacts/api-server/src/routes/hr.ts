@@ -12,7 +12,6 @@ import recordRoutes from "./hr-records";
 import utilityRoutes from "./hr-utilities";
 import dossierRoutes from "./hr-dossier";
 import sheetsRoutes from "./hr-sheets";
-import assistantRoutes from "./hr-assistant";
 
 const router: IRouter = Router();
 router.use(hrAuth);
@@ -20,7 +19,6 @@ router.use(recordRoutes);
 router.use(utilityRoutes);
 router.use(dossierRoutes);
 router.use(sheetsRoutes);
-router.use(assistantRoutes);
 
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);
