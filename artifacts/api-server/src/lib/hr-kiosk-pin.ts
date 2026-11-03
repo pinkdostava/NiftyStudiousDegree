@@ -21,3 +21,19 @@ export async function matchesAttendancePin(employee: Data, pin: string): Promise
   const candidate = await derivePin(pin, employee.attendancePinSalt);
   return timingSafeEqual(expected, candidate);
 }
+
+export async function findAttendancePinMatches(employees: Data[], pin: string): Promise<Data[]> {
+  const candidates = employees.filter(employee => employee.attendancePinHash && employee.attendancePinSalt);
+  const matches: Data[] = [];
+  let nextIndex = 0;
+  const worker = async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= candidates.length) return;
+      const employee = candidates[index];
+      if (await matchesAttendancePin(employee, pin)) matches.push(employee);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, candidates.length) }, () => worker()));
+  return matches;
+}

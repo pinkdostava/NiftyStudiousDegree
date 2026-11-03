@@ -403,20 +403,10 @@ export const GetWorkspaceResponse = zod.object({
 })
 
 
-export const GetKioskRosterResponseItem = zod.object({
-  "id": zod.string(),
-  "firstName": zod.string(),
-  "lastName": zod.string(),
-  "nickname": zod.string()
-})
-export const GetKioskRosterResponse = zod.array(GetKioskRosterResponseItem)
-
-
 export const verifyKioskEmployeeBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
 export const VerifyKioskEmployeeBody = zod.object({
-  "employeeId": zod.string(),
   "pin": zod.string().regex(verifyKioskEmployeeBodyPinRegExp)
 })
 

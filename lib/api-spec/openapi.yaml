@@ -23,15 +23,6 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Workspace"}
-  /hr/kiosk/roster:
-    get:
-      operationId: getKioskRoster
-      responses:
-        "200":
-          description: Active employees with attendance PINs; minimal data for the kiosk
-          content:
-            application/json:
-              schema: {type: array, items: {$ref: "#/components/schemas/KioskEmployee"}}
   /hr/kiosk/verify:
     post:
       operationId: verifyKioskEmployee
@@ -407,9 +398,8 @@ components:
         canClockOut: {type: boolean}
     KioskVerifyInput:
       type: object
-      required: [employeeId, pin]
+      required: [pin]
       properties:
-        employeeId: {type: string}
         pin: {type: string, pattern: "^[0-9]{6}$"}
     KioskVerifyResult:
       type: object

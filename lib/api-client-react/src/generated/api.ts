@@ -37,7 +37,6 @@ import type {
   GetHrSheetsMetadataParams,
   GetScheduleParams,
   HealthStatus,
-  KioskEmployee,
   KioskPunchInput,
   KioskPunchResult,
   KioskVerifyInput,
@@ -263,101 +262,6 @@ export function useGetWorkspace<TData = Awaited<ReturnType<typeof getWorkspace>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetWorkspaceQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export const getGetKioskRosterUrl = () => {
-
-
-
-
-  return `/api/hr/kiosk/roster`
-}
-
-export const getKioskRoster = async ( options?: Parameters<typeof customFetch>[1]): Promise<KioskEmployee[]> => {
-
-  return customFetch<KioskEmployee[]>(getGetKioskRosterUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetKioskRosterQueryKey = () => {
-    return [
-    `/api/hr/kiosk/roster`
-    ] as const;
-    }
-
-
-export const getGetKioskRosterQueryOptions = <TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetKioskRosterQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKioskRoster>>> = ({ signal }) => getKioskRoster({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetKioskRosterQueryResult = NonNullable<Awaited<ReturnType<typeof getKioskRoster>>>
-export type GetKioskRosterQueryError = ErrorType<unknown>
-
-
-export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getKioskRoster>>,
-          TError,
-          Awaited<ReturnType<typeof getKioskRoster>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getKioskRoster>>,
-          TError,
-          Awaited<ReturnType<typeof getKioskRoster>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-
-export function useGetKioskRoster<TData = Awaited<ReturnType<typeof getKioskRoster>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskRoster>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetKioskRosterQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

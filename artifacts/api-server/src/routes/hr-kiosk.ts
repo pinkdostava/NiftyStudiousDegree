@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import {
-  GetKioskRosterResponse,
   VerifyKioskEmployeeBody,
   VerifyKioskEmployeeResponse,
   PunchKioskShiftBody,
@@ -10,52 +9,50 @@ import {
   SetEmployeeAttendancePinResponse,
 } from "@workspace/api-zod";
 import { atomic, records, entries, putRecord, audit, seal, HrError, type Data } from "../lib/hr-store";
-import { createAttendancePinCredential, matchesAttendancePin } from "../lib/hr-kiosk-pin";
+import { createAttendancePinCredential, findAttendancePinMatches, matchesAttendancePin } from "../lib/hr-kiosk-pin";
 import { owner } from "../middlewares/hr-auth";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
-const PIN_FAILURE_LIMIT = 10;
+const PIN_FAILURE_LIMIT = 20;
 const PIN_FAILURES = new Map<string, { count: number; until: number }>();
 
-function assertPinAttempts(kioskUserId: string, employeeId: string) {
+function assertPinAttempts(kioskUserId: string) {
   const now = Date.now();
-  const key = `${kioskUserId}:${employeeId}`;
-  const current = PIN_FAILURES.get(key);
+  const current = PIN_FAILURES.get(kioskUserId);
   if (current && current.until > now && current.count >= PIN_FAILURE_LIMIT) {
     throw new HrError(429, "Previše pogrešnih PIN pokušaja. Pokušajte ponovo za 15 minuta.");
   }
-  if (!current || current.until <= now) PIN_FAILURES.delete(key);
+  if (!current || current.until <= now) PIN_FAILURES.delete(kioskUserId);
 }
 
-function recordPinFailure(kioskUserId: string, employeeId: string) {
+function recordPinFailure(kioskUserId: string) {
   if (PIN_FAILURES.size > 500) {
     const now = Date.now();
     for (const [key, value] of PIN_FAILURES) if (value.until <= now) PIN_FAILURES.delete(key);
     if (PIN_FAILURES.size > 1000) PIN_FAILURES.clear();
   }
-  const key = `${kioskUserId}:${employeeId}`;
-  const current = PIN_FAILURES.get(key);
+  const current = PIN_FAILURES.get(kioskUserId);
   const now = Date.now();
   if (!current || current.until <= now) {
-    PIN_FAILURES.set(key, { count: 1, until: now + PIN_WINDOW_MS });
+    PIN_FAILURES.set(kioskUserId, { count: 1, until: now + PIN_WINDOW_MS });
   } else {
     current.count++;
   }
 }
 
-function clearPinFailures(kioskUserId: string, employeeId: string) {
-  PIN_FAILURES.delete(`${kioskUserId}:${employeeId}`);
+function clearPinFailures(kioskUserId: string) {
+  PIN_FAILURES.delete(kioskUserId);
 }
 
 async function verifyEmployee(kioskUserId: string, employeeId: string, pin: string, client?: Parameters<typeof records>[0]) {
-  assertPinAttempts(kioskUserId, employeeId);
+  assertPinAttempts(kioskUserId);
   const employee = (await records(client, "employees")).find(record => record.id === employeeId);
   if (!employee || employee.status !== "active" || !await matchesAttendancePin(employee, pin)) {
-    recordPinFailure(kioskUserId, employeeId);
+    recordPinFailure(kioskUserId);
     throw new HrError(403, "PIN nije ispravan ili zaposleni nije aktivan.");
   }
-  clearPinFailures(kioskUserId, employeeId);
+  clearPinFailures(kioskUserId);
   return employee;
 }
 
@@ -120,19 +117,19 @@ function kioskShifts(employeeId: string, today: string, all: Data[], schedule: D
     });
 }
 
-router.get("/kiosk/roster", async (req, res): Promise<void> => {
-  if (req.hr.role !== "kiosk") throw new HrError(403, "Samo kiosk nalog može da otvori čekiranje.");
-  const employees = (await records(undefined, "employees"))
-    .filter(employee => employee.status === "active" && employee.attendancePinHash && employee.attendancePinSalt)
-    .map(kioskEmployee)
-    .sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`, "sr-Latn"));
-  res.json(GetKioskRosterResponse.parse(employees));
-});
-
 router.post("/kiosk/verify", async (req, res): Promise<void> => {
   if (req.hr.role !== "kiosk") throw new HrError(403, "Samo kiosk nalog može da koristi čekiranje.");
   const input = VerifyKioskEmployeeBody.parse(req.body);
-  const employee = await verifyEmployee(req.hr.userId, input.employeeId, input.pin);
+  assertPinAttempts(req.hr.userId);
+  const activeEmployees = (await records(undefined, "employees")).filter(employee => employee.status === "active");
+  const matches = await findAttendancePinMatches(activeEmployees, input.pin);
+  if (matches.length !== 1) {
+    recordPinFailure(req.hr.userId);
+    throw new HrError(matches.length > 1 ? 409 : 403,
+      matches.length > 1 ? "Ovaj PIN je dodeljen više zaposlenih. Obratite se vlasniku." : "PIN nije ispravan.");
+  }
+  const employee = matches[0];
+  clearPinFailures(req.hr.userId);
   const now = belgradeNow();
   const result = {
     employee: kioskEmployee(employee),
@@ -208,6 +205,11 @@ router.put("/employees/:id/attendance-pin", async (req, res): Promise<void> => {
   const saved = await atomic(async c => {
     const employee = (await records(c, "employees")).find(record => record.id === params.id);
     if (!employee) throw new HrError(404, "Zaposleni nije pronađen.");
+    const duplicatePin = await findAttendancePinMatches(
+      (await records(c, "employees")).filter(candidate => candidate.id !== employee.id),
+      input.pin,
+    );
+    if (duplicatePin.length) throw new HrError(409, "Ovaj PIN je već dodeljen drugom zaposlenom.");
     const credential = await createAttendancePinCredential(input.pin);
     const updated = await putRecord(c, "employees", {
       ...employee,

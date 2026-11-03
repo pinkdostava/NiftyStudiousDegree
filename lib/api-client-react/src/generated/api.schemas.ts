@@ -157,7 +157,6 @@ export interface KioskShift {
 }
 
 export interface KioskVerifyInput {
-  employeeId: string;
   /** @pattern ^[0-9]{6}$ */
   pin: string;
 }

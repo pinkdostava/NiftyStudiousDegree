@@ -1,12 +1,11 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useGetKioskRoster, usePunchKioskShift, useVerifyKioskEmployee } from '@workspace/api-client-react';
+import { usePunchKioskShift, useVerifyKioskEmployee } from '@workspace/api-client-react';
 import type { KioskEmployee, KioskShift, KioskVerifyResult } from '@workspace/api-client-react';
-import { KeyRound, LogOut, Search, ShieldCheck, Timer } from 'lucide-react';
+import { KeyRound, LogOut, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LoadingBlock } from '@/components/common';
 import { errorMessage, fmtDate } from '@/lib/hr';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -58,21 +57,14 @@ function ShiftCard({ shift, onPunch, busy }: {
 export default function KioskPage() {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
-  const roster = useGetKioskRoster({ query: { refetchOnWindowFocus: true, staleTime: 15_000 } });
   const verify = useVerifyKioskEmployee();
   const punch = usePunchKioskShift();
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<KioskEmployee | null>(null);
   const [pin, setPin] = useState('');
   const [verified, setVerified] = useState<KioskVerifyResult | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const filtered = useMemo(() => (roster.data ?? []).filter(employee =>
-    `${employee.firstName} ${employee.lastName} ${employee.nickname}`.toLocaleLowerCase('sr-Latn').includes(query.trim().toLocaleLowerCase('sr-Latn'))),
-  [roster.data, query]);
 
-  const selectEmployee = (employee: KioskEmployee | null) => {
-    setSelected(employee);
+  const resetToPin = () => {
     setPin('');
     setVerified(null);
     setError('');
@@ -80,21 +72,23 @@ export default function KioskPage() {
   };
   const verifyEmployee = (event: FormEvent) => {
     event.preventDefault();
-    if (!selected || pin.length !== 6) return;
+    if (pin.length !== 6) return;
     setError('');
     setSuccess('');
-    verify.mutate({ data: { employeeId: selected.id, pin } }, {
+    verify.mutate({ data: { pin } }, {
       onSuccess: (result) => setVerified(result),
-      onError: (reason) => setError(errorMessage(reason)),
+      onError: (reason) => {
+        setPin('');
+        setError(errorMessage(reason));
+      },
     });
   };
   const recordPunch = (shift: KioskShift, action: 'start' | 'end') => {
-    if (!selected || pin.length !== 6) return;
+    if (!verified || pin.length !== 6) return;
     setError('');
-    punch.mutate({ data: { employeeId: selected.id, pin, entryId: shift.id, action } }, {
+    punch.mutate({ data: { employeeId: verified.employee.id, pin, entryId: shift.id, action } }, {
       onSuccess: (result) => {
-        setSuccess(`${employeeLabel(selected)} · ${result.departmentName}: ${action === 'start' ? `dolazak ${result.actualStart}` : `odlazak ${result.actualEnd}`}.`);
-        setSelected(null);
+        setSuccess(`${employeeLabel(verified.employee)} · ${result.departmentName}: ${action === 'start' ? `dolazak ${result.actualStart}` : `odlazak ${result.actualEnd}`}.`);
         setPin('');
         setVerified(null);
       },
@@ -103,6 +97,8 @@ export default function KioskPage() {
   };
   const exitKiosk = () => {
     queryClient.clear();
+    setPin('');
+    setVerified(null);
     void signOut({ redirectUrl: `${basePath}/sign-in` });
   };
 
@@ -123,48 +119,30 @@ export default function KioskPage() {
         {success && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">{success}</div>}
         {error && <div className="mb-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive" role="alert">{error}</div>}
 
-        {!selected ? (
+        {!verified ? (
           <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-4">
-              <h2 className="font-semibold">Izaberite svoje ime</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Zatim unesite lični PIN da biste videli svoje današnje smene.</p>
+              <h2 className="font-semibold">Unesite svoj PIN</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Vaše ime i smene prikazaće se nakon provere PIN-a.</p>
             </div>
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} className="h-11 pl-9" placeholder="Pretražite po imenu ili nadimku" data-testid="input-kiosk-search" />
-            </div>
-            {roster.isLoading ? <LoadingBlock rows={4} /> : roster.isError
-              ? <div className="rounded-lg bg-destructive/5 p-3 text-sm text-destructive">{errorMessage(roster.error)}</div>
-              : filtered.length
-                ? <div className="grid max-h-[60dvh] gap-2 overflow-y-auto sm:grid-cols-2" data-testid="list-kiosk-employees">
-                  {filtered.map(employee => <button key={employee.id} type="button" onClick={() => selectEmployee(employee)}
-                    className="flex min-h-14 items-center justify-between rounded-xl border px-4 py-3 text-left transition hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    data-testid={`button-kiosk-employee-${employee.id}`}>
-                    <span><span className="block font-medium">{employeeLabel(employee)}</span><span className="text-xs text-muted-foreground">„{employee.nickname}“</span></span>
-                    <KeyRound className="h-4 w-4 text-primary" />
-                  </button>)}
-                </div>
-                : <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-                  {roster.data?.length ? 'Pretraga ne daje rezultate.' : 'Nema aktivnih zaposlenih sa PIN-om. Vlasnik može da podesi PIN na profilu svakog zaposlenog.'}
-                </div>}
+            <form onSubmit={verifyEmployee} className="mx-auto max-w-sm space-y-3">
+              <label className="block text-sm font-medium" htmlFor="kiosk-pin"><KeyRound className="mr-1.5 inline h-4 w-4 text-primary" />Lični šestocifreni PIN</label>
+              <Input id="kiosk-pin" type="password" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6}
+                value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                className="h-14 text-center font-mono text-2xl tracking-[0.6em]" placeholder="••••••" data-testid="input-kiosk-pin" />
+              <Button type="submit" className="min-h-12 w-full" disabled={pin.length !== 6 || verify.isPending} data-testid="button-kiosk-verify">
+                {verify.isPending ? 'Provera…' : 'Prikaži moje smene'}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">Ako nemate PIN ili ne radi, obratite se vlasniku.</p>
+            </form>
           </section>
         ) : (
           <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-3">
-              <div><div className="text-xs font-semibold uppercase tracking-wide text-primary">Zaposleni</div><h2 className="mt-1 font-display text-xl font-semibold">{employeeLabel(selected)}</h2><p className="text-sm text-muted-foreground">Nadimak: {selected.nickname}</p></div>
-              <Button variant="ghost" onClick={() => selectEmployee(null)} data-testid="button-kiosk-change-employee">Promeni</Button>
+              <div><div className="text-xs font-semibold uppercase tracking-wide text-primary">Prepoznat zaposleni</div><h2 className="mt-1 font-display text-xl font-semibold">{employeeLabel(verified.employee)}</h2><p className="text-sm text-muted-foreground">Nadimak: {verified.employee.nickname}</p></div>
+              <Button variant="ghost" onClick={resetToPin} data-testid="button-kiosk-change-employee">Nije moje ime</Button>
             </div>
-            {!verified ? (
-              <form onSubmit={verifyEmployee} className="max-w-sm space-y-3">
-                <label className="block text-sm font-medium" htmlFor="kiosk-pin">Unesite lični šestocifreni PIN</label>
-                <Input id="kiosk-pin" type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
-                  value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="h-12 text-center font-mono text-lg tracking-[0.5em]" placeholder="••••••" data-testid="input-kiosk-pin" />
-                <Button type="submit" className="min-h-11 w-full" disabled={pin.length !== 6 || verify.isPending} data-testid="button-kiosk-verify">
-                  {verify.isPending ? 'Provera…' : 'Nastavi'}
-                </Button>
-              </form>
-            ) : verified.shifts.length === 0 ? (
+            {verified.shifts.length === 0 ? (
               <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
                 Za danas nema planirane smene. Ako ste zaboravili da evidentirate odlazak sa jučerašnje smene, obratite se menadžeru.
               </div>

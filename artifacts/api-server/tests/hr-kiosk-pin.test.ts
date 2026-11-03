@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAttendancePinCredential, matchesAttendancePin } from "../src/lib/hr-kiosk-pin";
+import { createAttendancePinCredential, findAttendancePinMatches, matchesAttendancePin } from "../src/lib/hr-kiosk-pin";
 
 test("attendance PINs are salted, one-way credentials", async () => {
   const first = await createAttendancePinCredential("123456");
@@ -12,4 +12,7 @@ test("attendance PINs are salted, one-way credentials", async () => {
   assert.equal(await matchesAttendancePin(first, "123456"), true);
   assert.equal(await matchesAttendancePin(first, "123455"), false);
   assert.equal(await matchesAttendancePin({}, "123456"), false);
+  assert.equal((await findAttendancePinMatches([first], "123456")).length, 1);
+  assert.equal((await findAttendancePinMatches([first, second], "123456")).length, 2);
+  assert.equal((await findAttendancePinMatches([first, second], "999999")).length, 0);
 });
