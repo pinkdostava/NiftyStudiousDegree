@@ -4,6 +4,7 @@ import { useClerk, useUser } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   LayoutDashboard, Users, Layers, CalendarRange, Plane, Wallet, BarChart3, Settings, LogOut, Menu, ShieldX, Lock, ArrowRight, Sheet as GoogleSheetIcon,
+  Sparkles,
 } from 'lucide-react';
 import type { Workspace } from '@workspace/api-client-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -46,9 +47,13 @@ export function useSignOut() {
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const [loc] = useLocation();
+  const ws = useWs();
+  const navItems = ws.role === 'owner'
+    ? [...NAV, { href: '/assistant', label: 'AI izveštaji', icon: Sparkles }]
+    : NAV;
   return (
     <nav className="flex flex-col gap-0.5">
-      {NAV.map((n) => {
+      {navItems.map((n) => {
         const active = loc === n.href || loc.startsWith(n.href + '/');
         const Icon = n.icon;
         return (

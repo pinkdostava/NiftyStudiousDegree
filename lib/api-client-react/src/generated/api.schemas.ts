@@ -57,6 +57,37 @@ export interface ActionResult {
   issues?: string[];
 }
 
+export type AssistantMessageRole = typeof AssistantMessageRole[keyof typeof AssistantMessageRole];
+
+
+export const AssistantMessageRole = {
+  user: 'user',
+  assistant: 'assistant',
+} as const;
+
+export interface AssistantMessage {
+  role: AssistantMessageRole;
+  /**
+     * @minLength 1
+     * @maxLength 3000
+     */
+  content: string;
+}
+
+export interface AssistantReportInput {
+  /** @pattern ^[0-9]{4}-(0[1-9]|1[0-2])$ */
+  month: string;
+  /**
+     * @minItems 1
+     * @maxItems 10
+     */
+  messages: AssistantMessage[];
+}
+
+export interface AssistantReport {
+  answer: string;
+}
+
 export type EmployeeStatus = typeof EmployeeStatus[keyof typeof EmployeeStatus];
 
 

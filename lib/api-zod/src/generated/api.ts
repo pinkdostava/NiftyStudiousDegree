@@ -629,8 +629,11 @@ export const ImportHrSheetsScheduleResponse = zod.object({
 })
 
 
+export const deleteHrSheetsImportPathBatchIdRegExp = new RegExp('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$');
+
+
 export const DeleteHrSheetsImportParams = zod.object({
-  "batchId": zod.coerce.string().uuid()
+  "batchId": zod.coerce.string().regex(deleteHrSheetsImportPathBatchIdRegExp)
 })
 
 export const DeleteHrSheetsImportResponse = zod.object({
@@ -888,6 +891,29 @@ export const GetAnalyticsResponse = zod.object({
   "yearly": zod.array(zod.record(zod.string(), zod.unknown())),
   "departmentTotals": zod.array(zod.record(zod.string(), zod.unknown())),
   "rules": zod.string()
+})
+
+
+/**
+ * @summary Answer a private HR analytics question for the owner
+ */
+export const askHrAssistantBodyMonthRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])$');
+export const askHrAssistantBodyMessagesItemContentMax = 3000;
+
+export const askHrAssistantBodyMessagesMax = 10;
+
+
+
+export const AskHrAssistantBody = zod.object({
+  "month": zod.string().regex(askHrAssistantBodyMonthRegExp),
+  "messages": zod.array(zod.object({
+  "role": zod.enum(['user', 'assistant']),
+  "content": zod.string().min(1).max(askHrAssistantBodyMessagesItemContentMax)
+})).min(1).max(askHrAssistantBodyMessagesMax)
+})
+
+export const AskHrAssistantResponse = zod.object({
+  "answer": zod.string()
 })
 
 
