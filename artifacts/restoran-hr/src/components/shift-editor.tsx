@@ -6,8 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Field, ConfirmButton, Dot } from '@/components/common';
+import { Field, ConfirmButton } from '@/components/common';
 import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
@@ -228,10 +227,23 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
               </Field>
             )}
             <Field label="Tip smene">
-              <Select value={shiftTypeId} onValueChange={pickType}>
-                <SelectTrigger data-testid="select-shift-type"><SelectValue placeholder="Izaberite tip" /></SelectTrigger>
-                <SelectContent>{ws.shiftTypes.map((s) => <SelectItem key={s.id} value={s.id} disabled={ws.role !== 'owner' && s.id === 'shift-slava'}><span className="flex items-center gap-2"><Dot color={s.color} /><span className="tnum text-xs w-8">{s.code}</span>{s.name} <span className="text-muted-foreground text-xs">· {categoryLabel[s.category]}</span></span></SelectItem>)}</SelectContent>
-              </Select>
+              <SearchableSelect
+                value={shiftTypeId}
+                onValueChange={pickType}
+                options={ws.shiftTypes.map((shift) => ({
+                  value: shift.id,
+                  label: `${shift.code} · ${shift.name}`,
+                  searchText: `${shift.code} ${shift.name} ${categoryLabel[shift.category]} ${shift.start} ${shift.end}`,
+                  description: `${shift.start}–${shift.end} · ${categoryLabel[shift.category]}`,
+                  disabled: ws.role !== 'owner' && shift.id === 'shift-slava',
+                }))}
+                placeholder="Izaberite tip smene"
+                searchPlaceholder="Pretraži šifru ili naziv smene…"
+                emptyText="Nema smene koja odgovara pretrazi."
+                disabled={ws.shiftTypes.length === 0}
+                testId="select-shift-type"
+                inputTestId="input-search-shift-type"
+              />
             </Field>
             {ws.shiftTypes.length === 0 && <p className="text-xs text-amber-700">Nema definisanih tipova smena. Dodajte ih u Podešavanjima.</p>}
             <div className="rounded-lg border p-3 space-y-3">

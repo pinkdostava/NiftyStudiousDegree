@@ -10,6 +10,7 @@ export type SearchableOption = {
   label: string;
   searchText?: string;
   description?: string;
+  disabled?: boolean;
 };
 
 export function normalizeSearchText(value: string) {
@@ -86,6 +87,7 @@ export function SearchableSelect({
                 <CommandItem
                   key={option.value}
                   value={`${option.searchText ?? option.label} ${option.value}`}
+                  disabled={option.disabled}
                   onSelect={() => {
                     onValueChange(option.value);
                     setOpen(false);
