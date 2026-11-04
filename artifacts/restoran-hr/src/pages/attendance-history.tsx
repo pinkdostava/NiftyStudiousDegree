@@ -3,6 +3,7 @@ import { Clock3, RotateCcw } from 'lucide-react';
 import type { AttendanceHistoryItem } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useWs } from '@/components/app-shell';
 import { EmptyBlock, ErrorBlock, Field, LoadingBlock, PageHeader, Panel } from '@/components/common';
@@ -92,10 +93,9 @@ export default function AttendanceHistoryPage() {
             />
           </Field>
           <Field label="Datum">
-            <Input
-              type="date"
+            <DateInput
               value={date}
-              onChange={(event) => { setRows([]); setOffset(0); setDate(event.target.value); }}
+              onChange={(value) => { setRows([]); setOffset(0); setDate(value); }}
               data-testid="input-attendance-date"
             />
           </Field>

@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, Panel } from '@/components/common';
@@ -119,8 +120,8 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
           <Field label="Vrsta ugovora"><Select value={type} onValueChange={setType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(contractTypeLabel).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
           {type === 'other' && <Field label="Naziv druge vrste ugovora"><Input value={customTypeName} onChange={e => setCustomTypeName(e.target.value)} required maxLength={240} /></Field>}
           <Field label="Status"><Select value={status} onValueChange={setStatus}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(statusLabel).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
-          <Field label="Početak važenja"><Input type="date" required value={startDate} onChange={e => setStart(e.target.value)} /></Field>
-          <Field label="Kraj važenja"><Input type="date" value={endDate} onChange={e => setEnd(e.target.value)} /></Field>
+          <Field label="Početak važenja"><DateInput required value={startDate} onChange={setStart} /></Field>
+          <Field label="Kraj važenja"><DateInput value={endDate} onChange={setEnd} /></Field>
           <Field label="Trajanje (punih meseci)"><div className="rounded-md border bg-muted/40 px-3 py-2 text-sm">{contractDurationMonths(startDate, endDate) || (endDate ? '0' : 'Nema datuma završetka')}</div></Field>
           <Field label="Broj ugovora / aneksa"><Input value={contractNumber} onChange={e => setNumber(e.target.value)} maxLength={120} /></Field>
           <Field label="Povezani dokument"><Select value={documentId || 'none'} onValueChange={v => setDocument(v === 'none' ? '' : v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nije povezan</SelectItem>{documents.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select></Field>
@@ -193,7 +194,7 @@ function DocumentUploadDialog({ open, onOpenChange, employee }: { open: boolean;
         <Field label="Datoteka"><Input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" onChange={e => setFile(e.target.files?.[0] ?? null)} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Kategorija"><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(categoryLabel).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select></Field>
-          <Field label="Važi do (opciono)"><Input type="date" value={expiresAt} onChange={e => setExpiresAt(e.target.value)} /></Field>
+          <Field label="Važi do (opciono)"><DateInput value={expiresAt} onChange={setExpiresAt} /></Field>
         </div>
         <Field label="Napomena"><Textarea rows={2} value={notes} onChange={e => setNotes(e.target.value)} maxLength={20000} /></Field>
         <p className="text-[11px] text-muted-foreground">Datoteka se čuva privatno i može je preuzeti samo ovlašćeni vlasnik ili menadžer. Maksimalna veličina je 25 MB.</p>

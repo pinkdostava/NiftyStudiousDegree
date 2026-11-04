@@ -3,6 +3,7 @@ import { Plus, Trash2, Pencil, Lock, Info, Calculator, Save } from 'lucide-react
 import type { Adjustment, HourRow, PayrollRun, SalaryChange } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useWs } from '@/components/app-shell';
@@ -707,8 +708,8 @@ export default function PayrollPage() {
                                <Input aria-label={`Isplata preko računa za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={value}
                                 onChange={e => setBankAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
                                <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum uplate
-                                 <Input aria-label={`Datum uplate preko računa za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" type="date" value={accountDate}
-                                   onChange={e => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'accountDate')]: e.target.value }))} data-testid={`input-bank-payment-date-${r.employeeId}`} />
+                                 <DateInput aria-label={`Datum uplate preko računa za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" value={accountDate}
+                                    onChange={value => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'accountDate')]: value }))} data-testid={`input-bank-payment-date-${r.employeeId}`} />
                                </label>
                             </div>
                           </td>
@@ -717,8 +718,8 @@ export default function PayrollPage() {
                                <Input aria-label={`Akontacija isplaćena tokom meseca za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={advanceValue}
                                  onChange={e => setAdvanceAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
                                <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum akontacije
-                                 <Input aria-label={`Datum akontacije za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" type="date" value={advanceDate}
-                                   onChange={e => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'advanceDate')]: e.target.value }))} data-testid={`input-advance-payment-date-${r.employeeId}`} />
+                                 <DateInput aria-label={`Datum akontacije za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" value={advanceDate}
+                                    onChange={value => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'advanceDate')]: value }))} data-testid={`input-advance-payment-date-${r.employeeId}`} />
                                </label>
                              </div>
                           </td>
@@ -732,8 +733,8 @@ export default function PayrollPage() {
                                  <Input aria-label={`Stvarno data gotovina za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={cashValue}
                                    onChange={e => setCashAmounts(prev => ({ ...prev, [cashKey]: e.target.value }))} placeholder="Unesite iznos" />
                                  <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum isplate
-                                   <Input aria-label={`Datum stvarne isplate u gotovini za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" type="date" value={actualCashPaidDate}
-                                     onChange={e => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'actualCashPaidDate')]: e.target.value }))} data-testid={`input-cash-payment-date-${r.employeeId}`} />
+                                    <DateInput aria-label={`Datum stvarne isplate u gotovini za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" value={actualCashPaidDate}
+                                      onChange={value => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'actualCashPaidDate')]: value }))} data-testid={`input-cash-payment-date-${r.employeeId}`} />
                                  </label>
                                </div>
                                <Button size="icon" variant="outline" className="mb-0.5 h-8 w-8 shrink-0" aria-label={`Sačuvaj isplate za ${r.name}`} title="Sačuvaj iznose i datume isplata" disabled={saveRecord.isPending}

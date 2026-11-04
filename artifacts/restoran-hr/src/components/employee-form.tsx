@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Employee } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -224,10 +225,10 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
               <Input value={f.slavaName} maxLength={160} onChange={(e) => set('slavaName', e.target.value)} data-testid="input-employee-slava-name" />
             </Field>
             <Field label="Datum slave" hint="Ponavlja se svake godine; godina se ne čuva.">
-              <Input type="date" value={f.slavaMonthDay ? `2000-${f.slavaMonthDay}` : ''} onChange={(e) => set('slavaMonthDay', e.target.value ? e.target.value.slice(5) : '')} data-testid="input-employee-slava-date" />
+              <DateInput value={f.slavaMonthDay ? `2000-${f.slavaMonthDay}` : ''} onChange={(value) => set('slavaMonthDay', value ? value.slice(5) : '')} data-testid="input-employee-slava-date" />
             </Field>
             <Field label="Datum sanitarnog pregleda" hint="Pri obnovi ažurirajte datum; pregled važi 6 meseci." className="sm:col-span-2">
-              <Input type="date" value={f.sanitaryExamDate} onChange={(e) => set('sanitaryExamDate', e.target.value)} data-testid="input-sanitary-exam-date" />
+              <DateInput value={f.sanitaryExamDate} onChange={(value) => set('sanitaryExamDate', value)} data-testid="input-sanitary-exam-date" />
             </Field>
             <p className="self-end pb-2 text-[11px] text-muted-foreground">Adresa, slava i sanitarni pregled vidljivi su samo vlasniku. Slava se u rasporedu prikazuje kao plaćeno odsustvo.</p>
             {f.sanitaryExamDate && <div className="sm:col-span-3 rounded-md border bg-background px-3 py-2 text-xs" data-testid="text-sanitary-next-date">
@@ -266,8 +267,8 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Datum zaposlenja"><Input type="date" value={f.hiredAt} onChange={(e) => set('hiredAt', e.target.value)} data-testid="input-hired-at" /></Field>
-            <Field label="Datum poslednjeg radnog dana"><Input type="date" value={f.leftAt} onChange={(e) => set('leftAt', e.target.value)} data-testid="input-left-at" /></Field>
+            <Field label="Datum zaposlenja"><DateInput value={f.hiredAt} onChange={(value) => set('hiredAt', value)} data-testid="input-hired-at" /></Field>
+            <Field label="Datum poslednjeg radnog dana"><DateInput value={f.leftAt} onChange={(value) => set('leftAt', value)} data-testid="input-left-at" /></Field>
             <Field label="Mesečni fond sati" hint="Podrazumevano 240 h (30 dana × 8 plaćenih sati)."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
@@ -285,7 +286,7 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
                   <Input type="number" min={1} max={1200} step={1} required value={f.contractDurationMonths} onChange={(e) => set('contractDurationMonths', e.target.value)} data-testid="input-contract-duration-months" />
                 </Field>
                 <Field label="Datum poslednjeg produženja ili izmene" hint="Ostavite prazno da se rok računa u ciklusima od datuma zaposlenja. Unesite datum kada se uslovi ili trajanje ugovora promene.">
-                  <Input type="date" value={f.contractRenewalAnchorDate} onChange={(e) => set('contractRenewalAnchorDate', e.target.value)} data-testid="input-contract-renewal-anchor-date" />
+                  <DateInput value={f.contractRenewalAnchorDate} onChange={(value) => set('contractRenewalAnchorDate', value)} data-testid="input-contract-renewal-anchor-date" />
                 </Field>
                 <Field label="Očekivani istek ugovora">
                   <div className="rounded-md border bg-muted/40 px-3 py-2 text-sm" data-testid="text-contract-expiry">

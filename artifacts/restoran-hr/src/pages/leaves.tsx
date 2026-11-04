@@ -3,6 +3,7 @@ import { Plus, Check, X, Pencil, Trash2, Plane, Search } from 'lucide-react';
 import type { Leave, LeaveStatus, LeaveType } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -81,8 +82,8 @@ function LeaveDialog({ open, onOpenChange, leave }: { open: boolean; onOpenChang
               <SelectContent>{(Object.keys(leaveTypeLabel) as LeaveType[]).map((t) => <SelectItem key={t} value={t}>{leaveTypeLabel[t]}</SelectItem>)}</SelectContent></Select></Field>
             <Field label="Status"><Select value={status} onValueChange={(v) => setStatus(v as LeaveStatus)}><SelectTrigger data-testid="select-leave-status"><SelectValue /></SelectTrigger>
               <SelectContent>{(Object.keys(leaveStatusLabel) as LeaveStatus[]).map((t) => <SelectItem key={t} value={t}>{leaveStatusLabel[t]}</SelectItem>)}</SelectContent></Select></Field>
-            <Field label="Od"><Input type="date" value={startDate} onChange={(e) => setStart(e.target.value)} data-testid="input-leave-start" /></Field>
-            <Field label="Do"><Input type="date" value={endDate} onChange={(e) => setEnd(e.target.value)} data-testid="input-leave-end" /></Field>
+            <Field label="Od"><DateInput value={startDate} onChange={setStart} data-testid="input-leave-start" /></Field>
+            <Field label="Do"><DateInput value={endDate} onChange={setEnd} data-testid="input-leave-end" /></Field>
           </div>
           <p className="text-xs text-muted-foreground tnum">Kalendarskih dana: {dayCount(startDate, endDate)}</p>
           <Field label="Napomena"><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} data-testid="input-leave-note" /></Field>

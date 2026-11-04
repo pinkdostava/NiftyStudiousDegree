@@ -4,6 +4,7 @@ import { Link } from 'wouter';
 import type { UnplannedAttendanceReview } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Panel, LoadingBlock, ErrorBlock } from '@/components/common';
 import { useWs } from '@/components/app-shell';
@@ -75,8 +76,8 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
               data-testid={`input-unplanned-end-time-${item.id}`} />
           </label>
           <label className="text-xs font-medium">Datum odlaska
-            <Input className="mt-1 h-9" type="date" value={endDate} min={item.date} max={nextDate(item.date)}
-              onChange={event => setEndDate(event.target.value)} data-testid={`input-unplanned-end-date-${item.id}`} />
+            <DateInput className="mt-1 h-9" value={endDate} min={item.date} max={nextDate(item.date)}
+              onChange={setEndDate} data-testid={`input-unplanned-end-date-${item.id}`} />
           </label>
           <p className="text-[11px] text-muted-foreground sm:col-span-2">Za smenu preko ponoći izaberite naredni datum. Uneti odlazak biće sačuvan u istoriji čekiranja.</p>
         </div>
