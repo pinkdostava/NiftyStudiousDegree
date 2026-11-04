@@ -133,7 +133,7 @@ paths:
     post:
       operationId: saveRecord
       parameters:
-        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollPayments, employeeLoans, offDayResolutions]}}
+        - {name: kind, in: path, required: true, schema: {type: string, enum: [employees, departments, positions, shiftTypes, leaves, adjustments, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollPayments, employeeLoans, offDayResolutions, slavaOverrides]}}
       requestBody:
         required: true
         content:
@@ -666,6 +666,14 @@ components:
         month: {type: string, pattern: "^\\d{4}-(0[1-9]|1[0-2])$"}
         policy: {type: string, enum: [pending, carry_unused, pay_unused, deduct_excess, reduce_next_month]}
         version: {type: integer}
+    SlavaOverride:
+      type: object
+      required: [id, employeeId, date, version]
+      properties:
+        id: {type: string}
+        employeeId: {type: string}
+        date: {type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+        version: {type: integer}
     PayrollPayment:
       type: object
       required: [id, employeeId, month, accountAmount, note, version]
@@ -788,7 +796,7 @@ components:
         detail: {type: string}
     Workspace:
       type: object
-      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, payrollPayments, employeeLoans, offDayResolutions, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollRuns, audit]
+      required: [role, settings, employees, departments, positions, shiftTypes, leaves, adjustments, payrollPayments, employeeLoans, offDayResolutions, slavaOverrides, members, contracts, documents, alertAcknowledgements, sheetSyncConfigs, salaryChanges, transportChanges, payrollRuns, audit]
       properties:
         role: {type: string, enum: [owner, manager, viewer, kiosk]}
         settings: {$ref: "#/components/schemas/Settings"}
@@ -801,6 +809,7 @@ components:
         payrollPayments: {type: array, items: {$ref: "#/components/schemas/PayrollPayment"}}
         employeeLoans: {type: array, items: {$ref: "#/components/schemas/EmployeeLoan"}}
         offDayResolutions: {type: array, items: {$ref: "#/components/schemas/OffDayResolution"}}
+        slavaOverrides: {type: array, items: {$ref: "#/components/schemas/SlavaOverride"}}
         members: {type: array, items: {$ref: "#/components/schemas/Member"}}
         contracts: {type: array, items: {$ref: "#/components/schemas/Contract"}}
         documents: {type: array, items: {$ref: "#/components/schemas/EmployeeDocument"}}

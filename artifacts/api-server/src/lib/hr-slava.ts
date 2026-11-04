@@ -26,6 +26,9 @@ export function withSlavaSchedule(
   const from = startDate;
   if (endDate < from) return schedule;
 
+  const excluded = new Set(all
+    .filter(item => item.kind === "slavaOverrides")
+    .map(item => `${item.employeeId}|${String(item.date).slice(0, 10)}`));
   const existing = new Set(schedule.map(entry => `${entry.employeeId}|${String(entry.date).slice(0, 10)}`));
   const output = [...schedule];
   const firstYear = Number(from.slice(0, 4));
@@ -41,7 +44,7 @@ export function withSlavaSchedule(
       if (!dateValid(date) || date < from || date > endDate ||
         date < employee.hiredAt || employee.leftAt && date > employee.leftAt) continue;
       const key = `${employee.id}|${date}`;
-      if (existing.has(key)) continue;
+      if (existing.has(key) || excluded.has(key)) continue;
       existing.add(key);
       output.push({
         id: `auto-slava:${employee.id}:${date}`,

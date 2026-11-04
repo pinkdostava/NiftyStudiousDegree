@@ -107,6 +107,7 @@ export * from './sheetSyncConfigNicknameMappings';
 export * from './sheetSyncConfigScheduleImportBatchesItem';
 export * from './shiftType';
 export * from './shiftTypeCategory';
+export * from './slavaOverride';
 export * from './transportChange';
 export * from './transportChangeInput';
 export * from './unplannedAttendanceConfirmationInput';

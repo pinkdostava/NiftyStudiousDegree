@@ -29,7 +29,7 @@ export default function EmployeeProfile() {
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const photoInputRef = useRef<HTMLInputElement>(null);
-  const { saveRecord, setAttendancePin: saveAttendancePin } = useHrMutations();
+  const { saveRecord, deleteRecord, setAttendancePin: saveAttendancePin } = useHrMutations();
   const { toast } = useToast();
   const e = ws.employees.find((x) => x.id === params.id);
   const an = useAnalytics({ month, employeeId: params.id });
@@ -37,6 +37,9 @@ export default function EmployeeProfile() {
   const audit = useMemo(() => ws.audit.filter((a) => a.entityId === params.id).slice(0, 30), [ws.audit, params.id]);
   const adjustments = useMemo(() => ws.adjustments.filter((a) => a.employeeId === params.id).sort((a, b) => b.month.localeCompare(a.month)), [ws.adjustments, params.id]);
   const salaryHistory = useMemo(() => ws.salaryChanges.filter((change) => change.employeeId === params.id).sort((a, b) => b.effectiveMonth.localeCompare(a.effectiveMonth)), [ws.salaryChanges, params.id]);
+  const skippedSlavas = useMemo(() => ws.slavaOverrides
+    .filter((override) => override.employeeId === params.id)
+    .sort((a, b) => b.date.localeCompare(a.date)), [ws.slavaOverrides, params.id]);
   const money = can.money(ws.role);
   const printProfile = () => {
     document.body.classList.add('print-employee-profile');
@@ -57,6 +60,11 @@ export default function EmployeeProfile() {
         toast({ title: 'PIN za čekiranje je sačuvan' });
       },
       onError: (error) => setPinError(error instanceof Error ? error.message : 'PIN nije sačuvan. Pokušajte ponovo.'),
+    });
+  };
+  const restoreSlava = (id: string) => {
+    deleteRecord.mutate({ kind: 'slavaOverrides', id }, {
+      onSuccess: () => toast({ title: 'Dan slave je vraćen u raspored' }),
     });
   };
   useEffect(() => {
@@ -177,9 +185,18 @@ export default function EmployeeProfile() {
             {e.note && <p className="mt-3 rounded-lg border px-2.5 py-2 text-xs text-muted-foreground">{e.note}</p>}
           </Panel>
 
-          {money && (e.address || e.slavaName || e.slavaMonthDay || e.contractType === 'fixed_term' || e.sanitaryExamDate) && <Panel title="Lični podaci · samo vlasnik">
+          {money && (e.address || e.slavaName || e.slavaMonthDay || e.contractType === 'fixed_term' || e.sanitaryExamDate || skippedSlavas.length > 0) && <Panel title="Lični podaci · samo vlasnik">
             {e.address && <div className="text-sm"><div className="text-xs text-muted-foreground">Adresa</div><div>{e.address}</div></div>}
             {e.slavaName && e.slavaMonthDay && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Krsna slava</div><div>{e.slavaName} · {e.slavaMonthDay.slice(3, 5)}.{e.slavaMonthDay.slice(0, 2)}. svake godine</div></div>}
+            {skippedSlavas.length > 0 && <div className="mt-3 rounded-lg border p-3" data-testid="employee-skipped-slavas">
+              <div className="text-xs font-medium">Slave uklonjene iz pojedinačnih godina</div>
+              <ul className="mt-2 space-y-2">
+                {skippedSlavas.map((override) => <li key={override.id} className="flex items-center justify-between gap-3 text-xs">
+                  <span>{fmtDate(override.date)} · nije korišćeno odsustvo</span>
+                  <Button type="button" size="sm" variant="outline" onClick={() => restoreSlava(override.id)} disabled={deleteRecord.isPending}>Vrati</Button>
+                </li>)}
+              </ul>
+            </div>}
             {e.contractType === 'fixed_term' && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Ugovor na određeno</div><div>{e.contractDurationMonths ?? '—'} meseci · sledeći očekivani istek {fmtDate(employeeContractExpiry(e))}</div><div className="mt-1 text-xs text-muted-foreground">{e.contractRenewalAnchorDate ? `Ciklus od poslednje promene · ${fmtDate(e.contractRenewalAnchorDate)}` : `Pretpostavljeno produžavanje od datuma zaposlenja · ${fmtDate(e.hiredAt)}`}</div></div>}
             {e.sanitaryExamDate && <div className="mt-3 text-sm"><div className="text-xs text-muted-foreground">Sanitarni pregled</div><div>Poslednji pregled unet {fmtDate(e.sanitaryExamDate)} · sledeći rok {fmtDate(sanitaryRenewalDate(e.sanitaryExamDate))}</div><div className="mt-1 text-xs text-muted-foreground">Rok se automatski pomera za 6 meseci kada dođe datum obnove. Unesite novi datum kada pregled bude obavljen.</div></div>}
           </Panel>}

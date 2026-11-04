@@ -24,7 +24,7 @@ router.get("/workspace", async (req, res, next) => {
     role: "kiosk",
     settings: defaultSettings,
     employees: [], departments: [], positions: [], shiftTypes: [], leaves: [],
-    adjustments: [], payrollPayments: [], employeeLoans: [], offDayResolutions: [],
+    adjustments: [], payrollPayments: [], employeeLoans: [], offDayResolutions: [], slavaOverrides: [],
     members: [], contracts: [], documents: [], alertAcknowledgements: [],
     sheetSyncConfigs: [], salaryChanges: [], transportChanges: [], payrollRuns: [], audit: [],
   };

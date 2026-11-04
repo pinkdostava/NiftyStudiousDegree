@@ -523,6 +523,14 @@ export interface OffDayResolution {
   version: number;
 }
 
+export interface SlavaOverride {
+  id: string;
+  employeeId: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  version: number;
+}
+
 export interface PayrollPayment {
   id: string;
   employeeId: string;
@@ -1018,6 +1026,7 @@ export interface Workspace {
   payrollPayments: PayrollPayment[];
   employeeLoans: EmployeeLoan[];
   offDayResolutions: OffDayResolution[];
+  slavaOverrides: SlavaOverride[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

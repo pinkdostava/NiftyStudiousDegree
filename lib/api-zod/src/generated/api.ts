@@ -55,6 +55,7 @@ export const getWorkspaceResponseEmployeeLoansItemStartMonthRegExp = new RegExp(
 export const getWorkspaceResponseEmployeeLoansItemMonthsMax = 120;
 
 export const getWorkspaceResponseOffDayResolutionsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const getWorkspaceResponseSlavaOverridesItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getWorkspaceResponseContractsItemContractDurationMonthsMin = 0;
 
 
@@ -198,6 +199,12 @@ export const GetWorkspaceResponse = zod.object({
   "employeeId": zod.string(),
   "month": zod.string().regex(getWorkspaceResponseOffDayResolutionsItemMonthRegExp),
   "policy": zod.enum(['pending', 'carry_unused', 'pay_unused', 'deduct_excess', 'reduce_next_month']),
+  "version": zod.number().int()
+})),
+  "slavaOverrides": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "date": zod.string().regex(getWorkspaceResponseSlavaOverridesItemDateRegExp),
   "version": zod.number().int()
 })),
   "members": zod.array(zod.object({
@@ -650,7 +657,7 @@ export const SetEmployeeAttendancePinResponse = zod.object({
 
 
 export const SaveRecordParams = zod.object({
-  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'transportChanges', 'payrollPayments', 'employeeLoans', 'offDayResolutions'])
+  "kind": zod.enum(['employees', 'departments', 'positions', 'shiftTypes', 'leaves', 'adjustments', 'members', 'contracts', 'documents', 'alertAcknowledgements', 'sheetSyncConfigs', 'salaryChanges', 'transportChanges', 'payrollPayments', 'employeeLoans', 'offDayResolutions', 'slavaOverrides'])
 })
 
 export const saveRecordBodySalaryChangeEffectiveMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');

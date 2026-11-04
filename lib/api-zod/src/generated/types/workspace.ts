@@ -22,6 +22,7 @@ import type { SalaryChange } from './salaryChange';
 import type { Settings } from './settings';
 import type { SheetSyncConfig } from './sheetSyncConfig';
 import type { ShiftType } from './shiftType';
+import type { SlavaOverride } from './slavaOverride';
 import type { TransportChange } from './transportChange';
 import type { WorkspaceRole } from './workspaceRole';
 
@@ -37,6 +38,7 @@ export interface Workspace {
   payrollPayments: PayrollPayment[];
   employeeLoans: EmployeeLoan[];
   offDayResolutions: OffDayResolution[];
+  slavaOverrides: SlavaOverride[];
   members: Member[];
   contracts: Contract[];
   documents: EmployeeDocument[];

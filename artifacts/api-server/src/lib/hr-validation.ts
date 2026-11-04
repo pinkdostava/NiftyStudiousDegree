@@ -78,6 +78,7 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   offDayResolutions: z.object({ ...base, employeeId: name, month,
     policy: z.enum(["pending", "carry_unused", "pay_unused", "deduct_excess", "reduce_next_month"]),
   }),
+  slavaOverrides: z.object({ ...base, employeeId: name, date: day }),
   payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money, advanceAmount: money.default(0),
     accountDate: z.preprocess(value => value === "" ? null : value, z.union([z.null(), day]).optional()),
     advanceDate: z.preprocess(value => value === "" ? null : value, z.union([z.null(), day]).optional()),
