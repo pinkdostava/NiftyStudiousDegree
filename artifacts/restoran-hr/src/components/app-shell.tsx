@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { useClerk, useUser } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  LayoutDashboard, Users, Layers, CalendarRange, Plane, Wallet, BarChart3, Settings, LogOut, Menu, ShieldX, Lock, ArrowRight, Sheet as GoogleSheetIcon,
+  LayoutDashboard, Users, Layers, CalendarRange, Clock3, Plane, Wallet, BarChart3, Settings, LogOut, Menu, ShieldX, Lock, ArrowRight, Sheet as GoogleSheetIcon,
 } from 'lucide-react';
 import type { Workspace } from '@workspace/api-client-react';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -29,6 +29,7 @@ const NAV = [
   { href: '/employees', label: 'Zaposleni', icon: Users },
   { href: '/departments', label: 'Sektori', icon: Layers },
   { href: '/schedule', label: 'Raspored', icon: CalendarRange },
+  { href: '/attendance', label: 'Čekiranja', icon: Clock3 },
   { href: '/leaves', label: 'Odsustva', icon: Plane },
   { href: '/payroll', label: 'Plate', icon: Wallet },
   { href: '/reports', label: 'Izveštaji', icon: BarChart3 },
@@ -119,7 +120,7 @@ function NoAccess() {
 function ShellSkeleton() {
   return (
     <div className="min-h-[100dvh] flex bg-background">
-      <div className="hidden md:block w-60 border-r bg-sidebar p-4 space-y-3">{Array.from({ length: 9 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div>
+      <div className="hidden md:block w-60 border-r bg-sidebar p-4 space-y-3">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-8" />)}</div>
       <div className="flex-1 p-6 space-y-3"><Skeleton className="h-8 w-64" /><div className="grid grid-cols-2 md:grid-cols-4 gap-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20" />)}</div><Skeleton className="h-72" /></div>
     </div>
   );

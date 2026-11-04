@@ -27,6 +27,7 @@ import type {
   ActionResult,
   Analytics,
   AttendanceAlert,
+  AttendanceHistoryPage,
   AttendancePinInput,
   AttendancePinResult,
   CopyInput,
@@ -35,6 +36,7 @@ import type {
   DocumentUploadTarget,
   ExportHrParams,
   GetAnalyticsParams,
+  GetAttendanceHistoryParams,
   GetHrSheetsMetadataParams,
   GetScheduleParams,
   HealthStatus,
@@ -362,6 +364,108 @@ export function useGetAttendanceAlerts<TData = Awaited<ReturnType<typeof getAtte
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAttendanceAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAttendanceHistoryUrl = (params?: GetAttendanceHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/hr/attendance-history?${stringifiedParams}` : `/api/hr/attendance-history`
+}
+
+export const getAttendanceHistory = async (params?: GetAttendanceHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<AttendanceHistoryPage> => {
+
+  return customFetch<AttendanceHistoryPage>(getGetAttendanceHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAttendanceHistoryQueryKey = (params?: GetAttendanceHistoryParams,) => {
+    return [
+    `/api/hr/attendance-history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAttendanceHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getAttendanceHistory>>, TError = ErrorType<unknown>>(params?: GetAttendanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttendanceHistoryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttendanceHistory>>> = ({ signal }) => getAttendanceHistory(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAttendanceHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAttendanceHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getAttendanceHistory>>>
+export type GetAttendanceHistoryQueryError = ErrorType<unknown>
+
+
+export function useGetAttendanceHistory<TData = Awaited<ReturnType<typeof getAttendanceHistory>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetAttendanceHistoryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttendanceHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getAttendanceHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttendanceHistory<TData = Awaited<ReturnType<typeof getAttendanceHistory>>, TError = ErrorType<unknown>>(
+ params?: GetAttendanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttendanceHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getAttendanceHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttendanceHistory<TData = Awaited<ReturnType<typeof getAttendanceHistory>>, TError = ErrorType<unknown>>(
+ params?: GetAttendanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAttendanceHistory<TData = Awaited<ReturnType<typeof getAttendanceHistory>>, TError = ErrorType<unknown>>(
+ params?: GetAttendanceHistoryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAttendanceHistoryQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

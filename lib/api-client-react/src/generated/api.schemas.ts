@@ -182,6 +182,62 @@ export interface AttendanceAlert {
   actualStart: string | null;
 }
 
+export type AttendanceHistoryItemStatus = typeof AttendanceHistoryItemStatus[keyof typeof AttendanceHistoryItemStatus];
+
+
+export const AttendanceHistoryItemStatus = {
+  not_checked_in: 'not_checked_in',
+  open: 'open',
+  completed: 'completed',
+  awaiting_confirmation: 'awaiting_confirmation',
+} as const;
+
+export type AttendanceHistoryItemSource = typeof AttendanceHistoryItemSource[keyof typeof AttendanceHistoryItemSource];
+
+
+export const AttendanceHistoryItemSource = {
+  schedule: 'schedule',
+  unplanned: 'unplanned',
+} as const;
+
+export interface AttendanceHistoryItem {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  /** @nullable */
+  nickname: string | null;
+  /** @nullable */
+  departmentName: string | null;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @nullable */
+  shiftName: string | null;
+  /** @nullable */
+  shiftCode: string | null;
+  /** @nullable */
+  plannedStart: string | null;
+  /** @nullable */
+  plannedEnd: string | null;
+  /** @nullable */
+  actualStart: string | null;
+  /** @nullable */
+  actualEnd: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualEndDate: string | null;
+  status: AttendanceHistoryItemStatus;
+  source: AttendanceHistoryItemSource;
+}
+
+export interface AttendanceHistoryPage {
+  items: AttendanceHistoryItem[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
 export interface KioskVerifyInput {
   /** @pattern ^[0-9]{6}$ */
   pin: string;
@@ -1113,6 +1169,23 @@ export const DemoInputAction = {
 export interface DemoInput {
   action: DemoInputAction;
 }
+
+export type GetAttendanceHistoryParams = {
+employeeId?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+date?: string;
+/**
+ * @minimum 0
+ */
+offset?: number;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
 
 export type GetHrSheetsMetadataParams = {
 spreadsheetUrl: string;

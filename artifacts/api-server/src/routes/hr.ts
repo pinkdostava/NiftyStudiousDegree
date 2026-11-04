@@ -1,11 +1,12 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
-import { atomic, records, entries, settings, defaultSettings, monthValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
+import { atomic, records, entries, settings, defaultSettings, monthValid, dateValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
 import { analytics } from "../lib/hr-hours";
 import { attendanceAlerts } from "../lib/hr-attendance-alerts";
+import { buildAttendanceHistory } from "../lib/hr-attendance-history";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
 import { saveCell } from "../lib/hr-schedule";
 import { SLAVA_SHIFT_ID, withSlavaSchedule } from "../lib/hr-slava";
@@ -46,6 +47,18 @@ router.get("/attendance-alerts", async (req, res): Promise<void> => {
   const result = attendanceAlerts(await records(), await entries());
   res.setHeader("Cache-Control", "no-store, private");
   res.json(GetAttendanceAlertsResponse.parse(result));
+});
+router.get("/attendance-history", async (req, res): Promise<void> => {
+  const filters = GetAttendanceHistoryQueryParams.parse(req.query);
+  if (filters.date && !dateValid(filters.date)) throw new HrError(400, "Izaberite ispravan datum.");
+  const [all, schedule, unplanned] = await Promise.all([
+    records(),
+    entries(),
+    records(undefined, "unplannedAttendance"),
+  ]);
+  const result = buildAttendanceHistory(all, schedule, unplanned, filters);
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(GetAttendanceHistoryResponse.parse(result));
 });
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);

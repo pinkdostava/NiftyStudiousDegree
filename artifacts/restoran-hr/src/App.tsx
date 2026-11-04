@@ -17,6 +17,7 @@ import EmployeesPage from '@/pages/employees';
 import EmployeeProfile from '@/pages/employee-profile';
 import DepartmentsPage from '@/pages/departments';
 import SchedulePage from '@/pages/schedule';
+import AttendanceHistoryPage from '@/pages/attendance-history';
 import LeavesPage from '@/pages/leaves';
 import PayrollPage from '@/pages/payroll';
 import ReportsPage from '@/pages/reports';
@@ -151,6 +152,7 @@ function PrivateApp() {
               <Route path="/employees/:id" component={EmployeeProfile} />
               <Route path="/departments" component={DepartmentsPage} />
               <Route path="/schedule" component={SchedulePage} />
+              <Route path="/attendance" component={AttendanceHistoryPage} />
               <Route path="/leaves" component={LeavesPage} />
               <Route path="/payroll" component={PayrollPage} />
               <Route path="/reports" component={ReportsPage} />

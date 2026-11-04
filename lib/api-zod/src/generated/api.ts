@@ -422,6 +422,50 @@ export const GetAttendanceAlertsResponseItem = zod.object({
 export const GetAttendanceAlertsResponse = zod.array(GetAttendanceAlertsResponseItem)
 
 
+export const getAttendanceHistoryQueryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryQueryOffsetDefault = 0;
+export const getAttendanceHistoryQueryOffsetMin = 0;
+
+export const getAttendanceHistoryQueryLimitDefault = 100;
+export const getAttendanceHistoryQueryLimitMax = 200;
+
+
+
+export const GetAttendanceHistoryQueryParams = zod.object({
+  "employeeId": zod.coerce.string().optional(),
+  "date": zod.coerce.string().regex(getAttendanceHistoryQueryDateRegExp).optional(),
+  "offset": zod.coerce.number().int().min(getAttendanceHistoryQueryOffsetMin).default(getAttendanceHistoryQueryOffsetDefault),
+  "limit": zod.coerce.number().int().min(1).max(getAttendanceHistoryQueryLimitMax).default(getAttendanceHistoryQueryLimitDefault)
+})
+
+export const getAttendanceHistoryResponseItemsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryResponseItemsItemActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetAttendanceHistoryResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "nickname": zod.string().nullable(),
+  "departmentName": zod.string().nullable(),
+  "date": zod.string().regex(getAttendanceHistoryResponseItemsItemDateRegExp),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable(),
+  "plannedStart": zod.string().nullable(),
+  "plannedEnd": zod.string().nullable(),
+  "actualStart": zod.string().nullable(),
+  "actualEnd": zod.string().nullable(),
+  "actualEndDate": zod.string().regex(getAttendanceHistoryResponseItemsItemActualEndDateRegExp).nullable(),
+  "status": zod.enum(['not_checked_in', 'open', 'completed', 'awaiting_confirmation']),
+  "source": zod.enum(['schedule', 'unplanned'])
+})),
+  "total": zod.number().int(),
+  "offset": zod.number().int(),
+  "limit": zod.number().int()
+})
+
+
 export const verifyKioskEmployeeBodyPinRegExp = new RegExp('^[0-9]{6}$');
 
 
