@@ -138,6 +138,11 @@ export interface KioskEmployee {
   firstName: string;
   lastName: string;
   nickname: string;
+  /**
+     * Short-lived
+     * @nullable
+     */
+  profilePhotoUrl: string | null;
 }
 
 export interface KioskShift {

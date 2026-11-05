@@ -499,7 +499,8 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "id": zod.string(),
   "firstName": zod.string(),
   "lastName": zod.string(),
-  "nickname": zod.string()
+  "nickname": zod.string(),
+  "profilePhotoUrl": zod.string().nullable().describe('Short-lived')
 }),
   "shifts": zod.array(zod.object({
   "id": zod.string(),
@@ -525,6 +526,17 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "canClockOut": zod.boolean()
 }),zod.null()])
 })
+
+
+export const getKioskEmployeePhotoPathTokenRegExp = new RegExp('^[0-9]{10}\\\\.[a-f0-9]{64}$');
+
+
+export const GetKioskEmployeePhotoParams = zod.object({
+  "employeeId": zod.coerce.string(),
+  "token": zod.coerce.string().regex(getKioskEmployeePhotoPathTokenRegExp)
+})
+
+export const GetKioskEmployeePhotoResponse = zod.unknown()
 
 
 export const punchKioskShiftBodyPinRegExp = new RegExp('^[0-9]{6}$');

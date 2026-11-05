@@ -21,11 +21,19 @@ import { owner } from "../middlewares/hr-auth";
 import { saveCell } from "../lib/hr-schedule";
 import { actualPunchDurationMinutes, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
 import { employeeHasSlavaOn } from "../lib/hr-slava";
+import { privateObjectFile } from "../lib/hr-object-storage";
+import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
 const PIN_FAILURE_LIMIT = 20;
 const PIN_FAILURES = new Map<string, { count: number; until: number }>();
+
+function kioskPhotoToken(employeeId: string) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new HrError(500, "Nedostaje bezbednosno podešavanje za fotografije.");
+  return createKioskPhotoToken(employeeId, secret);
+}
 
 function assertPinAttempts(kioskUserId: string) {
   const now = Date.now();
@@ -97,6 +105,9 @@ function kioskEmployee(employee: Data) {
     firstName: employee.firstName,
     lastName: employee.lastName,
     nickname: employee.nickname,
+    profilePhotoUrl: employee.profilePhotoObjectPath
+      ? `/api/hr/kiosk/photo/${encodeURIComponent(employee.id)}/${kioskPhotoToken(employee.id)}`
+      : null,
   };
 }
 
@@ -191,6 +202,37 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
   };
   res.setHeader("Cache-Control", "no-store, private");
   res.json(VerifyKioskEmployeeResponse.parse(result));
+});
+
+router.get("/kiosk/photo/:employeeId/:token", async (req, res) => {
+  if (req.hr.role !== "kiosk") throw new HrError(403, "Samo nalog za čekiranje može da prikaže fotografiju.");
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || !verifyKioskPhotoToken(req.params.employeeId, req.params.token, secret)) {
+    throw new HrError(403, "Veza za fotografiju je istekla. Ponovo unesite PIN.");
+  }
+  const employee = (await records(undefined, "employees")).find(record =>
+    record.id === req.params.employeeId && record.status === "active");
+  if (!employee?.profilePhotoObjectPath ||
+    !["image/jpeg", "image/png"].includes(String(employee.profilePhotoMimeType))) {
+    throw new HrError(404, "Fotografija zaposlenog nije pronađena.");
+  }
+  const file = privateObjectFile(employee.profilePhotoObjectPath);
+  const [exists] = await file.exists();
+  if (!exists) throw new HrError(404, "Fotografija zaposlenog nije pronađena.");
+  const [metadata] = await file.getMetadata();
+  if (String(metadata.contentType ?? "") !== employee.profilePhotoMimeType ||
+    Number(metadata.size) !== Number(employee.profilePhotoSizeBytes)) {
+    throw new HrError(404, "Fotografija zaposlenog nije dostupna.");
+  }
+  res.setHeader("Content-Type", employee.profilePhotoMimeType);
+  res.setHeader("Content-Disposition", "inline");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  file.createReadStream().on("error", error => {
+    if (!res.headersSent) res.status(500);
+    res.end();
+    req.log.error({ err: error }, "Kiosk employee photo stream failed");
+  }).pipe(res);
 });
 
 router.post("/kiosk/punch", async (req, res): Promise<void> => {

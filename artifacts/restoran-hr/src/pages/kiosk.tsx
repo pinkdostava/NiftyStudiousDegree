@@ -152,7 +152,23 @@ export default function KioskPage() {
         ) : (
           <section className="rounded-2xl border bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-3">
-              <div><div className="text-xs font-semibold uppercase tracking-wide text-primary">Prepoznat zaposleni</div><h2 className="mt-1 font-display text-xl font-semibold">{employeeLabel(verified.employee)}</h2><p className="text-sm text-muted-foreground">Nadimak: {verified.employee.nickname}</p></div>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="relative grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-lg font-semibold text-primary sm:h-[72px] sm:w-[72px]" aria-label={`Fotografija zaposlenog ${employeeLabel(verified.employee)}`}>
+                  <span aria-hidden="true">{verified.employee.firstName.slice(0, 1)}{verified.employee.lastName.slice(0, 1)}</span>
+                  {verified.employee.profilePhotoUrl && <img
+                    src={verified.employee.profilePhotoUrl}
+                    alt={`Fotografija zaposlenog ${employeeLabel(verified.employee)}`}
+                    className="absolute inset-0 h-full w-full object-cover"
+                    data-testid="img-kiosk-employee-photo"
+                    onError={(event) => { event.currentTarget.hidden = true; }}
+                  />}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-primary">Prepoznat zaposleni</div>
+                  <h2 className="mt-1 font-display text-xl font-semibold">{employeeLabel(verified.employee)}</h2>
+                  <p className="text-sm text-muted-foreground">Nadimak: {verified.employee.nickname}</p>
+                </div>
+              </div>
               <Button variant="ghost" onClick={resetToPin} data-testid="button-kiosk-change-employee">Nije moje ime</Button>
             </div>
             {verified.unplannedPunch && (

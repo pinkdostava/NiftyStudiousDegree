@@ -562,6 +562,109 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getVerifyKioskEmployeeMutationOptions(options), queryClient);
     }
 
+export const getGetKioskEmployeePhotoUrl = (employeeId: string,
+    token: string,) => {
+
+
+
+
+  return `/api/hr/kiosk/photo/${employeeId}/${token}`
+}
+
+export const getKioskEmployeePhoto = async (employeeId: string,
+    token: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetKioskEmployeePhotoUrl(employeeId,token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetKioskEmployeePhotoQueryKey = (employeeId: string,
+    token: string,) => {
+    return [
+    `/api/hr/kiosk/photo/${employeeId}/${token}`
+    ] as const;
+    }
+
+
+export const getGetKioskEmployeePhotoQueryOptions = <TData = Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError = ErrorType<void>>(employeeId: string,
+    token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetKioskEmployeePhotoQueryKey(employeeId,token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKioskEmployeePhoto>>> = ({ signal }) => getKioskEmployeePhoto(employeeId,token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: employeeId !== null && employeeId !== undefined && token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetKioskEmployeePhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getKioskEmployeePhoto>>>
+export type GetKioskEmployeePhotoQueryError = ErrorType<void>
+
+
+export function useGetKioskEmployeePhoto<TData = Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError = ErrorType<void>>(
+ employeeId: string,
+    token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getKioskEmployeePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getKioskEmployeePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetKioskEmployeePhoto<TData = Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError = ErrorType<void>>(
+ employeeId: string,
+    token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getKioskEmployeePhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getKioskEmployeePhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetKioskEmployeePhoto<TData = Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError = ErrorType<void>>(
+ employeeId: string,
+    token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetKioskEmployeePhoto<TData = Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError = ErrorType<void>>(
+ employeeId: string,
+    token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getKioskEmployeePhoto>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetKioskEmployeePhotoQueryOptions(employeeId,token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getPunchKioskShiftUrl = () => {
 
 

@@ -60,6 +60,22 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/KioskVerifyResult"}
+  /hr/kiosk/photo/{employeeId}/{token}:
+    get:
+      operationId: getKioskEmployeePhoto
+      parameters:
+        - {name: employeeId, in: path, required: true, schema: {type: string}}
+        - {name: token, in: path, required: true, schema: {type: string, pattern: '^[0-9]{10}\\.[a-f0-9]{64}$'}}
+      responses:
+        "200":
+          description: Private employee photo available to the authenticated kiosk after successful PIN verification
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+            image/png:
+              schema: {type: string, format: binary}
+        "403":
+          description: Kiosk role or short-lived photo signature is invalid
   /hr/kiosk/punch:
     post:
       operationId: punchKioskShift
@@ -451,12 +467,13 @@ components:
         hasAttendancePin: {type: boolean, description: Owner-only status; the PIN itself is never returned}
     KioskEmployee:
       type: object
-      required: [id, firstName, lastName, nickname]
+      required: [id, firstName, lastName, nickname, profilePhotoUrl]
       properties:
         id: {type: string}
         firstName: {type: string}
         lastName: {type: string}
         nickname: {type: string}
+        profilePhotoUrl: {type: ["string", "null"], description: Short-lived, signed URL for the verified employee's private photo}
     KioskShift:
       type: object
       required: [id, date, departmentName, shiftCode, shiftName, plannedStart, plannedEnd, actualStart, actualEnd, canClockIn, canClockOut]
