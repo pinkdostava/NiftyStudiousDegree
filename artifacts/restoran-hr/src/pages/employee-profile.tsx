@@ -28,6 +28,7 @@ export default function EmployeeProfile() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const { saveRecord, deleteRecord, setAttendancePin: saveAttendancePin } = useHrMutations();
   const { toast } = useToast();
@@ -145,7 +146,9 @@ export default function EmployeeProfile() {
             <div className="flex items-center gap-3">
               <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl text-sm font-semibold text-white" style={{ background: dep?.color || 'hsl(var(--primary))' }}>
                 {can.edit(ws.role) && e.hasProfilePhoto && !photoFailed
-                  ? <img src={`/api/hr/employees/${encodeURIComponent(e.id)}/photo?v=${e.version}`} alt={`Fotografija zaposlenog ${fullName(e)}`} className="h-full w-full object-cover" onError={() => setPhotoFailed(true)} />
+                  ? <button type="button" className="h-full w-full cursor-zoom-in" onClick={() => setPhotoPreviewOpen(true)} aria-label={`Uvećaj fotografiju zaposlenog ${fullName(e)}`} data-testid="button-preview-employee-photo">
+                      <img src={`/api/hr/employees/${encodeURIComponent(e.id)}/photo?v=${e.version}`} alt={`Fotografija zaposlenog ${fullName(e)}`} className="h-full w-full object-cover" onError={() => setPhotoFailed(true)} />
+                    </button>
                   : initials(e)}
               </div>
               <div className="min-w-0 flex-1 text-sm">
@@ -245,6 +248,20 @@ export default function EmployeeProfile() {
         </div>
       </div>
       <EmployeeForm open={open} onOpenChange={setOpen} employee={e} />
+      <Dialog open={photoPreviewOpen} onOpenChange={setPhotoPreviewOpen}>
+        <DialogContent className="max-w-3xl border-0 bg-transparent p-2 shadow-none sm:rounded-xl" data-testid="dialog-employee-photo-preview">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Fotografija zaposlenog: {fullName(e)}</DialogTitle>
+            <DialogDescription>Uvećani prikaz fotografije zaposlenog.</DialogDescription>
+          </DialogHeader>
+          <img
+            src={`/api/hr/employees/${encodeURIComponent(e.id)}/photo?v=${e.version}`}
+            alt={`Uvećana fotografija zaposlenog ${fullName(e)}`}
+            className="mx-auto max-h-[85dvh] w-auto max-w-full rounded-lg object-contain"
+            data-testid="img-employee-photo-preview"
+          />
+        </DialogContent>
+      </Dialog>
       <Dialog open={pinOpen} onOpenChange={setPinOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
