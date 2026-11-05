@@ -500,6 +500,14 @@ export interface Adjustment {
   label: string;
   amount: number;
   adjustmentType?: AdjustmentAdjustmentType;
+  distributionId?: string;
+  /** @minimum 0 */
+  distributionHours?: number;
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  distributionSignature?: string;
   version: number;
 }
 
@@ -1137,6 +1145,42 @@ export interface CopyInput {
   targetMonth: string;
   employeeId?: string;
   sourceEmployeeId?: string;
+}
+
+export interface ShortageDistributionInput {
+  /** @pattern ^\d{4}-(0[1-9]|1[0-2])$ */
+  month: string;
+  /** @exclusiveMinimum 0 */
+  totalAmount: number;
+  /** @minItems 1 */
+  departmentIds: string[];
+  /** @minItems 1 */
+  employeeIds: string[];
+  commit: boolean;
+  distributionId?: string;
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  previewSignature?: string;
+}
+
+export interface ShortageDistributionAllocation {
+  employeeId: string;
+  employeeName: string;
+  /** @minimum 0 */
+  hours: number;
+  /** @minimum 0 */
+  amount: number;
+}
+
+export interface ShortageDistributionResult {
+  message: string;
+  saved: boolean;
+  count: number;
+  totalAmount: number;
+  signature: string;
+  allocations: ShortageDistributionAllocation[];
 }
 
 export interface PayrollRunInput {

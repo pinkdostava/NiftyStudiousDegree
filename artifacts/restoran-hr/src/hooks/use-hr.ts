@@ -23,6 +23,7 @@ import {
   useSavePayrollRun,
   useSetEmployeeAttendancePin,
   useConfirmUnplannedAttendance,
+  useDistributeShortage,
 } from '@workspace/api-client-react';
 import type { GetAnalyticsParams, GetAttendanceHistoryParams } from '@workspace/api-client-react';
 import { useToast } from '@/hooks/use-toast';
@@ -34,8 +35,8 @@ export function useWorkspace() {
   });
 }
 
-export function useSchedule(month: string) {
-  return useGetSchedule({ month }, { query: { queryKey: getGetScheduleQueryKey({ month }), refetchOnWindowFocus: true, enabled: /^\d{4}-\d{2}$/.test(month) } });
+export function useSchedule(month: string, enabled = true) {
+  return useGetSchedule({ month }, { query: { queryKey: getGetScheduleQueryKey({ month }), refetchOnWindowFocus: true, enabled: enabled && /^\d{4}-\d{2}$/.test(month) } });
 }
 
 export function useAttendanceAlerts() {
@@ -77,6 +78,27 @@ export function useAnalytics(params: GetAnalyticsParams) {
   if (params.departmentId) clean.departmentId = params.departmentId;
   if (params.employeeId) clean.employeeId = params.employeeId;
   return useGetAnalytics(clean, { query: { queryKey: getGetAnalyticsQueryKey(clean), refetchOnWindowFocus: true, enabled: /^\d{4}-\d{2}$/.test(clean.month) } });
+}
+
+export function useShortageDistribution() {
+  const invalidate = useInvalidateAll();
+  const { toast } = useToast();
+  return useDistributeShortage({
+    mutation: {
+      onSuccess: (result, variables) => {
+        if (variables.data.commit) {
+          invalidate();
+          toast({
+            title: 'Robni manjak je raspodeljen',
+            description: `${result.count} zaposlenih · ${result.totalAmount.toLocaleString('sr-Latn-RS')} RSD`,
+          });
+        }
+      },
+      onError: (error: unknown) => {
+        toast({ title: 'Raspodela manjka nije uspela', description: errorMessage(error), variant: 'destructive' });
+      },
+    },
+  });
 }
 
 export function useInvalidateAll() {

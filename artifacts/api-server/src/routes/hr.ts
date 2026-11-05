@@ -1,10 +1,11 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, defaultSettings, monthValid, dateValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
-import { analytics } from "../lib/hr-hours";
+import { analytics, round } from "../lib/hr-hours";
+import { calculateShortageDistribution, shortageDistributionSignature } from "../lib/hr-shortage-distribution";
 import { attendanceAlerts } from "../lib/hr-attendance-alerts";
 import { buildAttendanceHistory } from "../lib/hr-attendance-history";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
@@ -161,5 +162,93 @@ router.post("/payroll-runs", async (req, res) => {
   const saved = await atomic(c => savePayrollRun(c, input.month, input.basedOnRunId, req.hr.userId));
   res.setHeader("Cache-Control", "no-store, private");
   res.json(saved);
+});
+router.post("/shortage-distributions", async (req, res): Promise<void> => {
+  owner(req);
+  const input = DistributeShortageBody.parse(req.body);
+  if (!monthValid(input.month)) throw new HrError(400, "Izaberite ispravan mesec.");
+  if (!Number.isFinite(input.totalAmount) || input.totalAmount <= 0) throw new HrError(400, "Unesite ukupan manjak veći od nule.");
+  if (input.commit && !input.distributionId) throw new HrError(400, "Nedostaje oznaka raspodele. Ponovite pregled.");
+
+  if (!input.commit) {
+    const c = await pool.connect();
+    try {
+      await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const [all, schedule, rules] = await Promise.all([records(c), entries(c), settings(c)]);
+      const allocations = calculateShortageDistribution(input.month, input.totalAmount, input.departmentIds, input.employeeIds, all, schedule, rules);
+      const signature = shortageDistributionSignature(input.month, input.totalAmount, input.departmentIds, input.employeeIds, allocations);
+      await c.query("COMMIT");
+      res.json(DistributeShortageResponse.parse({
+        message: "Pregled raspodele je spreman.",
+        saved: false,
+        count: allocations.filter(item => item.amount > 0).length,
+        totalAmount: round(allocations.reduce((sum, item) => sum + item.amount, 0)),
+        signature,
+        allocations,
+      }));
+    } catch (e) {
+      await c.query("ROLLBACK");
+      throw e;
+    } finally {
+      c.release();
+    }
+    return;
+  }
+  if (!input.previewSignature) throw new HrError(400, "Ponovo prikažite raspodelu pre upisa.");
+
+  const result = await atomic(async c => {
+    const all = await records(c);
+    const existing = all.filter(item => item.kind === "adjustments" && item.distributionId === input.distributionId);
+    if (existing.length) {
+      const employees = new Map(all.filter(item => item.kind === "employees").map(employee => [employee.id, employee]));
+      const allocations = existing.map(item => {
+        const employee = employees.get(item.employeeId);
+        return {
+          employeeId: item.employeeId,
+          employeeName: employee ? `${employee.firstName} ${employee.lastName}`.trim() : "Zaposleni",
+          hours: Number(item.distributionHours ?? 0),
+          amount: Math.abs(Number(item.amount ?? 0)),
+        };
+      });
+      return {
+        message: "Ova raspodela je već upisana.",
+        saved: true,
+        count: allocations.filter(item => item.amount > 0).length,
+        totalAmount: round(allocations.reduce((sum, item) => sum + item.amount, 0)),
+        signature: String(existing[0].distributionSignature ?? input.previewSignature),
+        allocations,
+      };
+    }
+
+    const [schedule, rules] = await Promise.all([entries(c), settings(c)]);
+    const allocations = calculateShortageDistribution(input.month, input.totalAmount, input.departmentIds, input.employeeIds, all, schedule, rules);
+    const signature = shortageDistributionSignature(input.month, input.totalAmount, input.departmentIds, input.employeeIds, allocations);
+    if (signature !== input.previewSignature) {
+      throw new HrError(409, "Raspored ili izbor se promenio od pregleda. Ponovo prikažite raspodelu i proverite iznose.");
+    }
+    const label = `Robni manjak · raspodela za ${input.month}`;
+    for (const allocation of allocations.filter(item => item.amount > 0)) {
+      const adjustment = await putRecord(c, "adjustments", {
+        employeeId: allocation.employeeId,
+        month: input.month,
+        label,
+        amount: -allocation.amount,
+        adjustmentType: "shortage",
+        distributionId: input.distributionId,
+        distributionHours: allocation.hours,
+        distributionSignature: signature,
+      });
+      await audit(c, req.hr.userId, "Raspodela robnog manjka", "adjustments", adjustment.id, null, adjustment);
+    }
+    return {
+      message: `Robni manjak je raspodeljen na ${allocations.filter(item => item.amount > 0).length} zaposlenih.`,
+      saved: true,
+      count: allocations.filter(item => item.amount > 0).length,
+      totalAmount: round(allocations.reduce((sum, item) => sum + item.amount, 0)),
+      signature,
+      allocations,
+    };
+  });
+  res.json(DistributeShortageResponse.parse(result));
 });
 export default router;

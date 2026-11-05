@@ -59,6 +59,8 @@ import type {
   SheetsLegacyImportStatus,
   SheetsMetadata,
   SheetsPreview,
+  ShortageDistributionInput,
+  ShortageDistributionResult,
   UnplannedAttendanceConfirmationInput,
   UnplannedAttendanceReview,
   Workspace
@@ -2444,6 +2446,88 @@ export function useGetAnalytics<TData = Awaited<ReturnType<typeof getAnalytics>>
 
 
 
+
+export const getDistributeShortageUrl = () => {
+
+
+
+
+  return `/api/hr/shortage-distributions`
+}
+
+export const distributeShortage = async (shortageDistributionInput: ShortageDistributionInput, options?: Parameters<typeof customFetch>[1]): Promise<ShortageDistributionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ShortageDistributionResult>(getDistributeShortageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(shortageDistributionInput)
+  }
+);}
+
+
+
+
+
+export const getDistributeShortageMutationKey = () => ['distributeShortage'] as const;
+
+export const getDistributeShortageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof distributeShortage>>, TError,DistributeShortageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof distributeShortage>>, TError,DistributeShortageMutationVariables, TContext> => {
+
+const mutationKey = getDistributeShortageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof distributeShortage>>, DistributeShortageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  distributeShortage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DistributeShortageMutationResult = NonNullable<Awaited<ReturnType<typeof distributeShortage>>>
+    export type DistributeShortageMutationBody = BodyType<ShortageDistributionInput>
+    export type DistributeShortageMutationError = ErrorType<unknown>
+    export type DistributeShortageMutationVariables = {data: BodyType<ShortageDistributionInput>}
+
+    export const useDistributeShortage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof distributeShortage>>, TError,DistributeShortageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof distributeShortage>>,
+        TError,
+        DistributeShortageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDistributeShortageMutationOptions(options), queryClient);
+    }
 
 export const getSavePayrollRunUrl = () => {
 

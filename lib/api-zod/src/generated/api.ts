@@ -38,6 +38,11 @@ export const getWorkspaceResponseEmployeesItemContractRenewalAnchorDateRegExp = 
 export const getWorkspaceResponseEmployeesItemSanitaryExamDateRegExp = new RegExp('^(?:|[0-9]{4}-[0-9]{2}-[0-9]{2})$');
 export const getWorkspaceResponseDepartmentsItemDailyRateMin = 0;
 
+export const getWorkspaceResponseAdjustmentsItemDistributionHoursMin = 0;
+
+export const getWorkspaceResponseAdjustmentsItemDistributionSignatureMin = 64;
+export const getWorkspaceResponseAdjustmentsItemDistributionSignatureMax = 64;
+
 export const getWorkspaceResponsePayrollPaymentsItemMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const getWorkspaceResponsePayrollPaymentsItemAccountAmountMin = 0;
 
@@ -170,6 +175,9 @@ export const GetWorkspaceResponse = zod.object({
   "label": zod.string(),
   "amount": zod.number(),
   "adjustmentType": zod.enum(['bonus', 'fine', 'shortage', 'executor', 'other']).optional(),
+  "distributionId": zod.string().uuid().optional(),
+  "distributionHours": zod.number().min(getWorkspaceResponseAdjustmentsItemDistributionHoursMin).optional(),
+  "distributionSignature": zod.string().min(getWorkspaceResponseAdjustmentsItemDistributionSignatureMin).max(getWorkspaceResponseAdjustmentsItemDistributionSignatureMax).optional(),
   "version": zod.number().int()
 })),
   "payrollPayments": zod.array(zod.object({
@@ -1145,6 +1153,47 @@ export const GetAnalyticsResponse = zod.object({
   "yearly": zod.array(zod.record(zod.string(), zod.unknown())),
   "departmentTotals": zod.array(zod.record(zod.string(), zod.unknown())),
   "rules": zod.string()
+})
+
+
+export const distributeShortageBodyMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+export const distributeShortageBodyTotalAmountExclusiveMin = 0;
+
+
+
+export const distributeShortageBodyPreviewSignatureMin = 64;
+export const distributeShortageBodyPreviewSignatureMax = 64;
+
+
+
+export const DistributeShortageBody = zod.object({
+  "month": zod.string().regex(distributeShortageBodyMonthRegExp),
+  "totalAmount": zod.number().gt(distributeShortageBodyTotalAmountExclusiveMin),
+  "departmentIds": zod.array(zod.string()).min(1),
+  "employeeIds": zod.array(zod.string()).min(1),
+  "commit": zod.boolean(),
+  "distributionId": zod.string().uuid().optional(),
+  "previewSignature": zod.string().min(distributeShortageBodyPreviewSignatureMin).max(distributeShortageBodyPreviewSignatureMax).optional()
+})
+
+export const distributeShortageResponseAllocationsItemHoursMin = 0;
+
+export const distributeShortageResponseAllocationsItemAmountMin = 0;
+
+
+
+export const DistributeShortageResponse = zod.object({
+  "message": zod.string(),
+  "saved": zod.boolean(),
+  "count": zod.number().int(),
+  "totalAmount": zod.number(),
+  "signature": zod.string(),
+  "allocations": zod.array(zod.object({
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "hours": zod.number().min(distributeShortageResponseAllocationsItemHoursMin),
+  "amount": zod.number().min(distributeShortageResponseAllocationsItemAmountMin)
+}))
 })
 
 

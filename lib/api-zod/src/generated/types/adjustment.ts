@@ -13,5 +13,13 @@ export interface Adjustment {
   label: string;
   amount: number;
   adjustmentType?: AdjustmentAdjustmentType;
+  distributionId?: string;
+  /** @minimum 0 */
+  distributionHours?: number;
+  /**
+     * @minLength 64
+     * @maxLength 64
+     */
+  distributionSignature?: string;
   version: number;
 }

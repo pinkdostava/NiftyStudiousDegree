@@ -21,12 +21,20 @@ export default function EmployeesPage() {
   const { toast } = useToast();
   const [q, setQ] = useState('');
   const [dep, setDep] = useState('all');
+  const [contractType, setContractType] = useState<Employee['contractType'] | 'all'>('all');
   const [status, setStatus] = useState<Employee['status'] | 'all'>('active');
   const [editing, setEditing] = useState<Employee | null>(null);
   const [open, setOpen] = useState(false);
   const editable = can.edit(ws.role);
   const money = can.money(ws.role);
   const payrollMonth = currentMonth();
+  const contractTypeLabels: Record<NonNullable<Employee['contractType']>, string> = {
+    indefinite: 'Na neodređeno',
+    fixed_term: 'Na određeno',
+    temporary: 'Privremeni i povremeni poslovi',
+    student: 'Studentska zadruga',
+    other: 'Drugo',
+  };
 
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
   const posMap = useMemo(() => new Map(ws.positions.map((p) => [p.id, p])), [ws.positions]);
@@ -41,9 +49,10 @@ export default function EmployeesPage() {
     return ws.employees
       .filter((e) => status === 'all' || e.status === status)
       .filter((e) => dep === 'all' || e.departmentId === dep)
+      .filter((e) => contractType === 'all' || (e.contractType ?? 'other') === contractType)
       .filter((e) => !s || normalizeSearchText(`${e.firstName} ${e.lastName} ${e.nickname} ${e.phone ?? ''} ${e.email ?? ''}`).includes(s))
       .sort((a, b) => a.lastName.localeCompare(b.lastName, 'sr'));
-  }, [ws.employees, q, dep, status]);
+  }, [ws.employees, q, dep, contractType, status]);
 
   const toggleArchive = (e: Employee) => {
     const next = e.status === 'active' ? 'inactive' : 'active';
@@ -84,14 +93,25 @@ export default function EmployeesPage() {
       {!editable && <ReadOnlyNote />}
       {editable && ws.departments.length === 0 && <div className="mb-4 rounded-lg border bg-accent/60 px-3 py-2 text-xs">Prvo dodajte bar jedan sektor u <Link href="/departments" className="font-semibold underline">Sektorima</Link>.</div>}
 
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+      <div className="mb-3 flex flex-col gap-2 xl:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pretraga po imenu, nadimku, telefonu…" className="pl-8" data-testid="input-search-employees" />
         </div>
         <Select value={dep} onValueChange={setDep}>
-          <SelectTrigger className="sm:w-48" data-testid="select-filter-department"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full xl:w-48" data-testid="select-filter-department"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={contractType} onValueChange={(value) => setContractType(value as Employee['contractType'] | 'all')}>
+          <SelectTrigger className="w-full xl:w-64" data-testid="select-filter-contract-type"><SelectValue placeholder="Sve vrste ugovora" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Sve vrste ugovora</SelectItem>
+            {Object.entries(contractTypeLabels).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label} ({ws.employees.filter(employee => (employee.contractType ?? 'other') === value).length})
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </div>
       <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Grupe zaposlenih">

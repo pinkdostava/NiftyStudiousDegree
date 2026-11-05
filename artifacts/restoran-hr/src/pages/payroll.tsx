@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Trash2, Pencil, Lock, Info, Calculator, Save } from 'lucide-react';
-import type { Adjustment, HourRow, PayrollRun, SalaryChange } from '@workspace/api-client-react';
+import type { Adjustment, HourRow, PayrollRun, SalaryChange, ScheduleEntry, ShortageDistributionResult } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/ui/date-input';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useWs } from '@/components/app-shell';
 import { PageHeader, Panel, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock, Stat, ConfirmButton, Field } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
 import { LoanManager } from '@/components/loan-manager';
 import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
-import { useAnalytics, useHrMutations } from '@/hooks/use-hr';
+import { useAnalytics, useHrMutations, useSchedule, useShortageDistribution } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
 
@@ -287,7 +288,12 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
     e.preventDefault();
     if (!employeeId || !label.trim() || amount === '' || Number.isNaN(Number(amount))) return setErr('Popunite zaposlenog, opis i iznos.');
     if (adjustmentType !== 'other' && Number(amount) < 0) return setErr('Unesite pozitivan iznos; vrsta korekcije određuje da li se dodaje ili oduzima.');
-    const data: Record<string, unknown> = { employeeId, label: label.trim(), amount: Number(amount), adjustmentType, month: m };
+    const data: Record<string, unknown> = {
+      employeeId, label: label.trim(), amount: Number(amount), adjustmentType, month: m,
+      ...(adj?.distributionId ? { distributionId: adj.distributionId } : {}),
+      ...(adj?.distributionHours != null ? { distributionHours: adj.distributionHours } : {}),
+      ...(adj?.distributionSignature ? { distributionSignature: adj.distributionSignature } : {}),
+    };
     if (adj) { data.id = adj.id; data.version = adj.version; }
     saveRecord.mutate({ kind: 'adjustments', data }, { onSuccess: () => onOpenChange(false), onError: (x) => setErr(errorMessage(x)) });
   };
@@ -327,6 +333,231 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
   );
 }
 
+function workedHoursForDistribution(entry: ScheduleEntry): number {
+  const hasActual = Boolean(entry.actualStart && entry.actualEnd);
+  const start = hasActual ? entry.actualStart : entry.plannedStart;
+  const end = hasActual ? entry.actualEnd : entry.plannedEnd;
+  if (!start || !end) return 0;
+  const toMinutes = (time: string) => {
+    const [hour, minute] = time.split(':').map(Number);
+    return hour * 60 + minute;
+  };
+  const startMinutes = toMinutes(start);
+  const endMinutes = toMinutes(end);
+  let totalMinutes = endMinutes > startMinutes ? endMinutes - startMinutes : endMinutes + 1440 - startMinutes;
+  if (!hasActual) totalMinutes += Number(entry.extraPlannedMinutes ?? 0) - Number(entry.reducedWorkMinutes ?? 0);
+  return Math.max(0, totalMinutes / 60);
+}
+
+function ShortageDistributionDialog({ open, onOpenChange, month }: {
+  open: boolean; onOpenChange: (open: boolean) => void; month: string;
+}) {
+  const ws = useWs();
+  const schedule = useSchedule(month, open);
+  const distribution = useShortageDistribution();
+  const [totalAmount, setTotalAmount] = useState('');
+  const [departmentIds, setDepartmentIds] = useState<string[]>([]);
+  const [employeeIds, setEmployeeIds] = useState<string[]>([]);
+  const [preview, setPreview] = useState<ShortageDistributionResult | null>(null);
+  const [distributionId, setDistributionId] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setTotalAmount('');
+    setDepartmentIds([]);
+    setEmployeeIds([]);
+    setPreview(null);
+    setDistributionId(crypto.randomUUID());
+    setError('');
+  }, [open, month]);
+
+  const employeeWork = useMemo(() => {
+    const hoursByEmployee = new Map<string, number>();
+    const sectorsByEmployee = new Map<string, Set<string>>();
+    const employeeMap = new Map(ws.employees.map(employee => [employee.id, employee]));
+    const shiftMap = new Map(ws.shiftTypes.map(shift => [shift.id, shift]));
+    for (const entry of schedule.data ?? []) {
+      if (!String(entry.date).startsWith(month) || shiftMap.get(entry.shiftTypeId)?.category !== 'work') continue;
+      const employee = employeeMap.get(entry.employeeId);
+      if (!employee) continue;
+      const hours = workedHoursForDistribution(entry);
+      if (hours <= 0) continue;
+      hoursByEmployee.set(entry.employeeId, (hoursByEmployee.get(entry.employeeId) ?? 0) + hours);
+      const sectorId = entry.departmentId || employee.departmentId;
+      if (sectorId) {
+        const sectors = sectorsByEmployee.get(entry.employeeId) ?? new Set<string>();
+        sectors.add(sectorId);
+        sectorsByEmployee.set(entry.employeeId, sectors);
+      }
+    }
+    return { hoursByEmployee, sectorsByEmployee };
+  }, [schedule.data, ws.employees, ws.shiftTypes, month]);
+
+  const candidates = useMemo(() => {
+    const selected = new Set(departmentIds);
+    return ws.employees
+      .filter(employee => selected.has(employee.departmentId) ||
+        [...(employeeWork.sectorsByEmployee.get(employee.id) ?? [])].some(id => selected.has(id)))
+      .map(employee => ({
+        employee,
+        hours: Number((employeeWork.hoursByEmployee.get(employee.id) ?? 0).toFixed(2)),
+        sectors: ws.departments
+          .filter(department => selected.has(department.id) &&
+            (employee.departmentId === department.id || employeeWork.sectorsByEmployee.get(employee.id)?.has(department.id)))
+          .map(department => department.name),
+      }))
+      .sort((a, b) => fullName(a.employee).localeCompare(fullName(b.employee), 'sr-Latn'));
+  }, [departmentIds, employeeWork, ws.employees, ws.departments]);
+  const candidateKey = candidates.map(item => `${item.employee.id}:${item.hours}`).join('|');
+
+  useEffect(() => {
+    setEmployeeIds(candidates.filter(item => item.hours > 0).map(item => item.employee.id));
+  }, [candidateKey]);
+
+  const clearPreview = () => {
+    setPreview(null);
+    setError('');
+  };
+  const toggleDepartment = (id: string) => {
+    clearPreview();
+    setDepartmentIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  };
+  const toggleEmployee = (id: string) => {
+    clearPreview();
+    setEmployeeIds(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id]);
+  };
+  const setAmount = (value: string) => {
+    setTotalAmount(value);
+    clearPreview();
+  };
+  const selectedEmployees = candidates.filter(item => employeeIds.includes(item.employee.id) && item.hours > 0);
+  const requestPreview = () => {
+    setError('');
+    const amount = Number(totalAmount);
+    if (!Number.isFinite(amount) || amount <= 0) return setError('Unesite ukupan manjak veći od nule.');
+    if (!departmentIds.length) return setError('Izaberite najmanje jedan sektor.');
+    if (!selectedEmployees.length) return setError('Izaberite najmanje jednog zaposlenog sa radnim satima u mesecu.');
+    const requestId = distributionId || crypto.randomUUID();
+    setDistributionId(requestId);
+    distribution.mutate({
+      data: {
+        month,
+        totalAmount: amount,
+        departmentIds,
+        employeeIds: selectedEmployees.map(item => item.employee.id),
+        commit: false,
+        distributionId: requestId,
+      },
+    }, {
+      onSuccess: result => {
+        setPreview(result);
+      },
+      onError: value => setError(errorMessage(value)),
+    });
+  };
+  const confirmDistribution = () => {
+    if (!preview || !distributionId) return;
+    distribution.mutate({
+      data: {
+        month,
+        totalAmount: Number(totalAmount),
+        departmentIds,
+        employeeIds: selectedEmployees.map(item => item.employee.id),
+        commit: true,
+        distributionId,
+        previewSignature: preview.signature,
+      },
+    }, {
+      onSuccess: result => {
+        if (result.saved) onOpenChange(false);
+      },
+      onError: value => setError(errorMessage(value)),
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Raspodela robnog manjka</DialogTitle>
+          <DialogDescription>
+            Unesite ukupan iznos za {monthLabel(month)}. Raspodela se računa srazmerno ukupnim odrađenim satima izabranih zaposlenih.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <Field label={`Ukupan robni manjak (${ws.settings.currency})`}>
+            <Input type="number" min="0.01" step="0.01" value={totalAmount} onChange={event => setAmount(event.target.value)} data-testid="input-shortage-total" />
+          </Field>
+          <div>
+            <div className="mb-2 text-xs font-medium">Sektori koji obuhvataju manjak</div>
+            <div className="max-h-36 overflow-y-auto rounded-md border p-2">
+              {ws.departments.length === 0 ? <p className="p-2 text-xs text-muted-foreground">Nema unetih sektora.</p> :
+                ws.departments.map(department => (
+                  <label key={department.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted/60">
+                    <Checkbox checked={departmentIds.includes(department.id)} onCheckedChange={() => toggleDepartment(department.id)} />
+                    <span>{department.name}</span>
+                  </label>
+                ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="text-xs font-medium">Zaposleni koji će učestvovati</div>
+              {candidates.length > 0 && <div className="flex gap-2">
+                <button type="button" className="text-xs text-primary hover:underline" onClick={() => { clearPreview(); setEmployeeIds(candidates.filter(item => item.hours > 0).map(item => item.employee.id)); }}>Označi sve</button>
+                <button type="button" className="text-xs text-primary hover:underline" onClick={() => { clearPreview(); setEmployeeIds([]); }}>Poništi izbor</button>
+              </div>}
+            </div>
+            {!departmentIds.length ? <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">Prvo izaberite sektor.</p>
+              : schedule.isLoading ? <p className="rounded-md border p-3 text-xs text-muted-foreground">Učitavam raspored za mesec…</p>
+                : schedule.isError ? <p className="rounded-md border border-destructive/40 p-3 text-xs text-destructive">Raspored nije učitan. Zatvorite i ponovo otvorite prozor ili osvežite podatke.</p>
+                  : candidates.length === 0 ? <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">Nema zaposlenih u izabranim sektorima.</p>
+                    : <div className="max-h-64 overflow-y-auto rounded-md border">
+                      {candidates.map(({ employee, hours, sectors }) => (
+                        <label key={employee.id} className={`flex items-center gap-3 border-b p-2.5 text-sm last:border-b-0 ${hours > 0 ? 'cursor-pointer hover:bg-muted/50' : 'opacity-55'}`}>
+                          <Checkbox checked={employeeIds.includes(employee.id)} disabled={hours <= 0}
+                            onCheckedChange={() => toggleEmployee(employee.id)} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">{fullName(employee)}{employee.nickname ? ` · ${employee.nickname}` : ''}</span>
+                            <span className="block truncate text-[11px] text-muted-foreground">{sectors.join(', ') || ws.departments.find(item => item.id === employee.departmentId)?.name}</span>
+                          </span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmtNum(hours)} h{hours <= 0 ? ' · bez sati' : ''}</span>
+                        </label>
+                      ))}
+                    </div>}
+          </div>
+          <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
+            Osnova za udeo su svi radni sati u izabranom mesecu, prema stvarnom vremenu kada je uneto, inače prema planu. Uključeni su i radni sati u sektorima sa dnevnicom; odsustva i slobodni dani se ne računaju. Svaki zaposleni dobija jednu stavku „Manjak“ koja ostaje pojedinačno ispravljiva.
+          </p>
+          {preview && <div className="overflow-hidden rounded-md border">
+            <div className="flex items-center justify-between bg-muted/50 px-3 py-2 text-xs font-semibold">
+              <span>Pregled raspodele</span><span>{fmtMoney(preview.totalAmount, ws.settings.currency)} ukupno</span>
+            </div>
+            <div className="max-h-52 overflow-y-auto divide-y">
+              {preview.allocations.map(item => <div key={item.employeeId} className="flex justify-between gap-3 px-3 py-2 text-xs">
+                <span className="min-w-0 truncate">{item.employeeName} · {fmtNum(item.hours)} h</span>
+                <span className="shrink-0 font-semibold tabular-nums">{fmtMoney(item.amount, ws.settings.currency)}</span>
+              </div>)}
+            </div>
+          </div>}
+          {error && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={distribution.isPending}>Otkaži</Button>
+            {!preview
+              ? <Button type="button" onClick={requestPreview} disabled={distribution.isPending || schedule.isLoading || !departmentIds.length || !selectedEmployees.length}>
+                {distribution.isPending ? 'Računam…' : 'Prikaži raspodelu'}
+              </Button>
+              : <Button type="button" onClick={confirmDistribution} disabled={distribution.isPending}>
+                {distribution.isPending ? 'Upisujem…' : 'Potvrdi i upiši odbitke'}
+              </Button>}
+          </DialogFooter>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function PayrollPage() {
   const ws = useWs();
   const [month, setMonth] = useState(currentMonth());
@@ -339,6 +570,7 @@ export default function PayrollPage() {
   const [edit, setEdit] = useState<Adjustment | null>(null);
   const [adjustmentEmployeeId, setAdjustmentEmployeeId] = useState('');
   const [salaryDialogOpen, setSalaryDialogOpen] = useState(false);
+  const [shortageDistributionOpen, setShortageDistributionOpen] = useState(false);
   const [salaryEdit, setSalaryEdit] = useState<SalaryChange | null>(null);
   const [payrollRunPreview, setPayrollRunPreview] = useState<PayrollRun | null>(null);
   const [payrollRunDraft, setPayrollRunDraft] = useState<PayrollRunDraft | null>(null);
@@ -534,7 +766,7 @@ export default function PayrollPage() {
   return (
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
-        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => void openPayrollRunReview()} disabled={savePayrollRun.isPending || payrollReviewLoading || an.isLoading || an.isFetching || !an.data} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{payrollReviewLoading ? 'Osvežavam…' : 'Pregled i nova verzija'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
+        actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => setShortageDistributionOpen(true)} data-testid="button-distribute-shortage">Raspodeli robni manjak</Button><Button variant="outline" onClick={() => void openPayrollRunReview()} disabled={savePayrollRun.isPending || payrollReviewLoading || an.isLoading || an.isFetching || !an.data} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{payrollReviewLoading ? 'Osvežavam…' : 'Pregled i nova verzija'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">Satnica za mesečnu platu = osnovna plata ÷ 30 dana ÷ 8 sati (240 sati). Smena od 8,5 sati obračunava se kao 8 plaćenih sati. Fond plaćenih sati mesečne plate je 240, uz 8 plaćenih sati za svaki evidentirani slobodan dan i plaćeno odsustvo. Prekovremeni i manjak ispod 8,5 sati prebijaju se u neto iznos.</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
@@ -819,6 +1051,7 @@ export default function PayrollPage() {
         adjustments={adjs.filter((a) => a.employeeId === calc?.employeeId).map((a) => ({ id: a.id, label: a.label, amount: a.amount, adjustmentType: a.adjustmentType ?? 'other' }))}
       />
       <AdjDialog open={open} onOpenChange={setOpen} adj={edit} month={month} initialEmployeeId={adjustmentEmployeeId} />
+      <ShortageDistributionDialog open={shortageDistributionOpen} onOpenChange={setShortageDistributionOpen} month={month} />
       <SalaryChangeDialog open={salaryDialogOpen} onOpenChange={setSalaryDialogOpen} change={salaryEdit} month={month} />
       <PayrollRunDialog run={payrollRunPreview} onClose={() => setPayrollRunPreview(null)} />
       <PayrollRunCompareDialog draft={payrollRunDraft} saving={savePayrollRun.isPending} onClose={() => setPayrollRunDraft(null)} onConfirm={confirmPayrollRun} />
