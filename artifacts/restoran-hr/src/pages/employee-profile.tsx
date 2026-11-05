@@ -144,7 +144,7 @@ export default function EmployeeProfile() {
         <div className="space-y-4">
           <Panel>
             <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl text-sm font-semibold text-white" style={{ background: dep?.color || 'hsl(var(--primary))' }}>
+              <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl text-sm font-semibold text-white md:h-12 md:w-12" style={{ background: dep?.color || 'hsl(var(--primary))' }}>
                 {can.edit(ws.role) && e.hasProfilePhoto && !photoFailed
                   ? <button type="button" className="h-full w-full cursor-zoom-in" onClick={() => setPhotoPreviewOpen(true)} aria-label={`Uvećaj fotografiju zaposlenog ${fullName(e)}`} data-testid="button-preview-employee-photo">
                       <img src={`/api/hr/employees/${encodeURIComponent(e.id)}/photo?v=${e.version}`} alt={`Fotografija zaposlenog ${fullName(e)}`} className="h-full w-full object-cover" onError={() => setPhotoFailed(true)} />
