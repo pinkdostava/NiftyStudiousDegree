@@ -28,6 +28,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const { saveSchedule, deleteSchedule, saveRecord } = useHrMutations();
   const { toast } = useToast();
   const [employeeId, setEmployeeId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
+  const [departmentSelectionExplicit, setDepartmentSelectionExplicit] = useState(false);
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
@@ -44,6 +46,11 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const initialTypeId = en?.shiftTypeId ?? target.shiftTypeId ?? '';
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
     setEmployeeId(target.employee?.id ?? '');
+    setDepartmentId(en?.departmentId ?? target.departmentId ?? target.employee?.departmentId ?? '');
+    setDepartmentSelectionExplicit(Boolean(
+      en?.departmentId && en.departmentId !== target.employee?.departmentId ||
+      !en && !target.employee && target.departmentId
+    ));
     setShiftTypeId(initialTypeId);
     setPs(en?.plannedStart ?? initialType?.start ?? '');
     setPe(en?.plannedStart && en?.plannedEnd
@@ -55,7 +62,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   }, [target, ws.shiftTypes]);
 
   const assignedEmployee = target?.employee ?? ws.employees.find((e) => e.id === employeeId);
-  const targetDepartment = ws.departments.find((d) => d.id === (target?.departmentId ?? target?.entry?.departmentId ?? assignedEmployee?.departmentId));
+  const selectedDepartmentId = departmentId || target?.entry?.departmentId || target?.departmentId || assignedEmployee?.departmentId || '';
+  const targetDepartment = ws.departments.find((d) => d.id === selectedDepartmentId);
   const today = currentDate();
   const historicalOwnerEdit = !!target?.date && target.date < today && ws.role === 'owner';
   const employeeOptions = ws.employees.filter((e) =>
@@ -94,8 +102,10 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const dailyWageDepartmentForAssignment = (shift?: typeof st, departmentId?: string) =>
     (isDailyWageSector(departmentId) ? ws.departments.find((department) => department.id === departmentId) : undefined)
       ?? dailyWageDepartmentForShift(shift);
-  const dailyWageDepartment = dailyWageDepartmentForAssignment(st, targetDepartment?.id ?? assignedEmployee?.departmentId);
-  const effectiveDepartmentId = dailyWageDepartment?.id ?? targetDepartment?.id ?? assignedEmployee?.departmentId;
+  const dailyWageDepartment = isDailyWageSector(selectedDepartmentId)
+    ? ws.departments.find((department) => department.id === selectedDepartmentId)
+    : departmentSelectionExplicit ? undefined : dailyWageDepartmentForShift(st);
+  const effectiveDepartmentId = dailyWageDepartment?.id ?? selectedDepartmentId ?? targetDepartment?.id ?? assignedEmployee?.departmentId;
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
@@ -226,7 +236,14 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
               <Field label="Zaposleni">
                 <SearchableSelect
                   value={employeeId}
-                  onValueChange={(value) => { setEmployeeId(value); setConfirmMultiAssignment(false); }}
+                  onValueChange={(value) => {
+                    setEmployeeId(value);
+                    if (!target?.entry?.departmentId && !target?.departmentId) {
+                      setDepartmentId(ws.employees.find((employee) => employee.id === value)?.departmentId ?? '');
+                      setDepartmentSelectionExplicit(false);
+                    }
+                    setConfirmMultiAssignment(false);
+                  }}
                   options={employeePickerOptions}
                   placeholder="Izaberite zaposlenog"
                   searchPlaceholder="Pretraži ime ili nadimak…"
@@ -262,6 +279,29 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 testId="select-shift-type"
                 inputTestId="input-search-shift-type"
               />
+            </Field>
+            <Field label="Sektor za ovu smenu">
+              <SearchableSelect
+                value={selectedDepartmentId}
+                onValueChange={(value) => {
+                  setDepartmentId(value);
+                  setDepartmentSelectionExplicit(true);
+                }}
+                options={ws.departments.map((department) => ({
+                  value: department.id,
+                  label: department.name,
+                  searchText: department.name,
+                }))}
+                placeholder="Izaberite sektor"
+                searchPlaceholder="Pretraži sektore…"
+                emptyText="Nema sektora koji odgovara pretrazi."
+                disabled={ws.departments.length === 0}
+                testId="select-schedule-department"
+                inputTestId="input-search-schedule-department"
+              />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Ovaj izbor važi samo za ovu dodelu i ne menja primarni sektor zaposlenog.
+              </span>
             </Field>
             {ws.shiftTypes.length === 0 && <p className="text-xs text-amber-700">Nema definisanih tipova smena. Dodajte ih u Podešavanjima.</p>}
             <div className="rounded-lg border p-3 space-y-3">

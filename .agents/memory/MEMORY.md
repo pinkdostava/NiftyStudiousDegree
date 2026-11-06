@@ -15,3 +15,4 @@
 - [Workflow port conflicts](workflow-port-conflict.md) — check for a confirmed stale API process on the configured port before changing workflow settings.
 - [Dashboard financial summaries](dashboard-financial-summaries.md) — prefer daily and monthly wage totals for all employees or by sector over aggregate work, overtime, and night hours.
 - [Multiple attendance intervals](multiple-attendance-intervals.md) — sum separate check-in/out periods, excluding time employees spend away from work.
+- [Schedule assignment sectors](schedule-assignment-sectors.md) — a shift can use a different sector without changing the employee’s primary sector.
