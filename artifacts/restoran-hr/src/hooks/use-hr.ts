@@ -36,8 +36,13 @@ export function useWorkspace() {
   });
 }
 
-export function useSchedule(month: string, enabled = true) {
-  return useGetSchedule({ month }, { query: { queryKey: getGetScheduleQueryKey({ month }), refetchOnWindowFocus: true, enabled: enabled && /^\d{4}-\d{2}$/.test(month) } });
+export function useSchedule(month: string, enabled = true, refetchIntervalMs = 60_000) {
+  return useGetSchedule({ month }, { query: {
+    queryKey: getGetScheduleQueryKey({ month }),
+    refetchOnWindowFocus: true,
+    enabled: enabled && /^\d{4}-\d{2}$/.test(month),
+    refetchInterval: enabled ? refetchIntervalMs : false,
+  } });
 }
 
 export function useAttendanceAlerts() {

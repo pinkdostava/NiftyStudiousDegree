@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle, Trash2 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area } from 'recharts';
 import { useWs } from '@/components/app-shell';
+import type { Workspace } from '@workspace/api-client-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -10,6 +11,69 @@ import { useAnalytics, useAttendanceAlerts, useSchedule, useHrMutations } from '
 import { currentDate, currentMonth, employeeContractExpiry, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
 import { UnplannedAttendancePanel } from '@/components/unplanned-attendance-panel';
 import { MonthPicker, PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock, ConfirmButton } from '@/components/common';
+import { calculateLiveCost } from '@/lib/live-cost';
+
+function previousMonth(month: string) {
+  const [year, monthNumber] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, monthNumber - 2, 1)).toISOString().slice(0, 7);
+}
+
+function previousDate(date: string) {
+  const yesterday = new Date(`${date}T12:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  return yesterday.toISOString().slice(0, 10);
+}
+
+function hasOpenAttendance(entry: { actualIntervals?: Array<{ end?: string | null }>; actualStart?: string | null; actualEnd?: string | null }) {
+  const last = entry.actualIntervals?.at(-1);
+  return last ? !last.end : Boolean(entry.actualStart && !entry.actualEnd);
+}
+
+function LiveCostStats({ workspace }: { workspace: Workspace }) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), 1_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const today = currentDate();
+  const month = today.slice(0, 7);
+  const liveSchedule = useSchedule(month, true, 5_000);
+  const isFirstDay = today.endsWith('-01');
+  const priorSchedule = useSchedule(previousMonth(month), isFirstDay, 5_000);
+  const entries = useMemo(() => [
+    ...(liveSchedule.data ?? []),
+    ...(isFirstDay ? (priorSchedule.data ?? []).filter(entry => entry.date === previousDate(today) && hasOpenAttendance(entry)) : []),
+  ], [liveSchedule.data, priorSchedule.data, isFirstDay, today]);
+  const ready = !liveSchedule.isLoading && !liveSchedule.isError && (!isFirstDay || !priorSchedule.isLoading && !priorSchedule.isError);
+  const totals = useMemo(() => calculateLiveCost({
+    now,
+    month,
+    employees: workspace.employees,
+    departments: workspace.departments,
+    positions: workspace.positions,
+    salaryChanges: workspace.salaryChanges,
+    contracts: workspace.contracts,
+    shiftTypes: workspace.shiftTypes,
+    schedule: entries,
+    settings: workspace.settings,
+  }), [now, month, entries, workspace]);
+
+  return (
+    <Panel title="Trošak zaposlenih · uživo" bodyClass="p-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Stat label="Danas" value={ready ? fmtMoney(totals.today, workspace.settings.currency) : '—'}
+          hint={ready ? 'Povećava se dok smena traje' : liveSchedule.isError ? 'Raspored nije učitan' : 'Učitavam raspored…'}
+          testId="stat-live-cost-today" />
+        <Stat label="Od početka meseca" value={ready ? fmtMoney(totals.monthToDate, workspace.settings.currency) : '—'}
+          hint="Današnji iznos se ažurira svake sekunde" testId="stat-live-cost-month" />
+      </div>
+      <p className="mt-3 px-1 text-[11px] text-muted-foreground">
+        Procena zarade po plaćenim satima, uz noćne i prekovremene dodatke i dnevnice. Uključuje plaćena odsustva; ne uključuje prevoz, odbitke ni jednokratne korekcije. Čekiranja sa servera se osvežavaju svakih pet sekundi.
+      </p>
+    </Panel>
+  );
+}
 
 export default function Dashboard() {
   const ws = useWs();
@@ -122,6 +186,7 @@ export default function Dashboard() {
           </> : <Stat label="Odsustva u mesecu" value={`${fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} d`} />}
         </div>
       )}
+      {money && <div className="mb-4"><LiveCostStats workspace={ws} /></div>}
 
       {expiryAlerts.length > 0 && <Panel title={<span className="inline-flex items-center gap-1.5"><FileClock className="h-4 w-4 text-amber-600" />Ugovori, sanitarni pregledi i dokumenti za proveru ({expiryAlerts.length})</span>} bodyClass="p-0">
         <ul className="divide-y">{expiryAlerts.slice(0, 8).map(item => {
