@@ -54,36 +54,29 @@ export function calculateShortageDistribution(
 
   const employeeById = new Map(all.filter(item => item.kind === "employees").map(employee => [employee.id, employee]));
   const shifts = new Map(all.filter(item => item.kind === "shiftTypes").map(shift => [shift.id, shift]));
-  const hoursByEmployee = new Map<string, number>();
-  const workedSectorsByEmployee = new Map<string, Set<string>>();
+  const hoursByEmployeeAndSector = new Map<string, Map<string, number>>();
   for (const entry of schedule) {
     if (!String(entry.date).startsWith(month)) continue;
     const shift = shifts.get(entry.shiftTypeId);
     if (shift?.category !== "work") continue;
     const employee = employeeById.get(entry.employeeId);
     if (!employee) continue;
+    const sectorId = String(entry.departmentId || employee.departmentId || "");
+    if (!sectorId || !selectedDepartments.has(sectorId)) continue;
     const workedHours = hours(entry, shift, rules).actual;
     if (workedHours <= 0) continue;
-    hoursByEmployee.set(entry.employeeId, (hoursByEmployee.get(entry.employeeId) ?? 0) + workedHours);
-    const sectorId = entry.departmentId || employee.departmentId;
-    if (sectorId) {
-      const sectors = workedSectorsByEmployee.get(entry.employeeId) ?? new Set<string>();
-      sectors.add(sectorId);
-      workedSectorsByEmployee.set(entry.employeeId, sectors);
-    }
+    const sectorHours = hoursByEmployeeAndSector.get(entry.employeeId) ?? new Map<string, number>();
+    sectorHours.set(sectorId, (sectorHours.get(sectorId) ?? 0) + workedHours);
+    hoursByEmployeeAndSector.set(entry.employeeId, sectorHours);
   }
 
   const allocations = employeeIds.map(employeeId => {
     const employee = employeeById.get(employeeId);
     if (!employee) throw new HrError(400, "Jedan od izabranih zaposlenih više ne postoji.");
-    const hasSelectedSector = selectedDepartments.has(employee.departmentId) ||
-      [...(workedSectorsByEmployee.get(employeeId) ?? [])].some(id => selectedDepartments.has(id));
-    if (!hasSelectedSector) {
-      throw new HrError(400, "Svaki izabrani zaposleni mora pripadati izabranom sektoru ili imati radnu smenu u njemu.");
-    }
-    const workedHours = round(hoursByEmployee.get(employeeId) ?? 0);
+    const workedHours = round([...((hoursByEmployeeAndSector.get(employeeId) ?? new Map()).values())]
+      .reduce((sum, value) => sum + value, 0));
     if (workedHours <= 0) {
-      throw new HrError(400, `${employee.firstName} ${employee.lastName} nema evidentirane radne sate u ovom mesecu.`);
+      throw new HrError(400, `${employee.firstName} ${employee.lastName} nema evidentirane radne sate u izabranim sektorima ovog meseca.`);
     }
     return {
       employeeId,

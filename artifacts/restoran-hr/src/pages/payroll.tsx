@@ -334,9 +334,22 @@ function AdjDialog({ open, onOpenChange, adj, month, initialEmployeeId }: {
 }
 
 function workedHoursForDistribution(entry: ScheduleEntry): number {
-  const hasActual = Boolean(entry.actualStart && entry.actualEnd);
-  const start = hasActual ? entry.actualStart : entry.plannedStart;
-  const end = hasActual ? entry.actualEnd : entry.plannedEnd;
+  const intervals = entry.actualIntervals ?? [];
+  const lastPunch = intervals.at(-1);
+  const hasCompleteActual = Boolean(intervals.length && lastPunch?.end && lastPunch.endDate);
+  if (hasCompleteActual) {
+    const workedMinutes = intervals.reduce((total, interval) => {
+      if (!interval.end || !interval.endDate) return total;
+      const start = Date.parse(`${interval.startDate}T${interval.start}:00Z`);
+      const end = Date.parse(`${interval.endDate}T${interval.end}:00Z`);
+      return Number.isFinite(start) && Number.isFinite(end) && end > start ? total + (end - start) / 60_000 : total;
+    }, 0);
+    return workedMinutes / 60;
+  }
+  const hasLegacyActual = !intervals.length && Boolean(entry.actualStart && entry.actualEnd);
+  const hasActual = hasCompleteActual || hasLegacyActual;
+  const start = hasLegacyActual ? entry.actualStart : entry.plannedStart;
+  const end = hasLegacyActual ? entry.actualEnd : entry.plannedEnd;
   if (!start || !end) return 0;
   const toMinutes = (time: string) => {
     const [hour, minute] = time.split(':').map(Number);
@@ -345,6 +358,13 @@ function workedHoursForDistribution(entry: ScheduleEntry): number {
   const startMinutes = toMinutes(start);
   const endMinutes = toMinutes(end);
   let totalMinutes = endMinutes > startMinutes ? endMinutes - startMinutes : endMinutes + 1440 - startMinutes;
+  if (hasLegacyActual && entry.actualEndDate && entry.actualEndDate !== entry.date) {
+    const startStamp = Date.parse(`${entry.date}T${start}:00Z`);
+    const endStamp = Date.parse(`${entry.actualEndDate}T${end}:00Z`);
+    if (Number.isFinite(startStamp) && Number.isFinite(endStamp) && endStamp > startStamp) {
+      totalMinutes = (endStamp - startStamp) / 60_000;
+    }
+  }
   if (!hasActual) totalMinutes += Number(entry.extraPlannedMinutes ?? 0) - Number(entry.reducedWorkMinutes ?? 0);
   return Math.max(0, totalMinutes / 60);
 }
@@ -373,8 +393,7 @@ function ShortageDistributionDialog({ open, onOpenChange, month }: {
   }, [open, month]);
 
   const employeeWork = useMemo(() => {
-    const hoursByEmployee = new Map<string, number>();
-    const sectorsByEmployee = new Map<string, Set<string>>();
+    const hoursByEmployeeAndSector = new Map<string, Map<string, number>>();
     const employeeMap = new Map(ws.employees.map(employee => [employee.id, employee]));
     const shiftMap = new Map(ws.shiftTypes.map(shift => [shift.id, shift]));
     for (const entry of schedule.data ?? []) {
@@ -383,30 +402,29 @@ function ShortageDistributionDialog({ open, onOpenChange, month }: {
       if (!employee) continue;
       const hours = workedHoursForDistribution(entry);
       if (hours <= 0) continue;
-      hoursByEmployee.set(entry.employeeId, (hoursByEmployee.get(entry.employeeId) ?? 0) + hours);
       const sectorId = entry.departmentId || employee.departmentId;
-      if (sectorId) {
-        const sectors = sectorsByEmployee.get(entry.employeeId) ?? new Set<string>();
-        sectors.add(sectorId);
-        sectorsByEmployee.set(entry.employeeId, sectors);
-      }
+      if (!sectorId) continue;
+      const sectorHours = hoursByEmployeeAndSector.get(entry.employeeId) ?? new Map<string, number>();
+      sectorHours.set(sectorId, (sectorHours.get(sectorId) ?? 0) + hours);
+      hoursByEmployeeAndSector.set(entry.employeeId, sectorHours);
     }
-    return { hoursByEmployee, sectorsByEmployee };
+    return { hoursByEmployeeAndSector };
   }, [schedule.data, ws.employees, ws.shiftTypes, month]);
 
   const candidates = useMemo(() => {
     const selected = new Set(departmentIds);
     return ws.employees
-      .filter(employee => selected.has(employee.departmentId) ||
-        [...(employeeWork.sectorsByEmployee.get(employee.id) ?? [])].some(id => selected.has(id)))
       .map(employee => ({
         employee,
-        hours: Number((employeeWork.hoursByEmployee.get(employee.id) ?? 0).toFixed(2)),
+        hours: Number([...selected]
+          .reduce((sum, id) => sum + (employeeWork.hoursByEmployeeAndSector.get(employee.id)?.get(id) ?? 0), 0)
+          .toFixed(2)),
         sectors: ws.departments
           .filter(department => selected.has(department.id) &&
-            (employee.departmentId === department.id || employeeWork.sectorsByEmployee.get(employee.id)?.has(department.id)))
+            (employeeWork.hoursByEmployeeAndSector.get(employee.id)?.get(department.id) ?? 0) > 0)
           .map(department => department.name),
       }))
+      .filter(candidate => candidate.hours > 0)
       .sort((a, b) => fullName(a.employee).localeCompare(fullName(b.employee), 'sr-Latn'));
   }, [departmentIds, employeeWork, ws.employees, ws.departments]);
   const candidateKey = candidates.map(item => `${item.employee.id}:${item.hours}`).join('|');
@@ -482,7 +500,7 @@ function ShortageDistributionDialog({ open, onOpenChange, month }: {
         <DialogHeader>
           <DialogTitle>Raspodela robnog manjka</DialogTitle>
           <DialogDescription>
-            Unesite ukupan iznos za {monthLabel(month)}. Raspodela se računa srazmerno ukupnim odrađenim satima izabranih zaposlenih.
+            Unesite ukupan iznos za {monthLabel(month)}. Raspodela se računa prema satima koje su izabrani zaposleni stvarno radili u izabranim sektorima.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -528,7 +546,7 @@ function ShortageDistributionDialog({ open, onOpenChange, month }: {
                     </div>}
           </div>
           <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-            Osnova za udeo su svi radni sati u izabranom mesecu, prema stvarnom vremenu kada je uneto, inače prema planu. Uključeni su i radni sati u sektorima sa dnevnicom; odsustva i slobodni dani se ne računaju. Svaki zaposleni dobija jednu stavku „Manjak“ koja ostaje pojedinačno ispravljiva.
+            U obračun ulaze samo radni sati u izabranim sektorima, prema stvarnom vremenu kada je uneto, inače prema planu. Primarni sektor sam po sebi ne uključuje zaposlenog; mora imati smenu u izabranom sektoru. Uključeni su i sati u sektorima sa dnevnicom. Odsustva i slobodni dani se ne računaju.
           </p>
           {preview && <div className="overflow-hidden rounded-md border">
             <div className="flex items-center justify-between bg-muted/50 px-3 py-2 text-xs font-semibold">

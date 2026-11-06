@@ -30,8 +30,8 @@ test("allocates the monthly shortage by hours worked and rounds to cents without
 
   const result = calculateShortageDistribution("2026-10", 100, ["sector-a"], ["e1", "e2"], records, schedule, rules);
   assert.deepEqual(result.map(item => [item.employeeId, item.hours, item.amount]), [
-    ["e1", 8, 40],
-    ["e2", 12, 60],
+    ["e1", 8, 66.67],
+    ["e2", 4, 33.33],
   ]);
   assert.equal(result.reduce((sum, item) => sum + item.amount, 0), 100);
 });
@@ -55,6 +55,15 @@ test("rejects selected employees without recorded worked hours", () => {
   assert.throws(
     () => calculateShortageDistribution("2026-10", 50, ["sector-a"], ["e3"], records, [], rules),
     /nema evidentirane radne sate/,
+  );
+});
+
+test("primary sector alone does not qualify an employee or include their hours", () => {
+  assert.throws(
+    () => calculateShortageDistribution("2026-10", 50, ["sector-b"], ["e2"], records, [
+      { id: "s1", employeeId: "e2", date: "2026-10-01", shiftTypeId: "work", departmentId: "sector-a", plannedStart: "08:00", plannedEnd: "16:00" },
+    ], rules),
+    /nema evidentirane radne sate u izabranim sektorima/,
   );
 });
 
