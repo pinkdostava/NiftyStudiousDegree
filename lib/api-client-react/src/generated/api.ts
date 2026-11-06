@@ -1243,6 +1243,74 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getDeleteRecordMutationOptions(options), queryClient);
     }
 
+export const getDeleteAuditEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/hr/audit/${id}`
+}
+
+export const deleteAuditEntry = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<ActionResult> => {
+
+  return customFetch<ActionResult>(getDeleteAuditEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAuditEntryMutationKey = () => ['deleteAuditEntry'] as const;
+
+export const getDeleteAuditEntryMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAuditEntry>>, TError,DeleteAuditEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAuditEntry>>, TError,DeleteAuditEntryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAuditEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAuditEntry>>, DeleteAuditEntryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAuditEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAuditEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAuditEntry>>>
+
+    export type DeleteAuditEntryMutationError = ErrorType<unknown>
+    export type DeleteAuditEntryMutationVariables = {id: string}
+
+    export const useDeleteAuditEntry = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAuditEntry>>, TError,DeleteAuditEntryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAuditEntry>>,
+        TError,
+        DeleteAuditEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAuditEntryMutationOptions(options), queryClient);
+    }
+
 export const getSaveSettingsUrl = () => {
 
 

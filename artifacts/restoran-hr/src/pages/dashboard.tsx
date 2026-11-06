@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link } from 'wouter';
-import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle, Trash2 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area } from 'recharts';
 import { useWs } from '@/components/app-shell';
-import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock } from '@/components/common';
+import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock, ConfirmButton } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAnalytics, useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
@@ -28,7 +28,7 @@ export default function Dashboard() {
   const todays = useMemo(() => (sched.data ?? []).filter((s) => s.date.slice(0, 10) === today).sort((a, b) => (a.plannedStart ?? '').localeCompare(b.plannedStart ?? '')), [sched.data, today]);
   const pending = ws.leaves.filter((l) => l.status === 'pending');
   const away = ws.leaves.filter((l) => l.status === 'approved' && l.startDate <= today && l.endDate >= today);
-  const { saveRecord } = useHrMutations();
+  const { saveRecord, deleteAuditEntry } = useHrMutations();
   const expiryAlerts = useMemo(() => {
     const todayDate = new Date(`${today}T12:00:00`).getTime();
     const horizon = Math.max(...ws.settings.contractAlertDays, 0);
@@ -153,7 +153,19 @@ export default function Dashboard() {
             {away.length === 0 && <li className="px-4 py-2 text-xs text-muted-foreground">Svi su na raspolaganju.</li>}</ul>
         </Panel>
         <Panel title={<span className="inline-flex items-center gap-1.5"><ClipboardList className="h-3.5 w-3.5 text-primary" />Poslednje promene</span>} bodyClass="p-0">
-          <ul className="divide-y max-h-80 overflow-y-auto">{ws.audit.slice(0, 10).map((a) => <li key={a.id} className="px-4 py-2 text-xs"><div className="flex justify-between gap-2"><span className="font-medium">{a.action} · {a.entity}</span><span className="tnum text-muted-foreground">{fmtDateTime(a.createdAt)}</span></div><div className="text-muted-foreground truncate">{a.actor}{a.detail ? ` · ${a.detail}` : ''}</div></li>)}
+          <ul className="divide-y max-h-80 overflow-y-auto">{ws.audit.slice(0, 10).map((a) => <li key={a.id} className="flex items-center gap-2 px-4 py-2 text-xs">
+            <div className="min-w-0 flex-1">
+              <div className="flex justify-between gap-2"><span className="truncate font-medium">{a.action} · {a.entity}</span><span className="tnum shrink-0 text-muted-foreground">{fmtDateTime(a.createdAt)}</span></div>
+              <div className="text-muted-foreground truncate">{a.actor}{a.detail ? ` · ${a.detail}` : ''}</div>
+            </div>
+            {ws.role === 'owner' && <ConfirmButton
+              title="Obrisati zapis iz istorije?"
+              description={<>Ukloniće se samo zapis „{a.action} · {a.entity}“ iz istorije. Podaci u aplikaciji ostaju nepromenjeni.</>}
+              confirmLabel="Obriši zapis"
+              onConfirm={() => deleteAuditEntry.mutate({ id: a.id })}
+              trigger={(open) => <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Obriši zapis promene: ${a.action} · ${a.entity}`} title="Obriši zapis iz istorije" disabled={deleteAuditEntry.isPending} onClick={open}><Trash2 className="h-3.5 w-3.5" /></Button>}
+            />}
+          </li>)}
             {ws.audit.length === 0 && <li className="px-4 py-3 text-xs text-muted-foreground">Još nema promena.</li>}</ul>
         </Panel>
       </div>

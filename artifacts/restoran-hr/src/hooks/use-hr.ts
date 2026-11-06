@@ -15,6 +15,7 @@ import {
   getGetAttendanceHistoryQueryKey,
   useSaveRecord,
   useDeleteRecord,
+  useDeleteAuditEntry,
   useSaveSettings,
   useSaveSchedule,
   useDeleteSchedule,
@@ -132,6 +133,7 @@ export function useHrMutations() {
   return {
     saveRecord: useSaveRecord(opts),
     deleteRecord: useDeleteRecord(opts),
+    deleteAuditEntry: useDeleteAuditEntry(opts),
     saveSettings: useSaveSettings(opts),
     saveSchedule: useSaveSchedule(opts),
     deleteSchedule: useDeleteSchedule(opts),

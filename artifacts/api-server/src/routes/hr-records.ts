@@ -10,6 +10,19 @@ import { privateObjectMatches } from "../lib/hr-object-storage";
 import { owner } from "../middlewares/hr-auth";
 
 const router: IRouter = Router();
+
+router.delete("/audit/:id", async (req, res) => {
+  owner(req);
+  const id = String(req.params.id ?? "");
+  if (!id) throw new HrError(400, "Nedostaje zapis iz dnevnika.");
+  await atomic(async c => {
+    const result = await c.query("SELECT id FROM hr_audit WHERE id=$1 FOR UPDATE", [id]);
+    if (!result.rowCount) throw new HrError(404, "Zapis iz dnevnika nije pronađen.");
+    await c.query("DELETE FROM hr_audit WHERE id=$1", [id]);
+  });
+  res.json({ message: "Zapis iz dnevnika je obrisan. Podaci koje je beležio nisu promenjeni." });
+});
+
 function workspaceDefaults(record: Data): Data {
   const base: Data = { id: record.id, kind: record.kind, version: record.version };
   if (record.kind === "employees") Object.assign(base, {

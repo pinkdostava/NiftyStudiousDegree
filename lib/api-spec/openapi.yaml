@@ -173,6 +173,17 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ActionResult"}
+  /hr/audit/{id}:
+    delete:
+      operationId: deleteAuditEntry
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Removes only the audit history item; the saved HR data is unchanged
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ActionResult"}
   /hr/settings:
     put:
       operationId: saveSettings

@@ -749,6 +749,17 @@ export const DeleteRecordResponse = zod.object({
 })
 
 
+export const DeleteAuditEntryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteAuditEntryResponse = zod.object({
+  "message": zod.string(),
+  "count": zod.number().int().optional(),
+  "issues": zod.array(zod.string()).optional()
+})
+
+
 export const saveSettingsBodyLegalNightPremiumFloorPercentMin = 0;
 
 export const saveSettingsBodyContractAlertDaysItemMin = 0;
