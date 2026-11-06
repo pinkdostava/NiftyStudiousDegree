@@ -1,25 +1,23 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle, Trash2 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area } from 'recharts';
 import { useWs } from '@/components/app-shell';
-import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock, ConfirmButton } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAnalytics, useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
 import { currentDate, currentMonth, employeeContractExpiry, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
 import { UnplannedAttendancePanel } from '@/components/unplanned-attendance-panel';
-
-function pct(cur: number, prev: number): number | null {
-  if (!prev) return null;
-  return ((cur - prev) / prev) * 100;
-}
+import { MonthPicker, PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock, ConfirmButton } from '@/components/common';
 
 export default function Dashboard() {
   const ws = useWs();
-  const month = currentMonth();
-  const an = useAnalytics({ month });
-  const sched = useSchedule(month);
+  const [month, setMonth] = useState(currentMonth());
+  const [departmentId, setDepartmentId] = useState('all');
+  const money = can.money(ws.role);
+  const an = useAnalytics({ month, ...(money && departmentId !== 'all' ? { departmentId } : {}) });
+  const sched = useSchedule(currentMonth());
   const attendance = useAttendanceAlerts();
   const today = currentDate();
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
@@ -29,6 +27,29 @@ export default function Dashboard() {
   const pending = ws.leaves.filter((l) => l.status === 'pending');
   const away = ws.leaves.filter((l) => l.status === 'approved' && l.startDate <= today && l.endDate >= today);
   const { saveRecord, deleteAuditEntry } = useHrMutations();
+  const [year, monthNumber] = month.split('-').map(Number);
+  const daysInMonth = new Date(year, monthNumber, 0).getDate();
+  const monthlyEstimate = an.data?.totals.estimatedPay == null
+    ? (an.data?.rows ?? []).reduce((sum, row) => sum + (row.estimatedPay ?? 0), 0)
+    : num(an.data.totals.estimatedPay);
+  const dailyEstimate = monthlyEstimate / daysInMonth;
+  const dailyMoney = Array.from({ length: daysInMonth }, (_, index) => ({
+    day: index + 1,
+    amount: dailyEstimate,
+  }));
+  const yearlyMoney = (an.data?.yearly ?? []).map((item) => ({
+    name: monthNames[Number(String(item.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(item.month),
+    amount: num(item.estimatedPay),
+  }));
+  const sectorMoney = (an.data?.departmentTotals ?? []).map((department) => ({
+    name: String(department.name ?? ''),
+    amount: num(department.estimatedPay),
+  })).filter((department) => department.amount > 0);
+  if (departmentId === 'all') {
+    const assignedAmount = sectorMoney.reduce((sum, department) => sum + department.amount, 0);
+    const unassignedAmount = Math.max(0, monthlyEstimate - assignedAmount);
+    if (unassignedAmount > 0.01) sectorMoney.push({ name: 'Bez sektora', amount: unassignedAmount });
+  }
   const expiryAlerts = useMemo(() => {
     const todayDate = new Date(`${today}T12:00:00`).getTime();
     const horizon = Math.max(...ws.settings.contractAlertDays, 0);
@@ -77,22 +98,28 @@ export default function Dashboard() {
     if (old) { data.id = old.id; data.version = old.version; }
     saveRecord.mutate({ kind: 'alertAcknowledgements', data });
   };
-  const t = an.data?.totals ?? {}; const p = an.data?.previousTotals ?? {};
-  const yearly = (an.data?.yearly ?? []).map((y) => ({ name: monthNames[Number(String(y.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(y.month), Plan: num(y.plannedHours), Obračunato: num(y.actualHours) }));
-  const deps = (an.data?.departmentTotals ?? []).map((d) => ({ name: String(d.name ?? ''), Obračunato: num(d.actualHours), Plan: num(d.plannedHours) }));
+  const t = an.data?.totals ?? {};
   const greeting = new Date().getHours() < 12 ? 'Dobro jutro' : new Date().getHours() < 18 ? 'Dobar dan' : 'Dobro veče';
 
   return (
     <div>
-      <PageHeader eyebrow={new Date().toLocaleDateString('sr-Latn-RS', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} title={`${greeting}, ${ws.settings.restaurantName || 'restoran'}`} subtitle={`Pregled za ${monthLabel(month)}`} />
+      <PageHeader eyebrow={new Date().toLocaleDateString('sr-Latn-RS', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} title={`${greeting}, ${ws.settings.restaurantName || 'restoran'}`} subtitle={`Pregled za ${monthLabel(month)}`} actions={money && <>
+        <MonthPicker value={month} onChange={setMonth} />
+        <Select value={departmentId} onValueChange={setDepartmentId}>
+          <SelectTrigger className="w-full sm:w-48" data-testid="select-dashboard-department"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Svi sektori</SelectItem>
+            {ws.departments.map((department) => <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </>} />
       {an.isLoading ? <LoadingBlock rows={3} /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
           <Stat label="Aktivnih zaposlenih" value={ws.employees.filter((e) => e.status === 'active').length} hint={`${ws.departments.length} sektora`} testId="stat-active" />
-          <Stat label="Obračunato sati" value={fmtNum(num(t.actualHours))} delta={pct(num(t.actualHours), num(p.actualHours))} hint={`plan ${fmtNum(num(t.plannedHours))}`} testId="stat-actual" />
-          <Stat label="Noćni rad · interno" value={`${fmtNum(num(t.nightHours))} h`} delta={pct(num(t.nightHours), num(p.nightHours))} hint={`Referentno ${fmtNum(num(t.legalNightHours))} h`} />
-          <Stat label="Prekovremeno" value={`${fmtNum(num(t.overtimeHours))} h`} delta={pct(num(t.overtimeHours), num(p.overtimeHours))} />
-          {can.money(ws.role) ? <Stat label="Procena zarada" value={fmtMoney(num(t.estimatedPay) || an.data?.rows.reduce((s, r) => s + (r.estimatedPay ?? 0), 0), ws.settings.currency)} hint="nije zvanični obračun" />
-            : <Stat label="Odsustva u mesecu" value={`${fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} d`} />}
+          {money ? <>
+            <Stat label="Mesečna procena zarada" value={fmtMoney(monthlyEstimate, ws.settings.currency)} hint="nije zvanični obračun" testId="stat-monthly-pay-estimate" />
+            <Stat label="Dnevni deo procene" value={fmtMoney(dailyEstimate, ws.settings.currency)} hint={`${daysInMonth} kalendarskih dana · ravnomerna raspodela`} testId="stat-daily-pay-estimate" />
+          </> : <Stat label="Odsustva u mesecu" value={`${fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} d`} />}
         </div>
       )}
 
@@ -170,29 +197,45 @@ export default function Dashboard() {
         </Panel>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title="Sati po sektorima, tekući mesec">
-          {deps.length === 0 ? <EmptyBlock title="Nema podataka" /> : (
-            <div className="h-64"><ResponsiveContainer><BarChart data={deps} margin={{ left: -16 }}>
+      {money && <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Panel title={`Dnevni deo procene · ${monthLabel(month)}`}>
+          <p className="mb-3 text-[11px] text-muted-foreground">Mesečna procena podeljena ravnomerno na sve kalendarske dane. Ovo nije evidencija stvarnih dnevnih isplata.</p>
+          {dailyMoney.length === 0 ? <EmptyBlock title="Nema podataka" /> : (
+            <div className="h-64"><ResponsiveContainer width="100%" height="100%" debounce={0}><AreaChart data={dailyMoney} margin={{ left: -12, right: 8 }}>
+              <defs><linearGradient id="dailyPayrollEstimate" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0079F2" stopOpacity={0.38} /><stop offset="100%" stopColor="#0079F2" stopOpacity={0.04} /></linearGradient></defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" /><YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="Plan" fill="hsl(var(--chart-1) / 0.25)" radius={[4, 4, 0, 0]} /><Bar dataKey="Obračunato" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
-            </BarChart></ResponsiveContainer></div>
-          )}
-        </Panel>
-        <Panel title="Godišnji tok sati">
-          {yearly.length === 0 ? <EmptyBlock title="Nema podataka" /> : (
-            <div className="h-64"><ResponsiveContainer><AreaChart data={yearly} margin={{ left: -16 }}>
-              <defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3} /><stop offset="100%" stopColor="hsl(var(--chart-1))" stopOpacity={0} /></linearGradient></defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" /><YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-              <Area dataKey="Plan" stroke="hsl(var(--chart-2))" fill="none" strokeDasharray="4 3" /><Area dataKey="Obračunato" stroke="hsl(var(--chart-1))" fill="url(#gA)" strokeWidth={2} />
+              <XAxis dataKey="day" interval={Math.ceil(daysInMonth / 10)} tickFormatter={(day) => `${day}.`} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tickFormatter={(value) => fmtNum(value, 0)} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip formatter={(value) => fmtMoney(Number(value), ws.settings.currency)} labelFormatter={(day) => `${day}. ${month.slice(5, 7)}.`} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+              <Area type="linear" dataKey="amount" name="Dnevni deo procene" stroke="#0079F2" fill="url(#dailyPayrollEstimate)" strokeWidth={2} isAnimationActive={false} />
             </AreaChart></ResponsiveContainer></div>
           )}
         </Panel>
-      </div>
+        <Panel title={`Mesečna procena po sektorima · ${monthLabel(month)}`}>
+          <p className="mb-3 text-[11px] text-muted-foreground">Zarade su grupisane po osnovnom sektoru zaposlenog.</p>
+          {sectorMoney.length === 0 ? <EmptyBlock title="Nema podataka" /> : (
+            <div className="h-64"><ResponsiveContainer width="100%" height="100%" debounce={0}><BarChart data={sectorMoney} margin={{ left: -12, right: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tickFormatter={(value) => fmtNum(value, 0)} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip formatter={(value) => fmtMoney(Number(value), ws.settings.currency)} contentStyle={{ borderRadius: 8, fontSize: 12 }} cursor={false} />
+              <Bar dataKey="amount" name="Mesečna procena" fill="#0079F2" fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            </BarChart></ResponsiveContainer></div>
+          )}
+        </Panel>
+        <Panel title={`Mesečne procene · ${year}.`} className="lg:col-span-2">
+          {yearlyMoney.length === 0 ? <EmptyBlock title="Nema godišnjih podataka" /> : (
+            <div className="h-64"><ResponsiveContainer width="100%" height="100%" debounce={0}><AreaChart data={yearlyMoney} margin={{ left: -12, right: 8 }}>
+              <defs><linearGradient id="yearlyPayrollEstimate" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0079F2" stopOpacity={0.38} /><stop offset="100%" stopColor="#0079F2" stopOpacity={0.04} /></linearGradient></defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis tickFormatter={(value) => fmtNum(value, 0)} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
+              <Tooltip formatter={(value) => fmtMoney(Number(value), ws.settings.currency)} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+              <Area type="linear" dataKey="amount" name="Mesečna procena" stroke="#0079F2" fill="url(#yearlyPayrollEstimate)" strokeWidth={2} isAnimationActive={false} />
+            </AreaChart></ResponsiveContainer></div>
+          )}
+        </Panel>
+      </div>}
     </div>
   );
 }

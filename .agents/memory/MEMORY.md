@@ -13,3 +13,4 @@
 - [Schedule import safety](schedule-import-safety.md) — reuse configured shift types, skip ambiguous imports, and preserve approved historical corrections.
 - [Employee browsing](employee-browsing.md) — employee lists and pickers throughout the HR app must be scrollable and searchable by name or nickname.
 - [Workflow port conflicts](workflow-port-conflict.md) — check for a confirmed stale API process on the configured port before changing workflow settings.
+- [Dashboard financial summaries](dashboard-financial-summaries.md) — prefer daily and monthly wage totals for all employees or by sector over aggregate work, overtime, and night hours.
