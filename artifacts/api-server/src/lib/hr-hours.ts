@@ -1,6 +1,6 @@
 import type { Data } from "./hr-store";
 import { SLAVA_PAID_HOURS, withSlavaSchedule } from "./hr-slava";
-import { supportsDepartmentDailyRate } from "./hr-validation";
+import { dailyWageDepartmentForEntry, dailyWageDepartmentsFrom } from "./hr-daily-wage";
 import { actualPunchIntervals, closedPunchSpans } from "./hr-attendance-intervals";
 
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -213,24 +213,9 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const allEmployeeSchedule = schedule.filter(s => s.employeeId === e.id);
     const employeeSchedule = allEmployeeSchedule.filter(s => !departmentId || (s.departmentId ?? e.departmentId) === departmentId);
     const departmentById = new Map(all.filter(r => r.kind === "departments").map(department => [department.id, department]));
-    const dailyWageDepartments = [...departmentById.values()]
-      .filter(department => supportsDepartmentDailyRate(department.name));
-    const dailyWageDepartmentIds = new Set(dailyWageDepartments.map(department => String(department.id)));
-    const normalizeName = (value: unknown) => String(value ?? "").normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "").trim().toLocaleLowerCase("sr-Latn");
+    const dailyWageDepartments = dailyWageDepartmentsFrom(all);
     const dailyWageDepartmentIdForEntry = (entry: Data): string | null => {
-      const assignedDepartmentId = String(entry.departmentId ?? e.departmentId);
-      if (dailyWageDepartmentIds.has(assignedDepartmentId)) return assignedDepartmentId;
-      const shiftName = normalizeName(shifts.get(entry.shiftTypeId)?.name);
-      const shiftCode = normalizeName(shifts.get(entry.shiftTypeId)?.code);
-      const shiftLabel = `${shiftName} ${shiftCode}`.trim();
-      const matchingDepartment = dailyWageDepartments.find(department => {
-        const departmentName = normalizeName(department.name);
-        const directMatch = shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
-        const lozenjeAlias = departmentName === "lozaci" && shiftLabel.includes("loz");
-        const cleaningAlias = departmentName === "ciscenje lokala" && shiftLabel.includes("cisc");
-        return directMatch || lozenjeAlias || cleaningAlias;
-      });
+      const matchingDepartment = dailyWageDepartmentForEntry(entry, e, dailyWageDepartments, shifts.get(entry.shiftTypeId));
       return matchingDepartment ? String(matchingDepartment.id) : null;
     };
     const isDailyWageEntry = (entry: Data) => dailyWageDepartmentIdForEntry(entry) !== null;

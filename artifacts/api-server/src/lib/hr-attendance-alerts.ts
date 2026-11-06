@@ -1,6 +1,7 @@
 import type { Data } from "./hr-store";
 import { interval } from "./hr-hours";
 import { actualPunchIntervals, hasOpenPunch } from "./hr-attendance-intervals";
+import { dailyWageDepartmentForEntry, dailyWageDepartmentsFrom } from "./hr-daily-wage";
 
 function belgradeParts(now: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -30,12 +31,14 @@ export function attendanceAlerts(all: Data[], schedule: Data[], now = new Date()
   const employees = new Map(all.filter(row => row.kind === "employees").map(row => [row.id, row]));
   const departments = new Map(all.filter(row => row.kind === "departments").map(row => [row.id, row]));
   const shifts = new Map(all.filter(row => row.kind === "shiftTypes").map(row => [row.id, row]));
+  const dailyWageDepartments = dailyWageDepartmentsFrom(all);
   const alerts: Data[] = [];
 
   for (const entry of schedule) {
     const employee = employees.get(entry.employeeId);
     const shift = shifts.get(entry.shiftTypeId);
     if (!employee || shift?.category !== "work" || !entry.plannedStart || !entry.plannedEnd) continue;
+    if (dailyWageDepartmentForEntry(entry, employee, dailyWageDepartments, shift)) continue;
     const punches = actualPunchIntervals(entry);
 
     if (employee.status === "active" && entry.date === today.date && !punches.length &&

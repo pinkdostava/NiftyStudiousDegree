@@ -48,3 +48,21 @@ test("an open later interval still triggers a departure alert after a break", ()
   const result = attendanceAlerts(all, schedule, new Date("2026-11-03T01:01:00Z"));
   assert.equal(result[0]?.alertType, "departure");
 });
+
+test("daily-wage sector shifts do not create missing arrival or departure alerts", () => {
+  const dailyWageAll: Data[] = [
+    ...all,
+    { id: "d2", kind: "departments", name: "Ložači" },
+    { id: "d3", kind: "departments", name: "Čišćenje lokala" },
+    { id: "lozenje", kind: "shiftTypes", category: "work", code: "L", name: "Loženje" },
+    { id: "ciscenje", kind: "shiftTypes", category: "work", code: "C", name: "Čišćenje lokala" },
+  ];
+  const schedule: Data[] = [
+    { id: "daily-lozac", employeeId: "e1", departmentId: "d2", shiftTypeId: "work", date: "2026-11-03", plannedStart: "08:00", plannedEnd: "16:30" },
+    { id: "daily-cleaning", employeeId: "e1", departmentId: "d3", shiftTypeId: "ciscenje", date: "2026-11-03", plannedStart: "05:00", plannedEnd: "09:00" },
+    { id: "daily-alias", employeeId: "e1", departmentId: "d1", shiftTypeId: "lozenje", date: "2026-11-03", plannedStart: "03:00", plannedEnd: "07:00" },
+    { id: "daily-open", employeeId: "e1", departmentId: "d3", shiftTypeId: "ciscenje", date: "2026-11-03", plannedStart: "05:00", plannedEnd: "09:00", actualStart: "05:00", actualEnd: null },
+  ];
+
+  assert.deepEqual(attendanceAlerts(dailyWageAll, schedule, new Date("2026-11-03T12:00:00Z")), []);
+});
