@@ -629,7 +629,8 @@ export const GetUnplannedAttendanceResponseItem = zod.object({
   "existingShiftTypeId": zod.string().nullable(),
   "existingDepartmentId": zod.string().nullable(),
   "existingEntryCategory": zod.string().nullable(),
-  "existingEntryLabel": zod.string().nullable()
+  "existingEntryLabel": zod.string().nullable(),
+  "canAddAdditionalWork": zod.boolean()
 })
 export const GetUnplannedAttendanceResponse = zod.array(GetUnplannedAttendanceResponseItem)
 
@@ -640,13 +641,14 @@ export const ConfirmUnplannedAttendanceParams = zod.object({
 
 export const confirmUnplannedAttendanceBodyActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 export const confirmUnplannedAttendanceBodyActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
-
+export const confirmUnplannedAttendanceBodyConfirmMultiAssignmentDefault = false;
 
 export const ConfirmUnplannedAttendanceBody = zod.object({
   "shiftTypeId": zod.string(),
   "departmentId": zod.string(),
   "actualEnd": zod.string().regex(confirmUnplannedAttendanceBodyActualEndRegExp).optional(),
-  "actualEndDate": zod.string().regex(confirmUnplannedAttendanceBodyActualEndDateRegExp).optional()
+  "actualEndDate": zod.string().regex(confirmUnplannedAttendanceBodyActualEndDateRegExp).optional(),
+  "confirmMultiAssignment": zod.boolean().default(confirmUnplannedAttendanceBodyConfirmMultiAssignmentDefault)
 })
 
 export const confirmUnplannedAttendanceResponseOneExtraPlannedMinutesMin = 0;

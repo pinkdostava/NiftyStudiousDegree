@@ -42,4 +42,5 @@ export interface UnplannedAttendanceReview {
   existingEntryCategory: string | null;
   /** @nullable */
   existingEntryLabel: string | null;
+  canAddAdditionalWork: boolean;
 }

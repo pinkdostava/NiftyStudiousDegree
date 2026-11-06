@@ -19,7 +19,7 @@ import { atomic, records, entries, putRecord, audit, seal, HrError, dateValid, t
 import { createAttendancePinCredential, findAttendancePinMatches, matchesAttendancePin } from "../lib/hr-kiosk-pin";
 import { owner } from "../middlewares/hr-auth";
 import { saveCell } from "../lib/hr-schedule";
-import { actualPunchDurationMinutes, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
+import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
 import { employeeHasSlavaOn } from "../lib/hr-slava";
 import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, intervalStamp, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
 import { privateObjectFile } from "../lib/hr-object-storage";
@@ -435,6 +435,7 @@ router.get("/attendance/unplanned", async (req, res): Promise<void> => {
         existingDepartmentId: existing ? existing.departmentId ?? employee?.departmentId ?? null : null,
         existingEntryCategory: existingCategory,
         existingEntryLabel: hasSlava ? "Slava · plaćeno odsustvo" : dayEntries.length > 1 ? "Više unosa u rasporedu" : existingShift?.name ?? null,
+        canAddAdditionalWork: canAddAdditionalWorkEntry(dayEntries, all),
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.actualStart.localeCompare(b.actualStart));
@@ -480,7 +481,11 @@ router.post("/attendance/unplanned/:id/confirm", async (req, res): Promise<void>
         const existingShift = all.find(record => record.kind === "shiftTypes" && record.id === dayEntries[0].shiftTypeId);
         if (existingShift?.category === "off" && !dayEntries[0].sourceLeaveId) replacedOff = dayEntries[0];
       }
-      if (!replacedOff) {
+      const addAsAdditionalWork = input.confirmMultiAssignment === true && canAddAdditionalWorkEntry(dayEntries, all);
+      if (!replacedOff && !addAsAdditionalWork) {
+        if (canAddAdditionalWorkEntry(dayEntries, all)) {
+          throw new HrError(409, "Potvrdite da čekirani period treba dodati kao dodatnu smenu istog dana.");
+        }
         throw new HrError(409, "Za ovaj datum već postoji druga smena ili odsustvo. Izaberite postojeću smenu ili razrešite raspored pre potvrde.");
       }
     }
@@ -510,6 +515,7 @@ router.post("/attendance/unplanned/:id/confirm", async (req, res): Promise<void>
       actualEnd: summary.actualEnd,
       actualEndDate: summary.actualEndDate,
       actualIntervals,
+      ...(dayEntries.length && !existingWork && !replacedOff ? { confirmMultiAssignment: true } : {}),
       note: "Potvrđeno iz čekiranja van rasporeda",
     }, req.hr.userId, { allowHistoricalBeforeHireDate: true });
 

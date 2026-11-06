@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actualPunchDurationMinutes, canStartUnplannedAttendance, suggestedShiftForPunch } from "../src/lib/hr-unplanned-attendance";
+import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canStartUnplannedAttendance, suggestedShiftForPunch } from "../src/lib/hr-unplanned-attendance";
 import type { Data } from "../src/lib/hr-store";
 
 const shifts: Data[] = [
@@ -51,4 +51,16 @@ test("allows a second unscheduled interval while an earlier completed interval a
     ...completedPending,
     { id: "open", employeeId: "e1", date: "2026-11-03", actualStart: "13:00", actualEnd: null, confirmedScheduleId: null },
   ]), false);
+});
+
+test("permits an explicitly confirmed additional same-day shift only when existing entries are all work", () => {
+  const firstWork: Data = { id: "first-entry", employeeId: "e1", date: "2026-11-03", shiftTypeId: "evening" };
+  const secondWork: Data = { id: "second-entry", employeeId: "e1", date: "2026-11-03", shiftTypeId: "late" };
+  const offShift: Data = { id: "off", kind: "shiftTypes", category: "off", name: "Slobodan dan" };
+  const offEntry: Data = { id: "off-entry", employeeId: "e1", date: "2026-11-03", shiftTypeId: "off" };
+
+  assert.equal(canAddAdditionalWorkEntry([firstWork], shifts), true);
+  assert.equal(canAddAdditionalWorkEntry([firstWork, secondWork], shifts), true);
+  assert.equal(canAddAdditionalWorkEntry([offEntry], [...shifts, offShift]), false);
+  assert.equal(canAddAdditionalWorkEntry([], shifts), false);
 });

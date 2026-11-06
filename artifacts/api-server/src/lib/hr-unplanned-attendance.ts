@@ -23,6 +23,11 @@ export function actualPunchDurationMinutes(
   return duration > 0 && duration <= 1440 && actualStart !== actualEnd ? duration : null;
 }
 
+export function canAddAdditionalWorkEntry(dayEntries: Data[], all: Data[]) {
+  return dayEntries.length > 0 && dayEntries.every(entry =>
+    all.some(record => record.kind === "shiftTypes" && record.id === entry.shiftTypeId && record.category === "work"));
+}
+
 export function canStartUnplannedAttendance(employeeId: string, today: string, all: Data[], schedule: Data[], events: Data[]) {
   const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
   const isWorkEntry = (entry: Data) => all.some(record =>

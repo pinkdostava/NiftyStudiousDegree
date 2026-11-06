@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Clock3 } from 'lucide-react';
 import { Link } from 'wouter';
 import type { UnplannedAttendanceReview } from '@workspace/api-client-react';
@@ -24,6 +24,7 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
   const [departmentId, setDepartmentId] = useState(item.departmentId ?? '');
   const [endTime, setEndTime] = useState('');
   const [endDate, setEndDate] = useState(item.date);
+  const [confirmAdditionalShift, setConfirmAdditionalShift] = useState(false);
   const workShifts = ws.shiftTypes.filter(shift => shift.category === 'work');
   const selectedShiftTypeId = shiftTypeId || item.suggestedShiftTypeId || workShifts[0]?.id || '';
   const employee = ws.employees.find(person => person.id === item.employeeId);
@@ -32,9 +33,15 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
   const matchingExistingWork = item.existingEntryCategory === 'work' &&
     item.existingShiftTypeId === selectedShiftTypeId &&
     item.existingDepartmentId === selectedDepartmentId;
-  const scheduleConflict = Boolean(item.existingEntryCategory && !hasExistingOffDay && !matchingExistingWork);
+  const needsAdditionalConfirmation = item.canAddAdditionalWork && !matchingExistingWork;
+  const scheduleConflict = Boolean(item.existingEntryCategory && !hasExistingOffDay && !matchingExistingWork && !needsAdditionalConfirmation);
   const canConfirm = Boolean(item.actualEnd || endTime) && Boolean(selectedShiftTypeId && selectedDepartmentId) &&
-    !scheduleConflict && workShifts.length > 0 && ws.departments.length > 0;
+    !scheduleConflict && (!needsAdditionalConfirmation || confirmAdditionalShift) &&
+    workShifts.length > 0 && ws.departments.length > 0;
+
+  useEffect(() => {
+    setConfirmAdditionalShift(false);
+  }, [selectedShiftTypeId, selectedDepartmentId]);
 
   const confirm = () => {
     if (!canConfirm) return;
@@ -43,6 +50,7 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
       data: {
         shiftTypeId: selectedShiftTypeId,
         departmentId: selectedDepartmentId,
+        ...(needsAdditionalConfirmation ? { confirmMultiAssignment: true } : {}),
         ...(!item.actualEnd ? { actualEnd: endTime, actualEndDate: endDate } : {}),
       },
     }, {
@@ -66,6 +74,22 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
         {hasExistingOffDay && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800">Potvrda menja slobodan dan</span>}
         {scheduleConflict && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">Prvo razrešite postojeći raspored</span>}
       </div>
+
+      {needsAdditionalConfirmation && (
+        <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-3 text-xs text-amber-950" data-testid={`confirm-additional-unplanned-${item.id}`}>
+          <p>{item.employeeName || fullName(employee)} već ima radnu smenu tog dana. Ovaj interval će biti sačuvan kao dodatna smena, bez menjanja prethodnih čekiranja. Planirano i stvarno vreme ne smeju da se preklapaju.</p>
+          <label className="flex cursor-pointer items-start gap-2 font-medium">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-amber-700"
+              checked={confirmAdditionalShift}
+              onChange={event => setConfirmAdditionalShift(event.target.checked)}
+              data-testid={`checkbox-confirm-additional-unplanned-${item.id}`}
+            />
+            Potvrđujem dodatnu smenu za istog zaposlenog.
+          </label>
+        </div>
+      )}
 
       {!item.actualEnd && (
         <div className="grid gap-2 sm:grid-cols-2">
