@@ -51,3 +51,20 @@ test("history filters by employee and date and paginates", () => {
   assert.equal(page.total, 3);
   assert.equal(page.items.length, 1);
 });
+
+test("history shows every arrival and departure interval for a scheduled shift", () => {
+  const result = buildAttendanceHistory(employees, [{
+    id: "split", employeeId: "e1", date: "2026-11-06", shiftTypeId: "work", departmentId: "d1",
+    plannedStart: "08:00", plannedEnd: "17:00", actualStart: "08:05", actualEnd: "17:10",
+    actualEndDate: "2026-11-06",
+    actualIntervals: [
+      { startDate: "2026-11-06", start: "08:05", endDate: "2026-11-06", end: "12:00" },
+      { startDate: "2026-11-06", start: "13:00", endDate: "2026-11-06", end: "17:10" },
+    ],
+  }], []);
+  assert.equal(result.items[0]?.status, "completed");
+  assert.deepEqual(result.items[0]?.actualIntervals.map(interval => [interval.start, interval.end]), [
+    ["08:05", "12:00"],
+    ["13:00", "17:10"],
+  ]);
+});

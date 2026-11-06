@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { ActualPunchInterval } from './actualPunchInterval';
 import type { AttendanceHistoryItemSource } from './attendanceHistoryItemSource';
 import type { AttendanceHistoryItemStatus } from './attendanceHistoryItemStatus';
 
@@ -34,6 +35,7 @@ export interface AttendanceHistoryItem {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   actualEndDate: string | null;
+  actualIntervals: ActualPunchInterval[];
   status: AttendanceHistoryItemStatus;
   source: AttendanceHistoryItemSource;
 }

@@ -3,6 +3,7 @@ import { SaveScheduleBody } from "@workspace/api-zod";
 import { type Client, type Data, HrError, records, entries, seal, dateValid, audit, daysBetween } from "./hr-store";
 import { time } from "./hr-validation";
 import { duration, interval, overlap } from "./hr-hours";
+import { closedPunchSpans } from "./hr-attendance-intervals";
 import { employeeHasSlavaOn } from "./hr-slava";
 
 function belgradeDate() {
@@ -55,6 +56,13 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
   if (!all.some(r => r.kind === "departments" && r.id === departmentId)) throw new HrError(400, "Izabrani sektor ne postoji.");
   const extraPlannedMinutes = Number(values.extraPlannedMinutes ?? old?.extraPlannedMinutes ?? 0);
   const reducedWorkMinutes = Number(values.reducedWorkMinutes ?? old?.reducedWorkMinutes ?? 0);
+  const actualTimesChanged = Boolean(old && (
+    values.actualStart !== undefined && (values.actualStart ?? null) !== (old.actualStart ?? null) ||
+    values.actualEnd !== undefined && (values.actualEnd ?? null) !== (old.actualEnd ?? null)
+  ));
+  const actualIntervals = values.actualIntervals ?? (!actualTimesChanged ? old?.actualIntervals : undefined);
+  const actualStart = values.actualStart === undefined ? old?.actualStart ?? null : values.actualStart || null;
+  const actualEnd = values.actualEnd === undefined ? old?.actualEnd ?? null : values.actualEnd || null;
   const otherDayEntries = employeeDay.filter(s => s.id !== old?.id);
   const otherDayCategories = otherDayEntries.map(s => all.find(r => r.kind === "shiftTypes" && r.id === s.shiftTypeId)?.category);
   if (shift.category === "work") {
@@ -71,7 +79,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
   const data: Data = { employeeId: e.id, date: values.date, departmentId, shiftTypeId: shift.id,
     plannedStart: values.plannedStart ?? shift.start, plannedEnd: values.plannedEnd ?? shift.end,
     extraPlannedMinutes, reducedWorkMinutes,
-    actualStart: values.actualStart || null, actualEnd: values.actualEnd || null,
+    actualStart, actualEnd,
+    actualEndDate: values.actualEndDate ?? (actualTimesChanged ? null : old?.actualEndDate ?? null),
+    ...(actualIntervals !== undefined ? { actualIntervals } : {}),
     note: values.note || "",
     ...(opts.importBatchId ? { sourceImportBatchId: opts.importBatchId } : {}),
     ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
@@ -87,14 +97,18 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
     for (const other of schedule.filter(s => s.employeeId === e.id && s.id !== old?.id)) {
       const otherShift = all.find(s => s.kind === "shiftTypes" && s.id === other.shiftTypeId);
       if (otherShift?.category !== "work") continue;
-      for (const actual of [false, true]) {
-        const a = interval(data, actual), b = interval(other, actual);
-        if (a && b && overlap(a, b)) throw new HrError(409, `Sukob ${actual ? "stvarnog" : "planiranog"} vremena sa smenom ${other.date}.`);
+      const plannedA = interval(data), plannedB = interval(other);
+      if (plannedA && plannedB && overlap(plannedA, plannedB)) {
+        throw new HrError(409, `Sukob planiranog vremena sa smenom ${other.date}.`);
+      }
+      const actualA = closedPunchSpans(data), actualB = closedPunchSpans(other);
+      if (actualA.some(a => actualB.some(b => overlap(a, b)))) {
+        throw new HrError(409, `Sukob stvarnog vremena sa smenom ${other.date}.`);
       }
     }
   } else {
     if (extraPlannedMinutes !== 0 || reducedWorkMinutes !== 0) throw new HrError(400, "Dodatno vreme i umanjenje mogu se uneti samo za radnu smenu.");
-    if (data.actualStart || data.actualEnd) throw new HrError(400, "Odsustvo/slobodan dan ne može imati stvarna vremena rada.");
+    if (data.actualStart || data.actualEnd || closedPunchSpans(data).length) throw new HrError(400, "Odsustvo/slobodan dan ne može imati stvarna vremena rada.");
     if (shift.category === "vacation") {
       if (e.annualLeaveDays == null || e.leaveYear !== Number(values.date.slice(0, 4))) throw new HrError(409, "Prvo podesite broj dana godišnjeg odmora za godinu ovog datuma.");
       const used = schedule.filter(s => s.id !== old?.id && s.employeeId === e.id && s.date.startsWith(String(e.leaveYear)) &&

@@ -14,3 +14,4 @@
 - [Employee browsing](employee-browsing.md) — employee lists and pickers throughout the HR app must be scrollable and searchable by name or nickname.
 - [Workflow port conflicts](workflow-port-conflict.md) — check for a confirmed stale API process on the configured port before changing workflow settings.
 - [Dashboard financial summaries](dashboard-financial-summaries.md) — prefer daily and monthly wage totals for all employees or by sector over aggregate work, overtime, and night hours.
+- [Multiple attendance intervals](multiple-attendance-intervals.md) — sum separate check-in/out periods, excluding time employees spend away from work.

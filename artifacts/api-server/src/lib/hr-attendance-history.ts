@@ -1,9 +1,6 @@
 import type { AttendanceHistoryItem, AttendanceHistoryPage, GetAttendanceHistoryParams } from "@workspace/api-zod";
 import type { Data } from "./hr-store";
-
-function addDay(date: string) {
-  return new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-}
+import { actualPunchIntervals, hasOpenPunch } from "./hr-attendance-intervals";
 
 export function buildAttendanceHistory(
   all: Data[],
@@ -26,11 +23,11 @@ export function buildAttendanceHistory(
     const shift = shiftTypes.get(entry.shiftTypeId);
     if (!employee || shift?.category !== "work" || !matches(entry.employeeId, entry.date)) continue;
 
-    const actualStart = entry.actualStart ?? null;
-    const actualEnd = entry.actualEnd ?? null;
-    const actualEndDate = actualEnd && actualStart
-      ? (actualEnd <= actualStart ? addDay(entry.date) : entry.date)
-      : null;
+    const actualIntervals = actualPunchIntervals(entry);
+    const actualStart = actualIntervals[0]?.start ?? null;
+    const lastInterval = actualIntervals.at(-1);
+    const actualEnd = lastInterval?.end ?? null;
+    const actualEndDate = lastInterval?.endDate ?? null;
     rows.push({
       id: entry.id,
       employeeId: employee.id,
@@ -45,7 +42,8 @@ export function buildAttendanceHistory(
       actualStart,
       actualEnd,
       actualEndDate,
-      status: !actualStart ? "not_checked_in" : actualEnd ? "completed" : "open",
+      actualIntervals,
+      status: !actualIntervals.length ? "not_checked_in" : hasOpenPunch(entry) ? "open" : "completed",
       source: "schedule",
     });
   }
@@ -54,6 +52,8 @@ export function buildAttendanceHistory(
     if (event.confirmedScheduleId && scheduleIds.has(event.confirmedScheduleId)) continue;
     const employee = employees.get(event.employeeId);
     if (!employee || !matches(event.employeeId, event.date)) continue;
+    const actualIntervals = actualPunchIntervals(event);
+    const lastInterval = actualIntervals.at(-1);
     rows.push({
       id: `unplanned:${event.id}`,
       employeeId: employee.id,
@@ -65,9 +65,10 @@ export function buildAttendanceHistory(
       shiftCode: null,
       plannedStart: null,
       plannedEnd: null,
-      actualStart: event.actualStart ?? null,
-      actualEnd: event.actualEnd ?? null,
-      actualEndDate: event.actualEndDate ?? null,
+      actualStart: actualIntervals[0]?.start ?? null,
+      actualEnd: lastInterval?.end ?? null,
+      actualEndDate: lastInterval?.endDate ?? null,
+      actualIntervals,
       status: event.confirmedScheduleId ? "completed" : event.actualEnd ? "awaiting_confirmation" : "open",
       source: "unplanned",
     });

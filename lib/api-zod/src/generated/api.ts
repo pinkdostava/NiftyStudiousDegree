@@ -455,6 +455,10 @@ export const GetAttendanceHistoryQueryParams = zod.object({
 
 export const getAttendanceHistoryResponseItemsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getAttendanceHistoryResponseItemsItemActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryResponseItemsItemActualIntervalsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryResponseItemsItemActualIntervalsItemStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const getAttendanceHistoryResponseItemsItemActualIntervalsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryResponseItemsItemActualIntervalsItemEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 
 
 export const GetAttendanceHistoryResponse = zod.object({
@@ -472,6 +476,12 @@ export const GetAttendanceHistoryResponse = zod.object({
   "actualStart": zod.string().nullable(),
   "actualEnd": zod.string().nullable(),
   "actualEndDate": zod.string().regex(getAttendanceHistoryResponseItemsItemActualEndDateRegExp).nullable(),
+  "actualIntervals": zod.array(zod.object({
+  "startDate": zod.string().regex(getAttendanceHistoryResponseItemsItemActualIntervalsItemStartDateRegExp),
+  "start": zod.string().regex(getAttendanceHistoryResponseItemsItemActualIntervalsItemStartRegExp),
+  "endDate": zod.string().regex(getAttendanceHistoryResponseItemsItemActualIntervalsItemEndDateRegExp).nullable(),
+  "end": zod.string().regex(getAttendanceHistoryResponseItemsItemActualIntervalsItemEndRegExp).nullable()
+})),
   "status": zod.enum(['not_checked_in', 'open', 'completed', 'awaiting_confirmation']),
   "source": zod.enum(['schedule', 'unplanned'])
 })),
@@ -488,6 +498,10 @@ export const VerifyKioskEmployeeBody = zod.object({
   "pin": zod.string().regex(verifyKioskEmployeeBodyPinRegExp)
 })
 
+export const verifyKioskEmployeeResponseShiftsItemActualIntervalsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseShiftsItemActualIntervalsItemStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const verifyKioskEmployeeResponseShiftsItemActualIntervalsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseShiftsItemActualIntervalsItemEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 export const verifyKioskEmployeeResponseUnplannedPunchOneDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
@@ -512,6 +526,12 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "plannedEnd": zod.string(),
   "actualStart": zod.string().nullable(),
   "actualEnd": zod.string().nullable(),
+  "actualIntervals": zod.array(zod.object({
+  "startDate": zod.string().regex(verifyKioskEmployeeResponseShiftsItemActualIntervalsItemStartDateRegExp),
+  "start": zod.string().regex(verifyKioskEmployeeResponseShiftsItemActualIntervalsItemStartRegExp),
+  "endDate": zod.string().regex(verifyKioskEmployeeResponseShiftsItemActualIntervalsItemEndDateRegExp).nullable(),
+  "end": zod.string().regex(verifyKioskEmployeeResponseShiftsItemActualIntervalsItemEndRegExp).nullable()
+})),
   "canClockIn": zod.boolean(),
   "canClockOut": zod.boolean()
 })),
@@ -606,6 +626,8 @@ export const GetUnplannedAttendanceResponseItem = zod.object({
   "suggestedShiftName": zod.string().nullable(),
   "suggestedShiftCode": zod.string().nullable(),
   "existingEntryId": zod.string().nullable(),
+  "existingShiftTypeId": zod.string().nullable(),
+  "existingDepartmentId": zod.string().nullable(),
   "existingEntryCategory": zod.string().nullable(),
   "existingEntryLabel": zod.string().nullable()
 })
@@ -635,6 +657,11 @@ export const confirmUnplannedAttendanceResponseOneReducedWorkMinutesMin = 0;
 export const confirmUnplannedAttendanceResponseOneReducedWorkMinutesMax = 1440;
 export const confirmUnplannedAttendanceResponseOneReducedWorkMinutesMultipleOf = 15;
 
+export const confirmUnplannedAttendanceResponseOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const confirmUnplannedAttendanceResponseOneActualIntervalsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const confirmUnplannedAttendanceResponseOneActualIntervalsItemStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const confirmUnplannedAttendanceResponseOneActualIntervalsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const confirmUnplannedAttendanceResponseOneActualIntervalsItemEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 
 
 export const ConfirmUnplannedAttendanceResponse = zod.object({
@@ -650,6 +677,13 @@ export const ConfirmUnplannedAttendanceResponse = zod.object({
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
+  "actualEndDate": zod.string().regex(confirmUnplannedAttendanceResponseOneActualEndDateRegExp).nullish(),
+  "actualIntervals": zod.array(zod.object({
+  "startDate": zod.string().regex(confirmUnplannedAttendanceResponseOneActualIntervalsItemStartDateRegExp),
+  "start": zod.string().regex(confirmUnplannedAttendanceResponseOneActualIntervalsItemStartRegExp),
+  "endDate": zod.string().regex(confirmUnplannedAttendanceResponseOneActualIntervalsItemEndDateRegExp).nullable(),
+  "end": zod.string().regex(confirmUnplannedAttendanceResponseOneActualIntervalsItemEndRegExp).nullable()
+})).optional(),
   "note": zod.string().optional(),
   "version": zod.number().int()
 }).and(zod.object({
@@ -955,6 +989,11 @@ export const getScheduleResponseOneReducedWorkMinutesMin = 0;
 export const getScheduleResponseOneReducedWorkMinutesMax = 1440;
 export const getScheduleResponseOneReducedWorkMinutesMultipleOf = 15;
 
+export const getScheduleResponseOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getScheduleResponseOneActualIntervalsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getScheduleResponseOneActualIntervalsItemStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const getScheduleResponseOneActualIntervalsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getScheduleResponseOneActualIntervalsItemEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 
 
 export const GetScheduleResponseItem = zod.object({
@@ -970,6 +1009,13 @@ export const GetScheduleResponseItem = zod.object({
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
+  "actualEndDate": zod.string().regex(getScheduleResponseOneActualEndDateRegExp).nullish(),
+  "actualIntervals": zod.array(zod.object({
+  "startDate": zod.string().regex(getScheduleResponseOneActualIntervalsItemStartDateRegExp),
+  "start": zod.string().regex(getScheduleResponseOneActualIntervalsItemStartRegExp),
+  "endDate": zod.string().regex(getScheduleResponseOneActualIntervalsItemEndDateRegExp).nullable(),
+  "end": zod.string().regex(getScheduleResponseOneActualIntervalsItemEndRegExp).nullable()
+})).optional(),
   "note": zod.string().optional(),
   "version": zod.number().int()
 }).and(zod.object({
@@ -988,6 +1034,11 @@ export const saveScheduleBodyReducedWorkMinutesMin = 0;
 export const saveScheduleBodyReducedWorkMinutesMax = 1440;
 export const saveScheduleBodyReducedWorkMinutesMultipleOf = 15;
 
+export const saveScheduleBodyActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const saveScheduleBodyActualIntervalsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const saveScheduleBodyActualIntervalsItemStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const saveScheduleBodyActualIntervalsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const saveScheduleBodyActualIntervalsItemEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 
 
 export const SaveScheduleBody = zod.object({
@@ -1003,6 +1054,13 @@ export const SaveScheduleBody = zod.object({
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
+  "actualEndDate": zod.string().regex(saveScheduleBodyActualEndDateRegExp).nullish(),
+  "actualIntervals": zod.array(zod.object({
+  "startDate": zod.string().regex(saveScheduleBodyActualIntervalsItemStartDateRegExp),
+  "start": zod.string().regex(saveScheduleBodyActualIntervalsItemStartRegExp),
+  "endDate": zod.string().regex(saveScheduleBodyActualIntervalsItemEndDateRegExp).nullable(),
+  "end": zod.string().regex(saveScheduleBodyActualIntervalsItemEndRegExp).nullable()
+})).optional(),
   "note": zod.string().optional(),
   "version": zod.number().int().optional()
 })
@@ -1015,6 +1073,11 @@ export const saveScheduleResponseOneReducedWorkMinutesMin = 0;
 export const saveScheduleResponseOneReducedWorkMinutesMax = 1440;
 export const saveScheduleResponseOneReducedWorkMinutesMultipleOf = 15;
 
+export const saveScheduleResponseOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const saveScheduleResponseOneActualIntervalsItemStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const saveScheduleResponseOneActualIntervalsItemStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
+export const saveScheduleResponseOneActualIntervalsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const saveScheduleResponseOneActualIntervalsItemEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 
 
 export const SaveScheduleResponse = zod.object({
@@ -1030,6 +1093,13 @@ export const SaveScheduleResponse = zod.object({
   "confirmMultiAssignment": zod.boolean().optional(),
   "actualStart": zod.string().nullish(),
   "actualEnd": zod.string().nullish(),
+  "actualEndDate": zod.string().regex(saveScheduleResponseOneActualEndDateRegExp).nullish(),
+  "actualIntervals": zod.array(zod.object({
+  "startDate": zod.string().regex(saveScheduleResponseOneActualIntervalsItemStartDateRegExp),
+  "start": zod.string().regex(saveScheduleResponseOneActualIntervalsItemStartRegExp),
+  "endDate": zod.string().regex(saveScheduleResponseOneActualIntervalsItemEndDateRegExp).nullable(),
+  "end": zod.string().regex(saveScheduleResponseOneActualIntervalsItemEndRegExp).nullable()
+})).optional(),
   "note": zod.string().optional(),
   "version": zod.number().int()
 }).and(zod.object({

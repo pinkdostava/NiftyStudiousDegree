@@ -29,7 +29,10 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
   const employee = ws.employees.find(person => person.id === item.employeeId);
   const selectedDepartmentId = departmentId || employee?.departmentId || ws.departments[0]?.id || '';
   const hasExistingOffDay = item.existingEntryCategory === 'off';
-  const scheduleConflict = Boolean(item.existingEntryCategory && !hasExistingOffDay);
+  const matchingExistingWork = item.existingEntryCategory === 'work' &&
+    item.existingShiftTypeId === selectedShiftTypeId &&
+    item.existingDepartmentId === selectedDepartmentId;
+  const scheduleConflict = Boolean(item.existingEntryCategory && !hasExistingOffDay && !matchingExistingWork);
   const canConfirm = Boolean(item.actualEnd || endTime) && Boolean(selectedShiftTypeId && selectedDepartmentId) &&
     !scheduleConflict && workShifts.length > 0 && ws.departments.length > 0;
 
@@ -104,6 +107,7 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
 
       {scheduleConflict && <p className="text-xs text-destructive">Raspored za ovaj datum sadrži {item.existingEntryLabel ?? 'postojeći unos'}. Čekiranje neće biti povezano dok vlasnik ne razreši taj unos.</p>}
       {hasExistingOffDay && <p className="text-xs text-muted-foreground">Potvrda će zameniti samo unos slobodnog dana. Stvarna vremena čekiranja ostaju neizmenjena.</p>}
+      {matchingExistingWork && <p className="text-xs text-muted-foreground">Ovaj period će se dodati postojećoj smeni bez prepisivanja ranijih čekiranja.</p>}
       {!workShifts.length && <p className="text-xs text-destructive">Nema podešene radne smene. Dodajte smenu u Podešavanjima.</p>}
       {!ws.departments.length && <p className="text-xs text-destructive">Nema sektora za dodelu.</p>}
     </li>

@@ -487,7 +487,7 @@ components:
         profilePhotoUrl: {type: ["string", "null"], description: Short-lived, signed URL for the verified employee's private photo}
     KioskShift:
       type: object
-      required: [id, date, departmentName, shiftCode, shiftName, plannedStart, plannedEnd, actualStart, actualEnd, canClockIn, canClockOut]
+      required: [id, date, departmentName, shiftCode, shiftName, plannedStart, plannedEnd, actualStart, actualEnd, actualIntervals, canClockIn, canClockOut]
       properties:
         id: {type: string}
         date: {type: string}
@@ -498,6 +498,7 @@ components:
         plannedEnd: {type: string}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
+        actualIntervals: {type: array, items: {$ref: "#/components/schemas/ActualPunchInterval"}}
         canClockIn: {type: boolean}
         canClockOut: {type: boolean}
     AttendanceAlert:
@@ -528,7 +529,7 @@ components:
         limit: {type: integer}
     AttendanceHistoryItem:
       type: object
-      required: [id, employeeId, employeeName, nickname, departmentName, date, shiftName, shiftCode, plannedStart, plannedEnd, actualStart, actualEnd, actualEndDate, status, source]
+      required: [id, employeeId, employeeName, nickname, departmentName, date, shiftName, shiftCode, plannedStart, plannedEnd, actualStart, actualEnd, actualEndDate, actualIntervals, status, source]
       properties:
         id: {type: string}
         employeeId: {type: string}
@@ -543,8 +544,17 @@ components:
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
         actualEndDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+        actualIntervals: {type: array, items: {$ref: "#/components/schemas/ActualPunchInterval"}}
         status: {type: string, enum: [not_checked_in, open, completed, awaiting_confirmation]}
         source: {type: string, enum: [schedule, unplanned]}
+    ActualPunchInterval:
+      type: object
+      required: [startDate, start, endDate, end]
+      properties:
+        startDate: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}
+        start: {type: string, pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
+        endDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+        end: {type: ["string", "null"], pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'}
     KioskVerifyInput:
       type: object
       required: [pin]
@@ -608,7 +618,7 @@ components:
         actualEndDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
     UnplannedAttendanceReview:
       type: object
-      required: [id, employeeId, employeeName, nickname, date, actualStart, actualEnd, actualEndDate, departmentId, suggestedShiftTypeId, suggestedShiftName, suggestedShiftCode, existingEntryId, existingEntryCategory, existingEntryLabel]
+      required: [id, employeeId, employeeName, nickname, date, actualStart, actualEnd, actualEndDate, departmentId, suggestedShiftTypeId, suggestedShiftName, suggestedShiftCode, existingEntryId, existingShiftTypeId, existingDepartmentId, existingEntryCategory, existingEntryLabel]
       properties:
         id: {type: string}
         employeeId: {type: string}
@@ -623,6 +633,8 @@ components:
         suggestedShiftName: {type: ["string", "null"]}
         suggestedShiftCode: {type: ["string", "null"]}
         existingEntryId: {type: ["string", "null"]}
+        existingShiftTypeId: {type: ["string", "null"]}
+        existingDepartmentId: {type: ["string", "null"]}
         existingEntryCategory: {type: ["string", "null"]}
         existingEntryLabel: {type: ["string", "null"]}
     UnplannedAttendanceConfirmationInput:
@@ -975,6 +987,8 @@ components:
         confirmMultiAssignment: {type: boolean}
         actualStart: {type: ["string", "null"]}
         actualEnd: {type: ["string", "null"]}
+        actualEndDate: {type: ["string", "null"], pattern: '^\d{4}-\d{2}-\d{2}$'}
+        actualIntervals: {type: array, items: {$ref: "#/components/schemas/ActualPunchInterval"}}
         note: {type: string}
         version: {type: integer}
     ScheduleEntry:

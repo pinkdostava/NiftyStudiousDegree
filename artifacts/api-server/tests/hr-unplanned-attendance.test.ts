@@ -39,3 +39,16 @@ test("allows an off-day punch but not a scheduled or already-open shift", () => 
     { id: "open", employeeId: "e1", date: "2026-11-03", actualStart: "18:25", actualEnd: null },
   ]), false);
 });
+
+test("allows a second unscheduled interval while an earlier completed interval awaits approval", () => {
+  const completedPending = [{
+    id: "first", employeeId: "e1", date: "2026-11-03",
+    actualStart: "08:00", actualEnd: "12:00", actualEndDate: "2026-11-03",
+    confirmedScheduleId: null,
+  }];
+  assert.equal(canStartUnplannedAttendance("e1", "2026-11-03", shifts, [], completedPending), true);
+  assert.equal(canStartUnplannedAttendance("e1", "2026-11-03", shifts, [], [
+    ...completedPending,
+    { id: "open", employeeId: "e1", date: "2026-11-03", actualStart: "13:00", actualEnd: null, confirmedScheduleId: null },
+  ]), false);
+});

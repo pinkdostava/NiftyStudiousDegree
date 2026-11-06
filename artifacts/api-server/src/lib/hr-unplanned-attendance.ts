@@ -1,5 +1,6 @@
 import type { Data } from "./hr-store";
 import { matchingShiftType } from "./hr-shift-matching";
+import { hasOpenPunch } from "./hr-attendance-intervals";
 
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -34,10 +35,10 @@ export function canStartUnplannedAttendance(employeeId: string, today: string, a
     entry.employeeId === employeeId && entry.date === today && shiftCategory(entry) !== "work" && shiftCategory(entry) !== "off");
   const hasOpenScheduledShift = schedule.some(entry =>
     entry.employeeId === employeeId && entry.date >= yesterday && entry.date <= today &&
-    Boolean(entry.actualStart) && !entry.actualEnd && isWorkEntry(entry));
+    hasOpenPunch(entry) && isWorkEntry(entry));
   const hasPendingUnplanned = events.some(event =>
     event.employeeId === employeeId && !event.confirmedScheduleId &&
-    (!event.actualEnd || event.date === today));
+    !event.actualEnd);
   return !hasScheduledWork && !hasProtectedAbsence && !hasOpenScheduledShift && !hasPendingUnplanned;
 }
 

@@ -34,3 +34,17 @@ test("open overnight shift warns at its adjusted planned end and clears after ch
 
   assert.deepEqual(attendanceAlerts(all, [{ ...schedule[0], actualEnd: "02:07" }], new Date("2026-11-03T01:10:00Z")), []);
 });
+
+test("an open later interval still triggers a departure alert after a break", () => {
+  const schedule: Data[] = [{
+    id: "s3", employeeId: "e1", departmentId: "d1", shiftTypeId: "work", date: "2026-11-02",
+    plannedStart: "16:30", plannedEnd: "02:00",
+    actualStart: "16:30", actualEnd: null,
+    actualIntervals: [
+      { startDate: "2026-11-02", start: "16:30", endDate: "2026-11-02", end: "20:00" },
+      { startDate: "2026-11-02", start: "21:00", endDate: null, end: null },
+    ],
+  }];
+  const result = attendanceAlerts(all, schedule, new Date("2026-11-03T01:01:00Z"));
+  assert.equal(result[0]?.alertType, "departure");
+});

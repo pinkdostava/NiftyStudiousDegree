@@ -150,12 +150,25 @@ export default function AttendanceHistoryPage() {
                         </>
                       ) : <span className="text-muted-foreground">Nije unapred planirana</span>}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap tnum font-medium">{item.actualStart ?? '—'}</TableCell>
-                    <TableCell className="whitespace-nowrap tnum font-medium">
-                      {item.actualEnd ?? '—'}
-                      {item.actualEndDate && item.actualEndDate !== item.date && (
-                        <span className="ml-1 text-[10px] text-muted-foreground">({fmtDate(item.actualEndDate)})</span>
-                      )}
+                    <TableCell className="min-w-28 tnum font-medium">
+                      {item.actualIntervals.length
+                        ? <div className="space-y-0.5">{item.actualIntervals.map((period, index) => (
+                            <div key={`${period.startDate}-${period.start}-${index}`}>
+                              {period.startDate !== item.date ? `${fmtDate(period.startDate)} ` : ''}{period.start}
+                            </div>
+                          ))}</div>
+                        : '—'}
+                    </TableCell>
+                    <TableCell className="min-w-28 tnum font-medium">
+                      {item.actualIntervals.length
+                        ? <div className="space-y-0.5">{item.actualIntervals.map((period, index) => (
+                            <div key={`${period.startDate}-${period.start}-${index}`}>
+                              {period.end
+                                ? <>{period.end}{period.endDate && period.endDate !== period.startDate && <span className="ml-1 text-[10px] text-muted-foreground">({fmtDate(period.endDate)})</span>}</>
+                                : 'odlazak nije unet'}
+                            </div>
+                          ))}</div>
+                        : '—'}
                     </TableCell>
                     <TableCell>
                       <span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-medium ${statusStyles[item.status]}`}>

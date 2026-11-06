@@ -6,6 +6,7 @@
  */
 
 export * from './actionResult';
+export * from './actualPunchInterval';
 export * from './adjustment';
 export * from './adjustmentAdjustmentType';
 export * from './alertAcknowledgement';

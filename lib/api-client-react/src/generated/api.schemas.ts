@@ -145,6 +145,23 @@ export interface KioskEmployee {
   profilePhotoUrl: string | null;
 }
 
+export interface ActualPunchInterval {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  startDate: string;
+  /** @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$ */
+  start: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  endDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$
+     */
+  end: string | null;
+}
+
 export interface KioskShift {
   id: string;
   date: string;
@@ -157,6 +174,7 @@ export interface KioskShift {
   actualStart: string | null;
   /** @nullable */
   actualEnd: string | null;
+  actualIntervals: ActualPunchInterval[];
   canClockIn: boolean;
   canClockOut: boolean;
 }
@@ -232,6 +250,7 @@ export interface AttendanceHistoryItem {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   actualEndDate: string | null;
+  actualIntervals: ActualPunchInterval[];
   status: AttendanceHistoryItemStatus;
   source: AttendanceHistoryItemSource;
 }
@@ -391,6 +410,10 @@ export interface UnplannedAttendanceReview {
   suggestedShiftCode: string | null;
   /** @nullable */
   existingEntryId: string | null;
+  /** @nullable */
+  existingShiftTypeId: string | null;
+  /** @nullable */
+  existingDepartmentId: string | null;
   /** @nullable */
   existingEntryCategory: string | null;
   /** @nullable */
@@ -1135,6 +1158,12 @@ export interface ScheduleInput {
   actualStart?: string | null;
   /** @nullable */
   actualEnd?: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualEndDate?: string | null;
+  actualIntervals?: ActualPunchInterval[];
   note?: string;
   version?: number;
 }

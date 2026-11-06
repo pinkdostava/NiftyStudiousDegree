@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { ActualPunchInterval } from './actualPunchInterval';
 
 export interface ScheduleInput {
   id?: string;
@@ -28,6 +29,12 @@ export interface ScheduleInput {
   actualStart?: string | null;
   /** @nullable */
   actualEnd?: string | null;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  actualEndDate?: string | null;
+  actualIntervals?: ActualPunchInterval[];
   note?: string;
   version?: number;
 }

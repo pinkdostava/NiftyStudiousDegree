@@ -1,5 +1,6 @@
 import type { Data } from "./hr-store";
 import { interval } from "./hr-hours";
+import { actualPunchIntervals, hasOpenPunch } from "./hr-attendance-intervals";
 
 function belgradeParts(now: Date) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -35,8 +36,9 @@ export function attendanceAlerts(all: Data[], schedule: Data[], now = new Date()
     const employee = employees.get(entry.employeeId);
     const shift = shifts.get(entry.shiftTypeId);
     if (!employee || shift?.category !== "work" || !entry.plannedStart || !entry.plannedEnd) continue;
+    const punches = actualPunchIntervals(entry);
 
-    if (employee.status === "active" && entry.date === today.date && !entry.actualStart &&
+    if (employee.status === "active" && entry.date === today.date && !punches.length &&
       localMinute(entry.date, entry.plannedStart) <= nowMinute) {
       const department = departments.get(entry.departmentId ?? employee.departmentId);
       alerts.push({
@@ -53,11 +55,11 @@ export function attendanceAlerts(all: Data[], schedule: Data[], now = new Date()
         shiftName: shift.name ?? "",
         plannedStart: entry.plannedStart,
         plannedEnd: entry.plannedEnd,
-        actualStart: entry.actualStart ?? null,
+        actualStart: punches[0]?.start ?? null,
       });
     }
 
-    if (entry.actualStart && !entry.actualEnd) {
+    if (hasOpenPunch(entry)) {
       const planned = interval(entry, false);
       if (!planned || planned[1] > nowMinute) continue;
       const due = localMinuteParts(planned[1]);
@@ -76,7 +78,7 @@ export function attendanceAlerts(all: Data[], schedule: Data[], now = new Date()
         shiftName: shift.name ?? "",
         plannedStart: entry.plannedStart,
         plannedEnd: entry.plannedEnd,
-        actualStart: entry.actualStart,
+        actualStart: punches[0]?.start ?? null,
       });
     }
   }

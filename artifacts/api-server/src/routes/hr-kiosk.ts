@@ -21,6 +21,7 @@ import { owner } from "../middlewares/hr-auth";
 import { saveCell } from "../lib/hr-schedule";
 import { actualPunchDurationMinutes, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
 import { employeeHasSlavaOn } from "../lib/hr-slava";
+import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, intervalStamp, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
 
@@ -111,18 +112,33 @@ function kioskEmployee(employee: Data) {
   };
 }
 
-function kioskShifts(employeeId: string, today: string, all: Data[], schedule: Data[]) {
+function overnightEntry(entry: Data) {
+  return Boolean(entry.plannedStart && entry.plannedEnd && entry.plannedEnd <= entry.plannedStart);
+}
+
+function canPunchEntryToday(entry: Data, today: string, time: string) {
+  if (entry.date === today) return true;
+  if (entry.date !== previousDay(today) || !overnightEntry(entry) || !actualPunchIntervals(entry).length) return false;
+  const plannedStart = intervalStamp(entry.date, entry.plannedStart);
+  const now = intervalStamp(today, time);
+  return now >= plannedStart && now - plannedStart <= 1440;
+}
+
+function kioskShifts(employeeId: string, today: string, nowTime: string, all: Data[], schedule: Data[], unplanned: Data[]) {
   const yesterday = previousDay(today);
   const open = schedule.filter(entry =>
     entry.employeeId === employeeId && entry.date >= yesterday && entry.date <= today &&
-    Boolean(entry.actualStart) && !entry.actualEnd &&
+    hasOpenPunch(entry) &&
     all.some(record => record.kind === "shiftTypes" && record.id === entry.shiftTypeId && record.category === "work"));
+  const openUnplanned = unplanned.some(event =>
+    event.employeeId === employeeId && !event.confirmedScheduleId && !event.actualEnd);
   return schedule
     .filter(entry => {
       if (entry.employeeId !== employeeId) return false;
       const shift = all.find(record => record.kind === "shiftTypes" && record.id === entry.shiftTypeId);
       if (shift?.category !== "work") return false;
-      return entry.date === today || entry.date === yesterday && open.some(item => item.id === entry.id);
+      return canPunchEntryToday(entry, today, nowTime) ||
+        entry.date === yesterday && hasOpenPunch(entry) && open.some(item => item.id === entry.id);
     })
     .sort((a, b) => a.date.localeCompare(b.date) || String(a.plannedStart).localeCompare(String(b.plannedStart)))
     .map(entry => {
@@ -140,7 +156,9 @@ function kioskShifts(employeeId: string, today: string, all: Data[], schedule: D
         plannedEnd: entry.plannedEnd,
         actualStart: entry.actualStart ?? null,
         actualEnd: entry.actualEnd ?? null,
-        canClockIn: entry.date === today && !entry.actualStart && !entry.actualEnd && open.length === 0,
+        actualIntervals: actualPunchIntervals(entry),
+        canClockIn: canPunchEntryToday(entry, today, nowTime) &&
+          !hasOpenPunch(entry) && open.length === 0 && !openUnplanned,
         canClockOut: entryIsOpen,
       };
     });
@@ -150,7 +168,7 @@ function kioskUnplannedPunch(employeeId: string, today: string, events: Data[]) 
   const yesterday = previousDay(today);
   const mine = events.filter(event => event.employeeId === employeeId && !event.confirmedScheduleId);
   const open = mine.filter(event => !event.actualEnd)
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.actualStart).localeCompare(String(a.actualStart)))[0];
   if (open) {
     return {
       id: open.id,
@@ -162,7 +180,10 @@ function kioskUnplannedPunch(employeeId: string, today: string, events: Data[]) 
       canClockOut: open.date === today || open.date === yesterday,
     };
   }
-  const waiting = mine.find(event => event.date === today && event.actualEnd);
+  const waiting = mine.filter(event => event.actualEnd &&
+    (event.date === today || event.actualEndDate === today))
+    .sort((a, b) => String(b.actualEndDate ?? b.date).localeCompare(String(a.actualEndDate ?? a.date)) ||
+      String(b.actualStart).localeCompare(String(a.actualStart)))[0];
   if (!waiting) return null;
   return {
     id: waiting.id,
@@ -191,8 +212,8 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
   const now = belgradeNow();
   const all = await records();
   const schedule = await entries();
-  const shifts = kioskShifts(employee.id, now.date, all, schedule);
   const unplanned = await records(undefined, "unplannedAttendance");
+  const shifts = kioskShifts(employee.id, now.date, now.time, all, schedule, unplanned);
   const openUnplanned = kioskUnplannedPunch(employee.id, now.date, unplanned);
   const result = {
     employee: kioskEmployee(employee),
@@ -250,32 +271,43 @@ router.post("/kiosk/punch", async (req, res): Promise<void> => {
 
     const previous = previousDay(now.date);
     if (input.action === "start") {
-      if (entry.date !== now.date) throw new HrError(409, "Dolazak može da se čekira samo za današnju planiranu smenu.");
-      if (entry.actualStart || entry.actualEnd) throw new HrError(409, "Dolazak za ovu smenu je već evidentiran.");
+      if (!canPunchEntryToday(entry, now.date, now.time)) throw new HrError(409, "Dolazak može da se čekira samo za važeću današnju smenu.");
+      if (hasOpenPunch(entry)) throw new HrError(409, "Za ovu smenu već postoji otvoren dolazak.");
       const openShift = schedule.find(item =>
         item.employeeId === employee.id && item.id !== entry.id &&
-        item.date >= previous && item.date <= now.date && item.actualStart && !item.actualEnd &&
+        item.date >= previous && item.date <= now.date && hasOpenPunch(item) &&
         all.some(record => record.kind === "shiftTypes" && record.id === item.shiftTypeId && record.category === "work"));
       if (openShift) throw new HrError(409, "Prvo evidentirajte odlazak sa prethodne smene.");
+      const openUnplanned = (await records(c, "unplannedAttendance")).some(event =>
+        event.employeeId === employee.id && !event.confirmedScheduleId && !event.actualEnd);
+      if (openUnplanned) throw new HrError(409, "Prvo evidentirajte odlazak van rasporeda.");
     } else {
-      if (!entry.actualStart || entry.actualEnd || entry.date < previous || entry.date > now.date) {
+      const last = actualPunchIntervals(entry).at(-1);
+      if (!last || last.end || entry.date < previous || entry.date > now.date) {
         throw new HrError(409, "Za ovu smenu nema otvorenog čekiranja.");
       }
-      if (entry.actualStart === now.time) throw new HrError(409, "Vreme odlaska ne može biti isto kao vreme dolaska.");
+      if (!actualPunchDurationMinutes(last.startDate, last.start, now.date, now.time)) {
+        throw new HrError(409, "Vreme odlaska mora biti posle dolaska i najviše 24 sata kasnije.");
+      }
     }
 
-    const before = { actualStart: entry.actualStart ?? null, actualEnd: entry.actualEnd ?? null };
-    const updated = {
-      ...entry,
-      actualStart: input.action === "start" ? now.time : entry.actualStart,
-      actualEnd: input.action === "end" ? now.time : entry.actualEnd ?? null,
-    };
-    await c.query(
+    let intervals;
+    try {
+      intervals = input.action === "start"
+        ? appendPunchStart(entry, now.date, now.time)
+        : appendPunchEnd(entry, now.date, now.time);
+    } catch (error) {
+      throw new HrError(409, error instanceof Error ? error.message : "Neispravno vreme čekiranja.");
+    }
+    const before = { actualStart: entry.actualStart ?? null, actualEnd: entry.actualEnd ?? null, actualIntervals: actualPunchIntervals(entry) };
+    const updated = { ...entry, ...punchSummaryFields(intervals) };
+    const changed = await c.query(
       "UPDATE hr_schedule SET payload=$2,version=version+1 WHERE id=$1 AND version=$3",
       [entry.id, seal(updated), entry.version],
     );
+    if (!changed.rowCount) throw new HrError(409, "Smena je promenjena. Ponovo unesite PIN i pokušajte ponovo.");
     await audit(c, req.hr.userId, input.action === "start" ? "Čekiran dolazak" : "Čekiran odlazak",
-      "schedule", entry.id, before, { actualStart: updated.actualStart, actualEnd: updated.actualEnd });
+      "schedule", entry.id, before, { actualStart: updated.actualStart, actualEnd: updated.actualEnd, actualIntervals: updated.actualIntervals });
     const departmentId = entry.departmentId ?? employee.departmentId;
     const department = all.find(record => record.kind === "departments" && record.id === departmentId);
     return {
@@ -315,14 +347,11 @@ router.post("/kiosk/unplanned-punch", async (req, res): Promise<void> => {
       }
       if (schedule.some(entry =>
         entry.employeeId === employee.id && entry.date >= previousDay(now.date) && entry.date <= now.date &&
-        entry.actualStart && !entry.actualEnd && isWorkEntry(entry, all))) {
+        hasOpenPunch(entry) && isWorkEntry(entry, all))) {
         throw new HrError(409, "Prvo evidentirajte odlazak sa prethodne smene.");
       }
       if (mine.some(event => !event.actualEnd)) {
         throw new HrError(409, "Već postoji otvoreno čekiranje. Prvo evidentirajte odlazak.");
-      }
-      if (mine.some(event => event.date === now.date && event.actualEnd)) {
-        throw new HrError(409, "Današnje čekiranje van rasporeda već čeka potvrdu vlasnika.");
       }
       const event = await putRecord(c, "unplannedAttendance", {
         id: randomUUID(),
@@ -375,10 +404,19 @@ router.get("/attendance/unplanned", async (req, res): Promise<void> => {
       const employee = employees.get(event.employeeId);
       const suggestion = event.actualEnd ? suggestedShiftForPunch(event.actualStart, event.actualEnd, shifts) : undefined;
       const dayEntries = schedule.filter(entry => entry.employeeId === event.employeeId && entry.date === event.date);
-      const existing = dayEntries.length === 1 ? dayEntries[0] : undefined;
+      const suggestedEntry = dayEntries.find(entry =>
+        entry.shiftTypeId === suggestion?.id &&
+        (entry.departmentId ?? employee?.departmentId) === (event.departmentId ?? employee?.departmentId));
+      const sameDepartmentEntries = dayEntries.filter(entry =>
+        (entry.departmentId ?? employee?.departmentId) === (event.departmentId ?? employee?.departmentId));
+      const existing = suggestedEntry ?? (sameDepartmentEntries.length === 1
+        ? sameDepartmentEntries[0]
+        : dayEntries.length === 1 ? dayEntries[0] : undefined);
       const existingShift = existing && all.find(record => record.kind === "shiftTypes" && record.id === existing.shiftTypeId);
       const hasSlava = Boolean(employee && employeeHasSlavaOn(employee, event.date));
-      const existingCategory = hasSlava ? "slava" : dayEntries.length > 1 ? "multiple" : existingShift?.category ?? null;
+      const existingCategory = hasSlava ? "slava" : existing && existingShift?.category === "work"
+        ? "work"
+        : dayEntries.length > 1 ? "multiple" : existingShift?.category ?? null;
       return {
         id: event.id,
         employeeId: event.employeeId,
@@ -393,6 +431,8 @@ router.get("/attendance/unplanned", async (req, res): Promise<void> => {
         suggestedShiftName: suggestion?.name ?? null,
         suggestedShiftCode: suggestion?.code ?? null,
         existingEntryId: existing?.id ?? null,
+        existingShiftTypeId: existing?.shiftTypeId ?? null,
+        existingDepartmentId: existing ? existing.departmentId ?? employee?.departmentId ?? null : null,
         existingEntryCategory: existingCategory,
         existingEntryLabel: hasSlava ? "Slava · plaćeno odsustvo" : dayEntries.length > 1 ? "Više unosa u rasporedu" : existingShift?.name ?? null,
       };
@@ -431,19 +471,33 @@ router.post("/attendance/unplanned/:id/confirm", async (req, res): Promise<void>
     }
 
     const dayEntries = (await entries(c)).filter(entry => entry.employeeId === employee.id && entry.date === event.date);
+    const departmentMatches = (entry: Data) => (entry.departmentId ?? employee.departmentId) === input.departmentId;
+    const existingWork = dayEntries.find(entry =>
+      entry.shiftTypeId === shift.id && departmentMatches(entry) && isWorkEntry(entry, all));
     let replacedOff: Data | undefined;
-    if (dayEntries.length) {
+    if (dayEntries.length && !existingWork) {
       if (dayEntries.length === 1) {
         const existingShift = all.find(record => record.kind === "shiftTypes" && record.id === dayEntries[0].shiftTypeId);
         if (existingShift?.category === "off" && !dayEntries[0].sourceLeaveId) replacedOff = dayEntries[0];
       }
       if (!replacedOff) {
-        throw new HrError(409, "Za ovaj datum već postoji smena ili odsustvo koje ne može automatski da se zameni. Pregledajte raspored pre potvrde.");
+        throw new HrError(409, "Za ovaj datum već postoji druga smena ili odsustvo. Izaberite postojeću smenu ili razrešite raspored pre potvrde.");
       }
     }
-
+    const addedInterval = { startDate: event.date, start: event.actualStart, endDate: actualEndDate, end: actualEnd };
+    let actualIntervals;
+    try {
+      actualIntervals = mergePunchIntervals(
+        existingWork ? actualPunchIntervals(existingWork) : [],
+        addedInterval,
+      );
+    } catch (error) {
+      throw new HrError(409, error instanceof Error ? error.message : "Vremena čekiranja se preklapaju.");
+    }
+    const summary = punchSummaryFields(actualIntervals);
+    const target = existingWork ?? replacedOff;
     const saved = await saveCell(c, {
-      ...(replacedOff ? { id: replacedOff.id, version: replacedOff.version } : {}),
+      ...(target ? { id: target.id, version: target.version } : {}),
       employeeId: employee.id,
       date: event.date,
       shiftTypeId: shift.id,
@@ -452,8 +506,10 @@ router.post("/attendance/unplanned/:id/confirm", async (req, res): Promise<void>
       plannedEnd: shift.end,
       extraPlannedMinutes: 0,
       reducedWorkMinutes: 0,
-      actualStart: event.actualStart,
-      actualEnd,
+      actualStart: summary.actualStart,
+      actualEnd: summary.actualEnd,
+      actualEndDate: summary.actualEndDate,
+      actualIntervals,
       note: "Potvrđeno iz čekiranja van rasporeda",
     }, req.hr.userId, { allowHistoricalBeforeHireDate: true });
 

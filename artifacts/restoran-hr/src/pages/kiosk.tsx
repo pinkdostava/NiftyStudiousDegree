@@ -26,7 +26,7 @@ function ShiftCard({ shift, onPunch, busy }: {
   onPunch: (shift: KioskShift, action: 'start' | 'end') => void;
   busy: boolean;
 }) {
-  const complete = Boolean(shift.actualStart && shift.actualEnd);
+  const periods = shift.actualIntervals ?? [];
   return (
     <article className="rounded-xl border bg-card p-4 shadow-sm" data-testid={`kiosk-shift-${shift.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -37,18 +37,22 @@ function ShiftCard({ shift, onPunch, busy }: {
             Planirano <span className="tnum font-medium text-foreground">{shift.plannedStart}–{shift.plannedEnd}</span>
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Stvarno <span className="tnum font-medium text-foreground">
-              {shift.actualStart ?? 'Dolazak nije unet'}{shift.actualEnd ? `–${shift.actualEnd}` : shift.actualStart ? ' · odlazak nije unet' : ''}
-            </span>
+            {periods.length
+              ? <span className="tnum font-medium text-foreground">
+                  Evidentirano {periods.length} {periods.length === 1 ? 'radni interval' : 'radna intervala'}: {periods.map(period =>
+                    `${period.startDate !== shift.date ? `${fmtDate(period.startDate)} ` : ''}${period.start}–${period.end ?? 'odlazak nije unet'}${period.endDate && period.endDate !== period.startDate ? ` (${fmtDate(period.endDate)})` : ''}`
+                  ).join(' · ')}
+                </span>
+              : <span>Stvarno <span className="tnum font-medium text-foreground">Dolazak nije unet</span></span>}
           </p>
         </div>
-        {complete
-          ? <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">Dolazak i odlazak evidentirani</span>
-          : shift.canClockIn
-            ? <Button className="min-h-11" onClick={() => onPunch(shift, 'start')} disabled={busy} data-testid={`button-kiosk-in-${shift.id}`}>Čekiraj dolazak</Button>
-            : shift.canClockOut
-              ? <Button className="min-h-11" onClick={() => onPunch(shift, 'end')} disabled={busy} data-testid={`button-kiosk-out-${shift.id}`}>Čekiraj odlazak</Button>
-              : <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Nema dostupne radnje</span>}
+        {shift.canClockIn
+          ? <Button className="min-h-11" onClick={() => onPunch(shift, 'start')} disabled={busy} data-testid={`button-kiosk-in-${shift.id}`}>
+              {periods.length ? 'Čekiraj povratak' : 'Čekiraj dolazak'}
+            </Button>
+          : shift.canClockOut
+            ? <Button className="min-h-11" onClick={() => onPunch(shift, 'end')} disabled={busy} data-testid={`button-kiosk-out-${shift.id}`}>Čekiraj odlazak</Button>
+            : <span className="rounded-full bg-muted px-3 py-1 text-xs text-muted-foreground">Nema dostupne radnje</span>}
       </div>
     </article>
   );
@@ -187,11 +191,13 @@ export default function KioskPage() {
                     : <p className="mt-2 text-sm text-amber-900">Ovo čekiranje je starije od jednog dana. Obratite se vlasniku.</p>}
               </article>
             )}
-            {verified.shifts.length === 0 && !verified.unplannedPunch && verified.canClockUnscheduled && (
+            {verified.shifts.length === 0 && verified.canClockUnscheduled && (
               <div className="rounded-xl border border-dashed px-4 py-7 text-center">
-                <p className="text-sm text-muted-foreground">Nemate planiranu smenu. Ako ste pozvani na posao, evidentirajte stvarni dolazak.</p>
+                <p className="text-sm text-muted-foreground">
+                  Nemate planiranu smenu. Ako ste pozvani na posao, evidentirajte {verified.unplannedPunch ? 'povratak' : 'stvarni dolazak'}.
+                </p>
                 <Button className="mt-4 min-h-12" onClick={() => recordUnplannedPunch('start')} disabled={unplannedPunch.isPending} data-testid="button-kiosk-unplanned-in">
-                  {unplannedPunch.isPending ? 'Čuvanje…' : 'Čekiraj dolazak van rasporeda'}
+                  {unplannedPunch.isPending ? 'Čuvanje…' : verified.unplannedPunch ? 'Čekiraj povratak van rasporeda' : 'Čekiraj dolazak van rasporeda'}
                 </Button>
               </div>
             )}

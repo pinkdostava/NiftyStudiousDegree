@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { ActualPunchInterval } from './actualPunchInterval';
 
 export interface KioskShift {
   id: string;
@@ -17,6 +18,7 @@ export interface KioskShift {
   actualStart: string | null;
   /** @nullable */
   actualEnd: string | null;
+  actualIntervals: ActualPunchInterval[];
   canClockIn: boolean;
   canClockOut: boolean;
 }

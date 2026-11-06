@@ -1,6 +1,7 @@
 import type { Data } from "./hr-store";
 import { SLAVA_PAID_HOURS, withSlavaSchedule } from "./hr-slava";
 import { supportsDepartmentDailyRate } from "./hr-validation";
+import { actualPunchIntervals, closedPunchSpans } from "./hr-attendance-intervals";
 
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const FIXED_SALARY_CALENDAR_DAYS = 30;
@@ -22,11 +23,16 @@ function taxiRideQualifiesByEnd(end: string, extraMinutes = 0): boolean {
   return endMinute > minutes("22:00") || endMinute <= minutes("06:00");
 }
 export function interval(e: Data, actual = false): [number, number] | null {
+  if (actual) {
+    const spans = closedPunchSpans(e);
+    if (!spans.length) return null;
+    return [spans[0][0], spans.at(-1)![1]];
+  }
   const a = actual ? e.actualStart : e.plannedStart;
   const b = actual ? e.actualEnd : e.plannedEnd;
   if (!a || !b) return null;
   const base = Date.parse(`${e.date}T00:00:00Z`) / 60000;
-  const adjustment = actual ? 0 : Number(e.extraPlannedMinutes ?? 0) - Number(e.reducedWorkMinutes ?? 0);
+  const adjustment = Number(e.extraPlannedMinutes ?? 0) - Number(e.reducedWorkMinutes ?? 0);
   return [base + minutes(a), base + minutes(a) + duration(a, b) + adjustment];
 }
 export function overlap(a: [number, number], b: [number, number]): boolean {
@@ -59,22 +65,47 @@ export function hours(e: Data, shift: Data, rules: Data) {
   const reducedWorkMinutes = Number(e.reducedWorkMinutes ?? 0);
   const plannedSpanMinutes = duration(e.plannedStart, e.plannedEnd) + extraPlannedMinutes - reducedWorkMinutes;
   const planned = plannedSpanMinutes / 60;
-  const actualEntered = Boolean(e.actualStart && e.actualEnd);
-  const countedStart = actualEntered ? e.actualStart : e.plannedStart;
-  const countedEnd = actualEntered ? e.actualEnd : e.plannedEnd;
+  const punchIntervals = actualPunchIntervals(e);
+  const finalPunch = punchIntervals.at(-1);
+  const actualEntered = Boolean(punchIntervals.length && finalPunch?.end && finalPunch.endDate);
+  const actualSpans = actualEntered ? closedPunchSpans(e) : [];
+  const countedStart = actualEntered ? punchIntervals[0].start : e.plannedStart;
+  const countedEnd = actualEntered ? finalPunch!.end! : e.plannedEnd;
   const countedExtraMinutes = actualEntered ? 0 : extraPlannedMinutes;
   const countedReductionMinutes = actualEntered ? 0 : reducedWorkMinutes;
-  const span = duration(countedStart, countedEnd) + countedExtraMinutes - countedReductionMinutes;
-  const nightMinutes = nightMinutesInSpan(countedStart, span, rules.nightStart, rules.nightEnd);
-  const legalNightMinutes = nightMinutesInSpan(countedStart, span, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
-  const overlapMinutes = nightWindowOverlapMinutes(countedStart, span, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
-  const taxiRideEligible = taxiRideQualifiesByEnd(countedEnd, countedExtraMinutes - countedReductionMinutes);
-  return { planned: round(planned), actual: round(span / 60),
+  const plannedCountedSpan = duration(countedStart, countedEnd) + countedExtraMinutes - countedReductionMinutes;
+  const actualMinutes = actualEntered
+    ? actualSpans.reduce((total, [start, end]) => total + end - start, 0)
+    : plannedCountedSpan;
+  const nightMinutes = actualEntered
+    ? actualSpans.reduce((total, [start, end]) => {
+      const startDate = new Date(start * 60_000).toISOString();
+      return total + nightMinutesInSpan(startDate.slice(11, 16), end - start, rules.nightStart, rules.nightEnd);
+    }, 0)
+    : nightMinutesInSpan(countedStart, plannedCountedSpan, rules.nightStart, rules.nightEnd);
+  const legalNightMinutes = actualEntered
+    ? actualSpans.reduce((total, [start, end]) => {
+      const startDate = new Date(start * 60_000).toISOString();
+      return total + nightMinutesInSpan(startDate.slice(11, 16), end - start, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+    }, 0)
+    : nightMinutesInSpan(countedStart, plannedCountedSpan, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+  const overlapMinutes = actualEntered
+    ? actualSpans.reduce((total, [start, end]) => {
+      const startDate = new Date(start * 60_000).toISOString();
+      return total + nightWindowOverlapMinutes(startDate.slice(11, 16), end - start, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+    }, 0)
+    : nightWindowOverlapMinutes(countedStart, plannedCountedSpan, rules.nightStart, rules.nightEnd, rules.legalNightStart ?? "22:00", rules.legalNightEnd ?? "06:00");
+  const taxiRideEligible = actualEntered
+    ? punchIntervals.some(punch => punch.end ? taxiRideQualifiesByEnd(punch.end) : false)
+    : taxiRideQualifiesByEnd(countedEnd, countedExtraMinutes - countedReductionMinutes);
+  return { planned: round(planned), actual: round(actualMinutes / 60),
     night: round(nightMinutes / 60),
     legalNight: round(legalNightMinutes / 60),
     nightOverlap: round(overlapMinutes / 60),
     taxiRideEligible, actualEntered,
     countedStart, countedEnd, countedExtraMinutes,
+    actualEndDate: actualEntered ? finalPunch!.endDate : null,
+    actualIntervals: punchIntervals,
     hoursSource: actualEntered ? "stvarno" : countedExtraMinutes || countedReductionMinutes ? "plan sa korekcijom" : "plan" };
 }
 const metricKeys = ["plannedHours", "paidHours", "shortfallHours", "actualHours", "nightHours", "legalNightHours", "overtimeHours", "workDays", "offDays", "offDayExcess", "vacationDays", "vacationPaidHours", "sickDays", "otherDays", "slavaDays", "slavaPaidHours", "dailySectorWageTotal", "estimatedPay"];
@@ -329,6 +360,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: dailyWageShift ? 0 : h.planned, actualHours: dailyWageShift ? 0 : h.actual, nightHours: dailyWageShift ? 0 : h.night,
         overtimeHours: round(dailyOvertime * dailyShare), shortfallHours: round(dailyShortfall * dailyShare),
          paidHours: round(paidHours),
+         actualIntervals: h.actualIntervals,
         autoGenerated: s.autoGenerated === true,
         taxiRideEligible: h.taxiRideEligible,
         countedStart: h.countedStart, countedEnd: h.countedEnd,

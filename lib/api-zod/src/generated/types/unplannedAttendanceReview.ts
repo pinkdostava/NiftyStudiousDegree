@@ -35,6 +35,10 @@ export interface UnplannedAttendanceReview {
   /** @nullable */
   existingEntryId: string | null;
   /** @nullable */
+  existingShiftTypeId: string | null;
+  /** @nullable */
+  existingDepartmentId: string | null;
+  /** @nullable */
   existingEntryCategory: string | null;
   /** @nullable */
   existingEntryLabel: string | null;
