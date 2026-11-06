@@ -3,7 +3,7 @@ import { SaveScheduleBody } from "@workspace/api-zod";
 import { type Client, type Data, HrError, records, entries, seal, dateValid, audit, daysBetween } from "./hr-store";
 import { time } from "./hr-validation";
 import { duration, interval, overlap } from "./hr-hours";
-import { closedPunchSpans } from "./hr-attendance-intervals";
+import { actualPunchSpans, closedPunchSpans } from "./hr-attendance-intervals";
 import { employeeHasSlavaOn } from "./hr-slava";
 
 function belgradeDate() {
@@ -98,10 +98,11 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
       const otherShift = all.find(s => s.kind === "shiftTypes" && s.id === other.shiftTypeId);
       if (otherShift?.category !== "work") continue;
       const plannedA = interval(data), plannedB = interval(other);
-      if (plannedA && plannedB && overlap(plannedA, plannedB)) {
+      const confirmedSameDayAssignment = values.confirmMultiAssignment === true && other.date === data.date;
+      if (plannedA && plannedB && overlap(plannedA, plannedB) && !confirmedSameDayAssignment) {
         throw new HrError(409, `Sukob planiranog vremena sa smenom ${other.date}.`);
       }
-      const actualA = closedPunchSpans(data), actualB = closedPunchSpans(other);
+      const actualA = actualPunchSpans(data), actualB = actualPunchSpans(other);
       if (actualA.some(a => actualB.some(b => overlap(a, b)))) {
         throw new HrError(409, `Sukob stvarnog vremena sa smenom ${other.date}.`);
       }

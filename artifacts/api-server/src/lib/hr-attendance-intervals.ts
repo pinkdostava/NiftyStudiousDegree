@@ -92,6 +92,14 @@ export function closedPunchSpans(entry: Data): Array<[number, number]> {
   });
 }
 
+export function actualPunchSpans(entry: Data): Array<[number, number]> {
+  return actualPunchIntervals(entry).flatMap(interval => {
+    const start = intervalStamp(interval.startDate, interval.start);
+    const end = interval.end && interval.endDate ? intervalStamp(interval.endDate, interval.end) : Infinity;
+    return Number.isFinite(start) && end > start ? [[start, end] as [number, number]] : [];
+  });
+}
+
 export function punchSummaryFields(intervals: ActualPunchInterval[]) {
   const first = intervals[0];
   const last = intervals.at(-1);

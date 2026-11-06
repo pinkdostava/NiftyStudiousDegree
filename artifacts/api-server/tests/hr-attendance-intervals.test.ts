@@ -4,6 +4,7 @@ import { hours } from "../src/lib/hr-hours";
 import {
   appendPunchEnd,
   appendPunchStart,
+  actualPunchSpans,
   hasOpenPunch,
   mergePunchIntervals,
   punchSummaryFields,
@@ -51,6 +52,15 @@ test("an open interval remains open and can be ended after a midnight crossing",
   assert.equal(summary.actualStart, "23:30");
   assert.equal(summary.actualEnd, null);
   assert.equal(hasOpenPunch({ date: "2026-11-02", ...summary }), true);
+});
+
+test("an open actual interval occupies time for overlap validation", () => {
+  const spans = actualPunchSpans({
+    date: "2026-11-02",
+    actualIntervals: [{ startDate: "2026-11-02", start: "15:00", endDate: null, end: null }],
+  });
+  assert.equal(spans.length, 1);
+  assert.ok(spans[0][1] > spans[0][0]);
 });
 
 test("rejects overlapping return intervals", () => {

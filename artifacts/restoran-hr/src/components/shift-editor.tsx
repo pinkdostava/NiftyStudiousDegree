@@ -341,7 +341,11 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
           {confirmMultiAssignment && !blockedByOtherCategory && (
             <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-3 text-xs text-amber-950" data-testid="confirm-multi-assignment">
               <div className="font-semibold">Zaposleni već ima drugu smenu tog dana{existingAssignmentSummary ? `: ${existingAssignmentSummary}` : '.'}</div>
-              <p className="mt-1">Da li ste sigurni da mu dodelite dodatnu smenu? Planirana vremena ne smeju da se preklapaju.</p>
+              <p className="mt-1">
+                Dodatne planirane smene istog dana mogu da se preklapaju uz vašu potvrdu. Stvarna čekiranja i dalje ne smeju da se preklapaju.
+                Ako je ovo samo izlazak i povratak u istoj smeni, koristite „Čekiraj odlazak“ pa „Čekiraj povratak“ na istoj smeni — vreme odsustva se tada ne računa kao rad.
+                Dok stvarna vremena nisu evidentirana, obračun koristi planirano trajanje svake dodele.
+              </p>
               <div className="mt-2 flex justify-end gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => setConfirmMultiAssignment(false)}>Nazad</Button>
                 <Button type="button" size="sm" onClick={() => performSave(true)} disabled={saveSchedule.isPending} data-testid="button-confirm-multi-assignment">
