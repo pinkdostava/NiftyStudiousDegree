@@ -97,13 +97,7 @@ function CopyDialog({ open, onOpenChange, month }: { open: boolean; onOpenChange
 }
 
 function YearView({ month, onPick }: { month: string; onPick: (m: string) => void }) {
-  const ws = useWs();
-  const an = useAnalytics({ month });
   const year = Number(month.slice(0, 4));
-  if (an.isLoading) return <LoadingBlock rows={8} />;
-  if (an.isError) return <ErrorBlock error={an.error} onRetry={() => an.refetch()} />;
-  const yearly = an.data?.yearly ?? [];
-  const max = Math.max(1, ...yearly.map((y) => num(y.actualHours)), ...yearly.map((y) => num(y.plannedHours)));
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
@@ -116,16 +110,9 @@ function YearView({ month, onPick }: { month: string; onPick: (m: string) => voi
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {monthNames.map((name, i) => {
           const m = `${year}-${String(i + 1).padStart(2, '0')}`;
-          const y = yearly.find((r) => String(r.month).slice(0, 7) === m);
-          const p = num(y?.plannedHours); const a = num(y?.actualHours);
           return (
-            <button key={m} onClick={() => onPick(m)} className={cn('rounded-xl border bg-card p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40', m === month && 'ring-2 ring-primary/40')} data-testid={`button-year-month-${m}`}>
-              <div className="flex justify-between text-sm font-semibold"><span>{name}</span><span className="tnum text-xs text-muted-foreground">{ws.settings.currency && ''}{fmtNum(a)} h</span></div>
-              <div className="mt-2 space-y-1">
-                <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary/30" style={{ width: `${(p / max) * 100}%` }} /></div>
-                <div className="h-1.5 rounded bg-muted"><div className="h-full rounded bg-primary" style={{ width: `${(a / max) * 100}%` }} /></div>
-              </div>
-               <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tnum"><span>plan {fmtNum(p)} · manjak do 8,5 h {fmtNum(num(y?.shortfallHours))}</span><span>noć {fmtNum(num(y?.nightHours))} · prek. {fmtNum(num(y?.overtimeHours))}</span></div>
+            <button key={m} onClick={() => onPick(m)} className={cn('rounded-xl border bg-card p-4 text-left text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40', m === month && 'ring-2 ring-primary/40')} data-testid={`button-year-month-${m}`}>
+              {name}
             </button>
           );
         })}
@@ -283,15 +270,6 @@ export default function SchedulePage() {
             ws.employees.length === 0
               ? <EmptyBlock icon={<CalendarRange className="h-5 w-5" />} title="Nema zaposlenih za raspored" text="Dodajte zaposlene pre dodele smena." />
               : <div className="space-y-2">
-                  {an.data && <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border bg-card px-3 py-2 text-[11px] text-muted-foreground tnum" data-testid="sector-schedule-summary">
-                    <span><b className="text-foreground">Sati</b> {fmtNum(num(an.data.totals.actualHours))} obrač. / {fmtNum(num(an.data.totals.plannedHours))} plan.</span>
-                    <span>Manjak do dnevnog praga 8,5 h {fmtNum(num(an.data.totals.shortfallHours))} h</span>
-                    <span>Noćno {fmtNum(num(an.data.totals.nightHours))} h</span>
-                    <span>Prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h</span>
-                    <span>Slobodni {fmtNum(num(an.data.totals.offDays), 0)}</span>
-                    <span>Godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)}</span>
-                    {ws.role === 'owner' && <span>Plaćena slava {fmtNum(num(an.data.totals.slavaDays), 0)} d · {fmtNum(num(an.data.totals.slavaPaidHours))} h</span>}
-                  </div>}
                   <SectorSchedule
                     days={days}
                     departments={ws.departments}
@@ -381,14 +359,6 @@ export default function SchedulePage() {
                     );
                   })}
                 </tbody>
-                <tfoot className="sticky bottom-0 z-20">
-                  <tr><td className="sticky left-0 z-30 bg-muted border-t border-r px-3 py-2 font-semibold">Ukupno</td>
-                    <td colSpan={days.length} className="bg-muted border-t px-3 py-2 text-[11px] text-muted-foreground tnum">
-                     {an.data && <>noćno {fmtNum(num(an.data.totals.nightHours))} h · prekovremeno {fmtNum(num(an.data.totals.overtimeHours))} h · manjak do 8,5 h {fmtNum(num(an.data.totals.shortfallHours))} h · godišnji {fmtNum(num(an.data.totals.vacationDays), 0)} d · bolovanje {fmtNum(num(an.data.totals.sickDays), 0)} d · zelena tačka = uneto stvarno vreme (u suprotnom se obračunava plan)</>}
-                    </td>
-                    <td className="sticky right-0 z-30 bg-muted border-t border-l px-2 py-2 text-right tnum font-semibold">{an.data ? `${fmtNum(num(an.data.totals.actualHours))} / ${fmtNum(num(an.data.totals.plannedHours))}` : '…'}</td>
-                  </tr>
-                </tfoot>
               </table>
             </div>
           )}

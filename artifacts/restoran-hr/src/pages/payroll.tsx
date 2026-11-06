@@ -790,24 +790,19 @@ export default function PayrollPage() {
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 mb-4">
             <Stat label="Procena ukupno" value={fmtMoney(totalPay, cur)} testId="stat-total-pay" />
-            <Stat label="Korekcije neto" value={fmtMoney(totalAdj, cur)} hint={`${adjs.length} stavki`} />
+            <Stat label="Korekcije neto" value={fmtMoney(totalAdj, cur)} />
             <Stat label="Preko računa" value={fmtMoney(totalBank, cur)} />
             <Stat label="Akontacije" value={fmtMoney(totalAdvance, cur)} hint="Isplaćeno tokom meseca; odbija se od preostale isplate." />
             <Stat label="Prevoz (odvojeno)" value={fmtMoney(totalTransport, cur)} hint="Podešava se u profilu zaposlenog." />
-             <Stat label="Obrok korišćen od firme" value={fmtMoney(totalMeal, cur)} hint={`${fmtNum(an.data?.rows.reduce((sum, row) => sum + Number(row.payBreakdown?.mealDays ?? 0), 0) ?? 0, 0)} dana · informativna vrednost, nije isplata`} />
+             <Stat label="Obrok korišćen od firme" value={fmtMoney(totalMeal, cur)} hint="Informativna vrednost, nije isplata." />
              <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa − akontacija + prevoz + prethodni prenos" />
-            <Stat label="Obračunato sati" value={fmtNum(num(an.data?.totals.actualHours))} />
-             <Stat label="Prekovremeno sati" value={fmtNum(num(an.data?.totals.overtimeHours))} />
-             <Stat label="Manjak do 8,5 h" value={fmtNum(num(an.data?.totals.shortfallHours))} />
-            <Stat label="Noćni rad (interno / referentno)" value={`${fmtNum(num(an.data?.totals.nightHours))} / ${fmtNum(num(an.data?.totals.legalNightHours))} h`} hint={`${ws.settings.nightStart}–${ws.settings.nightEnd} / ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`} />
-            <Stat label="Slobodni / preko kvote" value={`${fmtNum(num(an.data?.totals.offDays), 0)} / ${fmtNum(num(an.data?.totals.offDayExcess), 0)}`} hint={`Kvota ${ws.settings.monthlyOffDayQuota} dana po zaposlenom`} />
           </div>
         <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
           Prenos, isplata ili odbitak slobodnih dana podešava se samo za zaposlene na mesečnoj plati. Kod satnice se primenjuje osnovna mesečna kvota, bez prenosa, isplate ili odbitka.
        </div>
        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <Stat label="Stvarno dato na ruke" value={reconciledCashRows.length ? fmtMoney(totalActualCash, cur) : '—'}
-              hint={`${reconciledCashRows.length} zaposlenih sa unetom isplatom`} />
+              hint={reconciledCashRows.length ? 'Prema unetim isplatama.' : 'Nema unetih isplata.'} />
             <Stat label="Prenos za sledeći mesec" value={reconciledCashRows.length ? fmtMoney(totalCarryOut, cur) : '—'}
               hint="Pozitivno: dug zaposlenom · negativno: preplata" />
             <Stat label="Rate pozajmica po planu" value={fmtMoney(totalLoanDeduction, cur)} />
@@ -1034,7 +1029,7 @@ export default function PayrollPage() {
             <Panel title="Sačuvani obračuni" bodyClass="p-0">
               {payrollRuns.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Ovde će biti arhiviran obračun nakon pregleda razlika. Svaka nova verzija čuva se odvojeno i ne menja prethodni snimak.</p> : (
                 <ul className="divide-y">{payrollRuns.map(run => <li key={run.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
-                  <div className="min-w-0 flex-1"><div className="font-medium">{monthLabel(run.month)} · Verzija {payrollRunVersions.sequence.get(run.id) ?? '—'} · {run.rows.length} zaposlenih</div><div className="text-muted-foreground">Sačuvano {fmtDateTime(String(run.createdAt))}</div></div>
+                   <div className="min-w-0 flex-1"><div className="font-medium">{monthLabel(run.month)} · Verzija {payrollRunVersions.sequence.get(run.id) ?? '—'}</div><div className="text-muted-foreground">Sačuvano {fmtDateTime(String(run.createdAt))}</div></div>
                   <span className="tnum font-semibold">{fmtMoney(run.totals.estimatedPay, run.currency)}</span>
                   <Button size="sm" variant="outline" onClick={() => setPayrollRunPreview(run)}>Pregled</Button>
                   {payrollRunVersions.latest.get(run.month)?.id === run.id && <Button size="sm" onClick={() => startPayrollRecalculation(run)} disabled={an.isFetching || payrollReviewLoading || savePayrollRun.isPending} data-testid={`button-recalculate-payroll-${run.month}`}>Nova verzija</Button>}

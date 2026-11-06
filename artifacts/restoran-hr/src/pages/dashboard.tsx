@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle, Trash2 } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, AreaChart, Area } from 'recharts';
 import { useWs } from '@/components/app-shell';
-import type { Workspace } from '@workspace/api-client-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useAnalytics, useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
-import { currentDate, currentMonth, employeeContractExpiry, fmtNum, fullName, monthLabel, num, fmtDate, leaveTypeLabel, fmtDateTime, monthNames, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
+import { useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
+import { currentDate, currentMonth, employeeContractExpiry, fullName, fmtDate, leaveTypeLabel, fmtDateTime, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
 import { UnplannedAttendancePanel } from '@/components/unplanned-attendance-panel';
-import { MonthPicker, PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, Dot, EmptyBlock, ConfirmButton } from '@/components/common';
+import { PageHeader, Panel, LoadingBlock, ErrorBlock, Dot, ConfirmButton } from '@/components/common';
 import { calculateLiveCost } from '@/lib/live-cost';
 
 function previousMonth(month: string) {
@@ -29,91 +26,119 @@ function hasOpenAttendance(entry: { actualIntervals?: Array<{ end?: string | nul
   return last ? !last.end : Boolean(entry.actualStart && !entry.actualEnd);
 }
 
-function LiveCostStats({ workspace }: { workspace: Workspace }) {
+type ActualEntry = {
+  date: string;
+  actualStart?: string | null;
+  actualEnd?: string | null;
+  actualEndDate?: string | null;
+  actualIntervals?: Array<{
+    start: string;
+    startDate?: string | null;
+    end?: string | null;
+    endDate?: string | null;
+  }>;
+};
+
+function actualTimeSummary(entries: ActualEntry[]) {
+  const arrivals: string[] = [];
+  const departures: string[] = [];
+  const displayTime = (time: string, date: string | null | undefined, shiftDate: string) =>
+    date && date !== shiftDate ? `${time} (${fmtDate(date)})` : time;
+
+  for (const entry of entries) {
+    const intervals = entry.actualIntervals ?? [];
+    if (intervals.length) {
+      for (const interval of intervals) {
+        if (interval.start) arrivals.push(displayTime(interval.start, interval.startDate, entry.date));
+        if (interval.end) departures.push(displayTime(interval.end, interval.endDate, entry.date));
+        else if (interval.start) departures.push('nije unet');
+      }
+    } else if (entry.actualStart || entry.actualEnd) {
+      if (entry.actualStart) arrivals.push(displayTime(entry.actualStart, entry.date, entry.date));
+      if (entry.actualEnd) departures.push(displayTime(entry.actualEnd, entry.actualEndDate, entry.date));
+      else if (entry.actualStart) departures.push('nije unet');
+    }
+  }
+
+  return {
+    arrivals: [...new Set(arrivals)].join(', ') || 'nije prijavljen',
+    departures: [...new Set(departures)].join(', ') || 'nije unet',
+  };
+}
+
+export default function Dashboard() {
+  const ws = useWs();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 1_000);
     return () => window.clearInterval(interval);
   }, []);
 
+  const month = currentMonth();
   const today = currentDate();
-  const month = today.slice(0, 7);
-  const liveSchedule = useSchedule(month, true, 5_000);
-  const isFirstDay = today.endsWith('-01');
-  const priorSchedule = useSchedule(previousMonth(month), isFirstDay, 5_000);
-  const entries = useMemo(() => [
-    ...(liveSchedule.data ?? []),
-    ...(isFirstDay ? (priorSchedule.data ?? []).filter(entry => entry.date === previousDate(today) && hasOpenAttendance(entry)) : []),
-  ], [liveSchedule.data, priorSchedule.data, isFirstDay, today]);
-  const ready = !liveSchedule.isLoading && !liveSchedule.isError && (!isFirstDay || !priorSchedule.isLoading && !priorSchedule.isError);
-  const totals = useMemo(() => calculateLiveCost({
-    now,
-    month,
-    employees: workspace.employees,
-    departments: workspace.departments,
-    positions: workspace.positions,
-    salaryChanges: workspace.salaryChanges,
-    contracts: workspace.contracts,
-    shiftTypes: workspace.shiftTypes,
-    schedule: entries,
-    settings: workspace.settings,
-  }), [now, month, entries, workspace]);
-
-  return (
-    <Panel title="Trošak zaposlenih · uživo" bodyClass="p-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Stat label="Danas" value={ready ? fmtMoney(totals.today, workspace.settings.currency) : '—'}
-          hint={ready ? 'Povećava se dok smena traje' : liveSchedule.isError ? 'Raspored nije učitan' : 'Učitavam raspored…'}
-          testId="stat-live-cost-today" />
-        <Stat label="Od početka meseca" value={ready ? fmtMoney(totals.monthToDate, workspace.settings.currency) : '—'}
-          hint="Današnji iznos se ažurira svake sekunde" testId="stat-live-cost-month" />
-      </div>
-      <p className="mt-3 px-1 text-[11px] text-muted-foreground">
-        Procena zarade po plaćenim satima, uz noćne i prekovremene dodatke i dnevnice. Uključuje plaćena odsustva; ne uključuje prevoz, odbitke ni jednokratne korekcije. Čekiranja sa servera se osvežavaju svakih pet sekundi.
-      </p>
-    </Panel>
-  );
-}
-
-export default function Dashboard() {
-  const ws = useWs();
-  const [month, setMonth] = useState(currentMonth());
-  const [departmentId, setDepartmentId] = useState('all');
   const money = can.money(ws.role);
-  const an = useAnalytics({ month, ...(money && departmentId !== 'all' ? { departmentId } : {}) });
-  const sched = useSchedule(currentMonth());
+  const isFirstDay = today.endsWith('-01');
+  const sched = useSchedule(month, true, 5_000);
+  const priorSchedule = useSchedule(previousMonth(month), isFirstDay, 5_000);
   const attendance = useAttendanceAlerts();
-  const today = currentDate();
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
-  const todays = useMemo(() => (sched.data ?? []).filter((s) => s.date.slice(0, 10) === today).sort((a, b) => (a.plannedStart ?? '').localeCompare(b.plannedStart ?? '')), [sched.data, today]);
+  const scheduleEntries = useMemo(() => [
+    ...(sched.data ?? []),
+    ...(isFirstDay ? priorSchedule.data ?? [] : []),
+  ], [sched.data, priorSchedule.data, isFirstDay]);
+  const todays = useMemo(() => scheduleEntries
+    .filter(entry => entry.date.slice(0, 10) === today ||
+      entry.date.slice(0, 10) === previousDate(today) && hasOpenAttendance(entry))
+    .sort((a, b) => (a.plannedStart ?? '').localeCompare(b.plannedStart ?? '')),
+  [scheduleEntries, today]);
+  const todayGroups = useMemo(() => {
+    const grouped = new Map<string, { employeeId: string; entries: typeof todays }>();
+    for (const entry of todays) {
+      const group = grouped.get(entry.employeeId) ?? { employeeId: entry.employeeId, entries: [] };
+      group.entries.push(entry);
+      grouped.set(entry.employeeId, group);
+    }
+    return [...grouped.values()]
+      .map(group => ({ employee: empMap.get(group.employeeId), entries: group.entries }))
+      .filter((group): group is { employee: NonNullable<typeof group.employee>; entries: typeof todays } => Boolean(group.employee))
+      .sort((a, b) => fullName(a.employee).localeCompare(fullName(b.employee), 'sr-Latn'));
+  }, [todays, empMap]);
+  const costReady = !sched.isLoading && !sched.isError &&
+    (!isFirstDay || !priorSchedule.isLoading && !priorSchedule.isError);
+  const costs = useMemo(() => {
+    if (!money || !costReady) return null;
+    return calculateLiveCost({
+      now,
+      month,
+      employees: ws.employees,
+      departments: ws.departments,
+      positions: ws.positions,
+      salaryChanges: ws.salaryChanges,
+      transportChanges: ws.transportChanges,
+      contracts: ws.contracts,
+      shiftTypes: ws.shiftTypes,
+      schedule: scheduleEntries,
+      settings: ws.settings,
+    });
+  }, [money, costReady, now, month, ws, scheduleEntries]);
+  const todayCostSummary = useMemo(() => {
+    if (!costs) return null;
+    const summary = { wages: 0, transport: 0, meal: 0, total: 0 };
+    for (const { employee } of todayGroups) {
+      const daily = costs.todayByEmployee[employee.id];
+      if (!daily) continue;
+      summary.wages += daily.wages;
+      summary.transport += daily.transport;
+      summary.meal += daily.meal;
+      summary.total += daily.total;
+    }
+    return summary;
+  }, [costs, todayGroups]);
   const pending = ws.leaves.filter((l) => l.status === 'pending');
   const away = ws.leaves.filter((l) => l.status === 'approved' && l.startDate <= today && l.endDate >= today);
   const { saveRecord, deleteAuditEntry } = useHrMutations();
-  const [year, monthNumber] = month.split('-').map(Number);
-  const daysInMonth = new Date(year, monthNumber, 0).getDate();
-  const monthlyEstimate = an.data?.totals.estimatedPay == null
-    ? (an.data?.rows ?? []).reduce((sum, row) => sum + (row.estimatedPay ?? 0), 0)
-    : num(an.data.totals.estimatedPay);
-  const dailyEstimate = monthlyEstimate / daysInMonth;
-  const dailyMoney = Array.from({ length: daysInMonth }, (_, index) => ({
-    day: index + 1,
-    amount: dailyEstimate,
-  }));
-  const yearlyMoney = (an.data?.yearly ?? []).map((item) => ({
-    name: monthNames[Number(String(item.month).slice(5, 7)) - 1]?.slice(0, 3) ?? String(item.month),
-    amount: num(item.estimatedPay),
-  }));
-  const sectorMoney = (an.data?.departmentTotals ?? []).map((department) => ({
-    name: String(department.name ?? ''),
-    amount: num(department.estimatedPay),
-  })).filter((department) => department.amount > 0);
-  if (departmentId === 'all') {
-    const assignedAmount = sectorMoney.reduce((sum, department) => sum + department.amount, 0);
-    const unassignedAmount = Math.max(0, monthlyEstimate - assignedAmount);
-    if (unassignedAmount > 0.01) sectorMoney.push({ name: 'Bez sektora', amount: unassignedAmount });
-  }
   const expiryAlerts = useMemo(() => {
     const todayDate = new Date(`${today}T12:00:00`).getTime();
     const horizon = Math.max(...ws.settings.contractAlertDays, 0);
@@ -162,31 +187,12 @@ export default function Dashboard() {
     if (old) { data.id = old.id; data.version = old.version; }
     saveRecord.mutate({ kind: 'alertAcknowledgements', data });
   };
-  const t = an.data?.totals ?? {};
   const greeting = new Date().getHours() < 12 ? 'Dobro jutro' : new Date().getHours() < 18 ? 'Dobar dan' : 'Dobro veče';
 
   return (
     <div>
-      <PageHeader eyebrow={new Date().toLocaleDateString('sr-Latn-RS', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} title={`${greeting}, ${ws.settings.restaurantName || 'restoran'}`} subtitle={`Pregled za ${monthLabel(month)}`} actions={money && <>
-        <MonthPicker value={month} onChange={setMonth} />
-        <Select value={departmentId} onValueChange={setDepartmentId}>
-          <SelectTrigger className="w-full sm:w-48" data-testid="select-dashboard-department"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Svi sektori</SelectItem>
-            {ws.departments.map((department) => <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </>} />
-      {an.isLoading ? <LoadingBlock rows={3} /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
-          <Stat label="Aktivnih zaposlenih" value={ws.employees.filter((e) => e.status === 'active').length} hint={`${ws.departments.length} sektora`} testId="stat-active" />
-          {money ? <>
-            <Stat label="Mesečna procena zarada" value={fmtMoney(monthlyEstimate, ws.settings.currency)} hint="nije zvanični obračun" testId="stat-monthly-pay-estimate" />
-            <Stat label="Dnevni deo procene" value={fmtMoney(dailyEstimate, ws.settings.currency)} hint={`${daysInMonth} kalendarskih dana · ravnomerna raspodela`} testId="stat-daily-pay-estimate" />
-          </> : <Stat label="Odsustva u mesecu" value={`${fmtNum(num(t.vacationDays) + num(t.sickDays) + num(t.otherDays), 0)} d`} />}
-        </div>
-      )}
-      {money && <div className="mb-4"><LiveCostStats workspace={ws} /></div>}
+      <PageHeader eyebrow={new Date().toLocaleDateString('sr-Latn-RS', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        title={`${greeting}, ${ws.settings.restaurantName || 'restoran'}`} subtitle="Današnji raspored i stvarna vremena." />
 
       {expiryAlerts.length > 0 && <Panel title={<span className="inline-flex items-center gap-1.5"><FileClock className="h-4 w-4 text-amber-600" />Ugovori, sanitarni pregledi i dokumenti za proveru ({expiryAlerts.length})</span>} bodyClass="p-0">
         <ul className="divide-y">{expiryAlerts.slice(0, 8).map(item => {
@@ -229,12 +235,47 @@ export default function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel title={<span className="inline-flex items-center gap-1.5"><Sun className="h-3.5 w-3.5 text-primary" />Danas u smeni</span>} actions={<Link href="/schedule" className="text-xs text-primary inline-flex items-center gap-1" data-testid="link-dashboard-schedule">Raspored <ArrowRight className="h-3 w-3" /></Link>} bodyClass="p-0">
-          {sched.isLoading ? <div className="p-4"><LoadingBlock rows={3} /></div> : todays.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Za danas nema unetih smena.</p> : (
-            <ul className="divide-y max-h-80 overflow-y-auto">{todays.map((s) => {
-              const e = empMap.get(s.employeeId); const st = typeMap.get(s.shiftTypeId);
-              return <li key={s.id} className="flex items-center gap-2 px-4 py-2 text-xs"><Dot color={depMap.get(e?.departmentId ?? '')?.color} /><span className="flex-1 truncate font-medium">{fullName(e)}</span><span className="tnum rounded px-1.5 py-0.5 font-semibold" style={{ background: `${st?.color}22`, color: st?.color }}>{st?.code}</span><span className="tnum text-muted-foreground w-20 text-right">{s.plannedStart ?? ''}–{s.plannedEnd ?? ''}</span></li>;
-            })}</ul>
-          )}
+          {money && todayCostSummary && todayGroups.length > 0 && <div className="grid grid-cols-2 gap-3 border-b bg-muted/30 px-4 py-3 sm:grid-cols-4">
+            <div><div className="text-[10px] text-muted-foreground">Zarade / dnevnice</div><div className="tnum text-xs font-semibold">{fmtMoney(todayCostSummary.wages, ws.settings.currency)}</div></div>
+            <div><div className="text-[10px] text-muted-foreground">Taksi</div><div className="tnum text-xs font-semibold">{fmtMoney(todayCostSummary.transport, ws.settings.currency)}</div></div>
+            <div><div className="text-[10px] text-muted-foreground">Hrana · info</div><div className="tnum text-xs font-semibold">{fmtMoney(todayCostSummary.meal, ws.settings.currency)}</div></div>
+            <div><div className="text-[10px] text-muted-foreground">Ukupno</div><div className="tnum text-xs font-semibold text-primary">{fmtMoney(todayCostSummary.total, ws.settings.currency)}</div></div>
+          </div>}
+          {sched.isLoading ? <div className="p-4"><LoadingBlock rows={3} /></div>
+            : sched.isError ? <div className="p-4"><ErrorBlock error={sched.error} onRetry={() => sched.refetch()} /></div>
+              : todayGroups.length === 0 ? <p className="p-4 text-xs text-muted-foreground">Za danas nema unetih smena.</p> : (
+                <ul className="divide-y max-h-[34rem] overflow-y-auto">{todayGroups.map(({ employee, entries }) => {
+                  const dailyCost = costs?.todayByEmployee[employee.id];
+                  const actual = actualTimeSummary(entries);
+                  const shifts = entries.map(entry => {
+                    const shift = typeMap.get(entry.shiftTypeId);
+                    const department = depMap.get(entry.departmentId ?? employee.departmentId)?.name;
+                    const start = entry.plannedStart ?? shift?.start;
+                    const end = entry.plannedEnd ?? shift?.end;
+                    return [department, shift?.code, start && end ? `${start}–${end}` : null].filter(Boolean).join(' · ');
+                  });
+                  return (
+                    <li key={employee.id} className="px-4 py-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Dot color={depMap.get(employee.departmentId)?.color} />
+                        <span className="min-w-0 flex-1 truncate font-semibold">{fullName(employee)}</span>
+                        {money && <span className="tnum shrink-0 font-semibold text-primary">Trošak danas: {dailyCost ? fmtMoney(dailyCost.total, ws.settings.currency) : costReady ? fmtMoney(0, ws.settings.currency) : '—'}</span>}
+                      </div>
+                      <div className="ml-3.5 mt-1 text-muted-foreground">{shifts.join(' / ')}</div>
+                      <div className="ml-3.5 mt-1">
+                        Dolasci: <span className="tnum">{actual.arrivals}</span>
+                        <span className="mx-1.5 text-muted-foreground">·</span>
+                        Odlasci: <span className="tnum">{actual.departures}</span>
+                      </div>
+                      {money && dailyCost && <div className="ml-3.5 mt-1 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
+                        <span>Zarada: <span className="tnum">{fmtMoney(dailyCost.wages, ws.settings.currency)}</span></span>
+                        {dailyCost.transport > 0 && <span>Taksi: <span className="tnum">{fmtMoney(dailyCost.transport, ws.settings.currency)}</span></span>}
+                        {dailyCost.meal > 0 && <span>Obrok · info: <span className="tnum">{fmtMoney(dailyCost.meal, ws.settings.currency)}</span></span>}
+                      </div>}
+                    </li>
+                  );
+                })}</ul>
+              )}
         </Panel>
         <Panel title={<span className="inline-flex items-center gap-1.5"><Plane className="h-3.5 w-3.5 text-primary" />Odsustva</span>} actions={<Link href="/leaves" className="text-xs text-primary inline-flex items-center gap-1" data-testid="link-dashboard-leaves">Sve <ArrowRight className="h-3 w-3" /></Link>} bodyClass="p-0">
           <div className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b">Na čekanju ({pending.length})</div>
@@ -262,45 +303,6 @@ export default function Dashboard() {
         </Panel>
       </div>
 
-      {money && <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title={`Dnevni deo procene · ${monthLabel(month)}`}>
-          <p className="mb-3 text-[11px] text-muted-foreground">Mesečna procena podeljena ravnomerno na sve kalendarske dane. Ovo nije evidencija stvarnih dnevnih isplata.</p>
-          {dailyMoney.length === 0 ? <EmptyBlock title="Nema podataka" /> : (
-            <div className="h-64"><ResponsiveContainer width="100%" height="100%" debounce={0}><AreaChart data={dailyMoney} margin={{ left: -12, right: 8 }}>
-              <defs><linearGradient id="dailyPayrollEstimate" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0079F2" stopOpacity={0.38} /><stop offset="100%" stopColor="#0079F2" stopOpacity={0.04} /></linearGradient></defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-              <XAxis dataKey="day" interval={Math.ceil(daysInMonth / 10)} tickFormatter={(day) => `${day}.`} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tickFormatter={(value) => fmtNum(value, 0)} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip formatter={(value) => fmtMoney(Number(value), ws.settings.currency)} labelFormatter={(day) => `${day}. ${month.slice(5, 7)}.`} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-              <Area type="linear" dataKey="amount" name="Dnevni deo procene" stroke="#0079F2" fill="url(#dailyPayrollEstimate)" strokeWidth={2} isAnimationActive={false} />
-            </AreaChart></ResponsiveContainer></div>
-          )}
-        </Panel>
-        <Panel title={`Mesečna procena po sektorima · ${monthLabel(month)}`}>
-          <p className="mb-3 text-[11px] text-muted-foreground">Zarade su grupisane po osnovnom sektoru zaposlenog.</p>
-          {sectorMoney.length === 0 ? <EmptyBlock title="Nema podataka" /> : (
-            <div className="h-64"><ResponsiveContainer width="100%" height="100%" debounce={0}><BarChart data={sectorMoney} margin={{ left: -12, right: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tickFormatter={(value) => fmtNum(value, 0)} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip formatter={(value) => fmtMoney(Number(value), ws.settings.currency)} contentStyle={{ borderRadius: 8, fontSize: 12 }} cursor={false} />
-              <Bar dataKey="amount" name="Mesečna procena" fill="#0079F2" fillOpacity={0.8} activeBar={{ fillOpacity: 1 }} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            </BarChart></ResponsiveContainer></div>
-          )}
-        </Panel>
-        <Panel title={`Mesečne procene · ${year}.`} className="lg:col-span-2">
-          {yearlyMoney.length === 0 ? <EmptyBlock title="Nema godišnjih podataka" /> : (
-            <div className="h-64"><ResponsiveContainer width="100%" height="100%" debounce={0}><AreaChart data={yearlyMoney} margin={{ left: -12, right: 8 }}>
-              <defs><linearGradient id="yearlyPayrollEstimate" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0079F2" stopOpacity={0.38} /><stop offset="100%" stopColor="#0079F2" stopOpacity={0.04} /></linearGradient></defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-              <YAxis tickFormatter={(value) => fmtNum(value, 0)} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-              <Tooltip formatter={(value) => fmtMoney(Number(value), ws.settings.currency)} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-              <Area type="linear" dataKey="amount" name="Mesečna procena" stroke="#0079F2" fill="url(#yearlyPayrollEstimate)" strokeWidth={2} isAnimationActive={false} />
-            </AreaChart></ResponsiveContainer></div>
-          )}
-        </Panel>
-      </div>}
     </div>
   );
 }
