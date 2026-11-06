@@ -5,7 +5,7 @@ import test from "node:test";
 // fixtures only and never open a database connection.
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/test";
 
-const { analytics } = await import("../src/lib/hr-hours.ts");
+const { analytics, analyticsDateRange } = await import("../src/lib/hr-hours.ts");
 const { matchingShiftType } = await import("../src/lib/hr-shift-matching.ts");
 
 const month = "2026-10";
@@ -164,8 +164,63 @@ function payrollFor({
 
   assert.ok(row, "expected payroll row for the fixture employee");
   assert.ok(row.payBreakdown, "expected owner payroll breakdown");
-  return { row, pay: row.payBreakdown };
+  return { row, pay: row.payBreakdown, all, schedule, rules };
 }
+
+test("izveštaj po intervalu uključuje samo izabrane datume i srazmernu mesečnu osnovicu", () => {
+  const { all, schedule, rules } = payrollFor({ workedDays: 26, sickDays: 1 });
+  const report = analyticsDateRange("2026-10-01", "2026-10-02", all, schedule, rules, "owner", undefined, "employee-1");
+  const row = report.rows[0];
+
+  assert.ok(row);
+  assert.equal(row.days.length, 2);
+  assert.equal(row.workDays, 2);
+  assert.equal(row.plannedHours, 17);
+  assert.equal(row.actualHours, 17);
+  assert.equal(row.paidHours, 16);
+  assert.equal(row.sickDays, 0);
+  assert.equal(row.estimatedPay, 4_333.33);
+});
+
+test("izbor celog meseca daje isti obračun kao mesečni izveštaj", () => {
+  const { all, schedule, rules, row: monthlyRow } = payrollFor({ workedDays: 26, sickDays: 1 });
+  const periodReport = analyticsDateRange("2026-10-01", "2026-10-31", all, schedule, rules, "owner", undefined, "employee-1");
+
+  assert.equal(periodReport.rows[0]?.estimatedPay, monthlyRow.estimatedPay);
+  assert.equal(periodReport.rows[0]?.actualHours, monthlyRow.actualHours);
+  assert.equal(periodReport.rows[0]?.paidHours, monthlyRow.paidHours);
+});
+
+test("period koji prelazi u novi mesec obuhvata samo dane između datuma", () => {
+  const { all, schedule, rules } = payrollFor({ workedDays: 26, sickDays: 1 });
+  schedule.push({
+    id: "work-november-1",
+    employeeId: "employee-1",
+    date: "2026-11-01",
+    shiftTypeId: workShift.id,
+    plannedStart: "08:00",
+    plannedEnd: "16:30",
+  });
+  const report = analyticsDateRange("2026-10-31", "2026-11-01", all, schedule, rules, "owner", undefined, "employee-1");
+  const row = report.rows[0];
+
+  assert.ok(row);
+  assert.deepEqual(row.days.map((day: { date: string }) => day.date), ["2026-10-31", "2026-11-01"]);
+  assert.equal(row.offDays, 1);
+  assert.equal(row.workDays, 1);
+  assert.equal(row.plannedHours, 8.5);
+});
+
+test("satničaru se u periodu plaćaju samo sati iz izabranih smena", () => {
+  const { all, schedule, rules } = payrollFor({ workedDays: 26, sickDays: 0, payMode: "hourly" });
+  const report = analyticsDateRange("2026-10-01", "2026-10-01", all, schedule, rules, "owner", undefined, "employee-1");
+  const row = report.rows[0];
+
+  assert.ok(row);
+  assert.equal(row.days.length, 1);
+  assert.equal(row.paidHours, 8);
+  assert.equal(row.estimatedPay, 3_200);
+});
 
 test("mesečna plata: bolovanje popunjava 8 sati fonda i zamenjuje redovnu dnevnu vrednost sa 1.500 RSD", () => {
   const { row, pay } = payrollFor({ workedDays: 25 });

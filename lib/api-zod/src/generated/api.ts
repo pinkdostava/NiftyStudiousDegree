@@ -1136,8 +1136,14 @@ export const CopyScheduleResponse = zod.object({
 })
 
 
+export const getAnalyticsQueryFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAnalyticsQueryToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
 export const GetAnalyticsQueryParams = zod.object({
   "month": zod.coerce.string(),
+  "fromDate": zod.coerce.string().regex(getAnalyticsQueryFromDateRegExp).optional(),
+  "toDate": zod.coerce.string().regex(getAnalyticsQueryToDateRegExp).optional(),
   "departmentId": zod.coerce.string().optional(),
   "employeeId": zod.coerce.string().optional()
 })
@@ -1422,9 +1428,15 @@ export const ManageDemoResponse = zod.object({
 })
 
 
+export const exportHrQueryFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const exportHrQueryToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
 export const ExportHrQueryParams = zod.object({
   "format": zod.enum(['json', 'csv', 'xlsx']).optional(),
-  "month": zod.coerce.string().optional()
+  "month": zod.coerce.string().optional(),
+  "fromDate": zod.coerce.string().regex(exportHrQueryFromDateRegExp).optional(),
+  "toDate": zod.coerce.string().regex(exportHrQueryToDateRegExp).optional()
 })
 
 export const ExportHrResponse = zod.unknown()

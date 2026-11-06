@@ -14,5 +14,6 @@
 - [Employee browsing](employee-browsing.md) — employee lists and pickers throughout the HR app must be scrollable and searchable by name or nickname.
 - [Workflow port conflicts](workflow-port-conflict.md) — check for a confirmed stale API process on the configured port before changing workflow settings.
 - [Financial summaries](dashboard-financial-summaries.md) — show employee costs and their same-day component totals in the shift panel, not global estimates or work metrics.
+- [Date-range reports](date-range-reports.md) — limit work and pay to selected dates; prorate fixed monthly pay by calendar-day overlap.
 - [Multiple attendance intervals](multiple-attendance-intervals.md) — sum separate check-in/out periods, excluding time employees spend away from work.
 - [Schedule assignment sectors](schedule-assignment-sectors.md) — a shift can use a different sector without changing the employee’s primary sector.

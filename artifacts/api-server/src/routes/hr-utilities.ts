@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { ManageDemoBody, ExportHrQueryParams } from "@workspace/api-zod";
 import { owner } from "../middlewares/hr-auth";
-import { atomic, audit, entries, records, settings, putRecord, monthValid, HrError, unseal, type Data } from "../lib/hr-store";
-import { analytics, hours } from "../lib/hr-hours";
+import { atomic, audit, entries, records, settings, putRecord, monthValid, dateValid, HrError, unseal, type Data } from "../lib/hr-store";
+import { analytics, analyticsDateRange, hours } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
 import { withSlavaSchedule } from "../lib/hr-slava";
 
@@ -61,18 +61,29 @@ const cleanText = (value: unknown) => {
   return /^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text) ? `'${text}` : text;
 };
 router.get("/export", async (req, res) => {
-  const { format = "csv", month = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit" }).format(new Date()) } = ExportHrQueryParams.parse(req.query);
+  const { format = "csv", month = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit" }).format(new Date()), fromDate, toDate } = ExportHrQueryParams.parse(req.query);
+  const hasDateRange = Boolean(fromDate || toDate);
+  if (hasDateRange && (!fromDate || !toDate || !dateValid(fromDate) || !dateValid(toDate) || fromDate > toDate)) {
+    throw new HrError(400, "Izaberite ispravan period od–do.");
+  }
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
   if (format === "json") owner(req);
   const all = await records(), storedSchedule = await entries(), rules = await settings();
   const [year, monthNumber] = month.split("-").map(Number);
   const endDate = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
-  const schedule = withSlavaSchedule(all, storedSchedule, `${month}-01`, endDate, req.hr.role);
-  const report = analytics(month, all, storedSchedule, rules, req.hr.role);
-  const filename = `restoran-hr-${month}.${format}`;
+  const periodStart = fromDate ?? `${month}-01`;
+  const periodEnd = toDate ?? endDate;
+  const schedule = withSlavaSchedule(all, storedSchedule, periodStart, periodEnd, req.hr.role)
+    .filter(entry => entry.date >= periodStart && entry.date <= periodEnd);
+  const report = hasDateRange
+    ? analyticsDateRange(fromDate!, toDate!, all, storedSchedule, rules, req.hr.role)
+    : analytics(month, all, storedSchedule, rules, req.hr.role);
+  const filename = hasDateRange
+    ? `restoran-hr-${fromDate}-do-${toDate}.${format}`
+    : `restoran-hr-${month}.${format}`;
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.setHeader("Cache-Control", "no-store, private");
-  await atomic(c => audit(c, req.hr.userId, "Izvoz", "export", randomUUID(), null, { format, month }));
+  await atomic(c => audit(c, req.hr.userId, "Izvoz", "export", randomUUID(), null, { format, month, ...(hasDateRange ? { fromDate, toDate } : {}) }));
   if (format === "json") {
     const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at");
     res.type("application/json").send(JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(),
@@ -126,7 +137,7 @@ router.get("/export", async (req, res) => {
     return;
   }
   const workbook = new ExcelJS.Workbook();
-  const summary = workbook.addWorksheet("Mesečni pregled");
+  const summary = workbook.addWorksheet(hasDateRange ? "Pregled perioda" : "Mesečni pregled");
   summary.addRow(headers); values.forEach(r => summary.addRow(r.map(v => typeof v === "number" ? v : cleanText(v))));
   summary.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };

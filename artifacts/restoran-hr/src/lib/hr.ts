@@ -147,6 +147,11 @@ export function str(v: unknown): string {
   return v === null || v === undefined ? '' : String(v);
 }
 
-export function exportUrl(format: 'csv' | 'xlsx' | 'json', month: string): string {
-  return `/api/hr/export?format=${format}&month=${encodeURIComponent(month)}`;
+export function exportUrl(format: 'csv' | 'xlsx' | 'json', month: string, fromDate?: string, toDate?: string): string {
+  const params = new URLSearchParams({ format, month });
+  if (fromDate && toDate) {
+    params.set('fromDate', fromDate);
+    params.set('toDate', toDate);
+  }
+  return `/api/hr/export?${params.toString()}`;
 }

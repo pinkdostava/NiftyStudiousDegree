@@ -342,7 +342,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         department: all.find(r => r.kind === "departments" && r.id === scheduleDepartmentId)?.name ?? "",
         departmentId: scheduleDepartmentId,
         plannedStart: s.plannedStart, plannedEnd: s.plannedEnd,
-        actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: dailyWageShift ? 0 : h.planned, actualHours: dailyWageShift ? 0 : h.actual, nightHours: dailyWageShift ? 0 : h.night,
+        actualStart: s.actualStart, actualEnd: s.actualEnd, plannedHours: dailyWageShift ? 0 : h.planned, actualHours: dailyWageShift ? 0 : h.actual, nightHours: dailyWageShift ? 0 : h.night, legalNightHours: dailyWageShift ? 0 : h.legalNight, nightOverlapHours: dailyWageShift ? 0 : h.nightOverlap,
         overtimeHours: round(dailyOvertime * dailyShare), shortfallHours: round(dailyShortfall * dailyShare),
          paidHours: round(paidHours),
          actualIntervals: h.actualIntervals,
@@ -554,4 +554,275 @@ export function analytics(month: string, all: Data[], schedule: Data[], rules: D
   });
   return { month, rows, totals, previousTotals, yearly, departmentTotals,
       rules: `Sati su u lokalnom vremenu restorana (Europe/Belgrade), uz prelazak ponoći. Planirani sati se računaju neposredno iz unetog početka i završetka smene. Ne poredi se trajanje sa standardnom dužinom tipa smene: zbir sati svih satnih radnih sektora po danu iznad praga ${rules.dailyOvertimeHours} h predstavlja prekovremeni rad, a sati ispod tog praga na odrađenom danu predstavljaju manjak; prekovremeni i manjak se međusobno prebijaju. Stvarno uneti početak i kraj imaju prednost nad planom. Svaka uneta radna smena računa se kao odrađena. Mesečna satnica je osnovna plata ÷ 30 dana ÷ 8 plaćenih sati = plata ÷ ${FIXED_SALARY_HOUR_BASIS}; svaka radna smena nosi obračunate sate umanjene za 0,5 h, a svaki evidentirani slobodan dan mesečno plaćenog zaposlenog nosi ${FIXED_SALARY_HOURS_PER_DAY} plaćenih sati. Slobodni dani su ručno evidentirane ćelije tipa „Slobodan dan”; vlasnik bira postupak po zaposlenom i mesecu samo za zaposlene na mesečnoj plati. Dnevnice iz sektora sa fiksnom dnevnicom se dodaju odvojeno, bez plaćenih, noćnih, prekovremenih ili manjka sati. Kod mesečne plate, godišnji i slava se plaćaju kao ${FIXED_SALARY_HOURS_PER_DAY} sati po danu, a bolovanje kao ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} po danu. Kod satnice se ne plaćaju bolovanje, slava, godišnji ni druga odsustva. Plaćena odsustva ne ulaze u odrađene, noćne, prekovremene ili taksi sate. Pravila su interna podešavanja vlasnika, ne zakonske norme.` };
+}
+
+function monthsBetween(fromDate: string, toDate: string): string[] {
+  const [startYear, startMonth] = fromDate.slice(0, 7).split("-").map(Number);
+  const [endYear, endMonth] = toDate.slice(0, 7).split("-").map(Number);
+  const months: string[] = [];
+  let year = startYear, month = startMonth;
+  while (year < endYear || year === endYear && month <= endMonth) {
+    months.push(`${year}-${String(month).padStart(2, "0")}`);
+    month++;
+    if (month > 12) { month = 1; year++; }
+  }
+  return months;
+}
+
+function daysIncludedInMonth(month: string, fromDate: string, toDate: string): number {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const first = Math.max(1, fromDate.slice(0, 7) === month ? Number(fromDate.slice(8, 10)) : 1);
+  const last = Math.min(lastDay, toDate.slice(0, 7) === month ? Number(toDate.slice(8, 10)) : lastDay);
+  return Math.max(0, last - first + 1);
+}
+
+export function analyticsDateRange(
+  fromDate: string,
+  toDate: string,
+  all: Data[],
+  storedSchedule: Data[],
+  rules: Data,
+  role: string,
+  departmentId?: string,
+  employeeId?: string,
+) {
+  const months = monthsBetween(fromDate, toDate);
+  const fullSchedule = withSlavaSchedule(all, storedSchedule, fromDate, toDate, role);
+  const reports = months.map(month => ({
+    month,
+    rows: monthRows(month, all, fullSchedule, rules, role, departmentId, employeeId),
+  }));
+  const employeeIds = [...new Set(reports.flatMap(report => report.rows.map(row => String(row.employeeId))))];
+  const employees = new Map(all.filter(record => record.kind === "employees").map(record => [record.id, record]));
+  const rows = employeeIds.map(employeeIdForRow => {
+    const monthRowsForEmployee = reports.flatMap(report => {
+      const row = report.rows.find(item => item.employeeId === employeeIdForRow);
+      return row ? [{ month: report.month, row }] : [];
+    });
+    const source = monthRowsForEmployee[0]?.row;
+    if (!source) return null;
+    const employee = employees.get(employeeIdForRow);
+    const days = monthRowsForEmployee.flatMap(item => (item.row.days ?? []).filter((day: Data) => day.date >= fromDate && day.date <= toDate))
+      .sort((a: Data, b: Data) => String(a.date).localeCompare(String(b.date)) || String(a.scheduleEntryId).localeCompare(String(b.scheduleEntryId)));
+    const datesFor = (category: string) => new Set(days.filter((day: Data) => day.category === category).map((day: Data) => day.date));
+    const sumDay = (key: string) => round(days.reduce((total: number, day: Data) => total + Number(day[key] ?? 0), 0));
+    const workDates = datesFor("work");
+    const offDates = datesFor("off");
+    const vacationDates = datesFor("vacation");
+    const sickDates = datesFor("sick");
+    const otherDates = datesFor("other");
+    const slavaDates = datesFor("slava");
+    const rawOvertime = sumDay("overtimeHours");
+    const rawShortfall = sumDay("shortfallHours");
+    const netThresholdHours = round(rawOvertime - rawShortfall);
+    let quota = 0;
+    for (const item of monthRowsForEmployee) {
+      const monthLength = new Date(Date.UTC(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0)).getUTCDate();
+      quota += Number(item.row.offDayQuota ?? 0) * daysIncludedInMonth(item.month, fromDate, toDate) / monthLength;
+    }
+    const row: Data = {
+      ...source,
+      plannedHours: sumDay("plannedHours"),
+      paidHours: sumDay("paidHours"),
+      actualHours: sumDay("actualHours"),
+      nightHours: sumDay("nightHours"),
+      legalNightHours: sumDay("legalNightHours"),
+      overtimeHours: Math.max(0, netThresholdHours),
+      shortfallHours: Math.max(0, -netThresholdHours),
+      workDays: workDates.size,
+      offDays: offDates.size,
+      offDayQuota: Math.round(quota),
+      offDayExcess: Math.max(0, offDates.size - Math.round(quota)),
+      vacationDays: vacationDates.size,
+      vacationPaidHours: round(days.filter((day: Data) => day.category === "vacation").reduce((total: number, day: Data) => total + Number(day.paidHours ?? 0), 0)),
+      sickDays: sickDates.size,
+      otherDays: otherDates.size,
+      slavaDays: slavaDates.size,
+      slavaPaidHours: round(days.filter((day: Data) => day.category === "slava").reduce((total: number, day: Data) => total + Number(day.paidHours ?? 0), 0)),
+      dailySectorWageTotal: 0,
+      estimatedPay: null,
+      days,
+    };
+    const latest = monthRowsForEmployee.at(-1)?.row;
+    row.leaveRemaining = latest?.leaveRemaining ?? null;
+    row.calculation = `Period ${fromDate}–${toDate}. Obuhvaćeni su samo smenski unosi u ovom intervalu. Prekovremeni i manjak su prebijeni u okviru izabranog perioda. Mesečna plata je raspodeljena po kalendarskim danima izabranog intervala, uz korekciju prema plaćenim satima u tim danima. Mesečne korekcije i isplate bez sopstvenog datuma uključuju se samo kada je izabran ceo mesec.`;
+
+    if (role !== "owner" || !monthRowsForEmployee.some(item => item.row.payBreakdown)) {
+      row.payBreakdown = null;
+      return row;
+    }
+    if (departmentId && employee?.departmentId !== departmentId) {
+      row.estimatedPay = null;
+      row.payBreakdown = null;
+      return row;
+    }
+    let basePay = 0, hoursAdjustment = 0, sickPaidAmount = 0, sickDayDeduction = 0;
+    let nightPremium = 0, transportAllowance = 0, mealAllowance = 0, dailySectorWageTotal = 0;
+    let adjustments = 0, bonus = 0, fine = 0, shortage = 0, executorDeduction = 0;
+    let offDayPayout = 0, offDayDeduction = 0, loanDeduction = 0, bankPayment = 0, advancePayment = 0;
+    let cashCarryIn = 0, actualCashPaid = 0, hasActualCashPaid = false;
+    let transportEligibleDays = 0, mealDays = 0, slavaPaidAmount = 0, sickPaidDays = 0;
+    let rateWeightedTotal = 0, rateWeightHours = 0;
+    const dailyWageGroups = new Map<string, Data>();
+    const loanDetails: Data[] = [];
+    const selectedAccountDates: string[] = [], selectedAdvanceDates: string[] = [], selectedCashDates: string[] = [];
+    for (const item of monthRowsForEmployee) {
+      const b = item.row.payBreakdown as Data | null;
+      if (!b) continue;
+      const selectedDays = (item.row.days ?? []).filter((day: Data) => day.date >= fromDate && day.date <= toDate);
+      const includedDays = daysIncludedInMonth(item.month, fromDate, toDate);
+      const monthLength = new Date(Date.UTC(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0)).getUTCDate();
+      const fraction = includedDays / monthLength;
+      const selectedPaidHours = selectedDays.reduce((total: number, day: Data) => total + Number(day.paidHours ?? 0), 0);
+      const fixedMonthly = String(b.payMode ?? "").startsWith("mesečna");
+      const rate = fixedMonthly ? Number(b.basePay ?? 0) / FIXED_SALARY_HOUR_BASIS : Number(b.hourlyRate ?? 0);
+      rateWeightedTotal += rate * selectedPaidHours;
+      rateWeightHours += selectedPaidHours;
+      if (fixedMonthly) {
+        const fundHours = Number(employee?.monthlyHours) > 0 ? Number(employee?.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
+        basePay += round(Number(b.basePay ?? 0) * fraction);
+        hoursAdjustment += round((selectedPaidHours - fundHours * fraction) * rate);
+      } else {
+        basePay += round(selectedPaidHours * rate);
+      }
+      const selectedSickDays = new Set(selectedDays.filter((day: Data) => day.category === "sick").map((day: Data) => day.date)).size;
+      if (fixedMonthly) sickPaidDays += selectedSickDays;
+      sickPaidAmount += fixedMonthly ? selectedSickDays * Number(b.sickDailyRate ?? FIXED_MONTHLY_SICK_DAY_PAY) : 0;
+      sickDayDeduction += fixedMonthly && Number(b.sickPaidDays ?? 0) > 0
+        ? Number(b.sickDayDeduction ?? 0) / Number(b.sickPaidDays) * selectedSickDays : 0;
+      const internalNight = selectedDays.reduce((total: number, day: Data) => total + Number(day.nightHours ?? 0), 0);
+      const legalNight = selectedDays.reduce((total: number, day: Data) => total + Number(day.legalNightHours ?? 0), 0);
+      const overlapNight = selectedDays.reduce((total: number, day: Data) => total + Number(day.nightOverlapHours ?? 0), 0);
+      const internalOnly = Math.max(0, internalNight - overlapNight);
+      const legalOnly = Math.max(0, legalNight - overlapNight);
+      const internalPremium = Number(rules.nightPremiumPercent ?? 0);
+      const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
+      const overlapPremium = rules.applyLegalPremiumFloor ? Math.max(internalPremium, legalFloor) : internalPremium;
+      const legalOnlyPremium = rules.applyLegalPremiumFloor ? legalFloor : 0;
+      nightPremium += round(rate / 100 * (internalOnly * internalPremium + overlapNight * overlapPremium + legalOnly * legalOnlyPremium));
+      const selectedTaxiDates = new Set(selectedDays.filter((day: Data) => day.taxiRideEligible === true).map((day: Data) => day.date));
+      transportEligibleDays += selectedTaxiDates.size;
+      transportAllowance += round(selectedTaxiDates.size * Number(b.transportRate ?? 0));
+      const selectedWorkDays = new Set(selectedDays.filter((day: Data) => day.category === "work").map((day: Data) => day.date)).size;
+      const selectedMealDays = Number(b.mealDays ?? 0) > 0 ? selectedWorkDays : 0;
+      mealDays += selectedMealDays;
+      mealAllowance += round(selectedMealDays * Number(b.mealRate ?? 0));
+      for (const sector of (b.dailySectorWages ?? []) as Data[]) {
+        const dates = (sector.dates ?? []).filter((date: string) => date >= fromDate && date <= toDate);
+        if (dates.length === 0) continue;
+        const key = `${sector.departmentId}|${sector.dailyRate}`;
+        const current = dailyWageGroups.get(key) ?? { ...sector, dates: [], days: 0, amount: 0 };
+        current.dates = [...new Set([...(current.dates as string[]), ...dates])].sort();
+        current.days = (current.dates as string[]).length;
+        current.amount = round(Number(current.days) * Number(current.dailyRate));
+        dailyWageGroups.set(key, current);
+      }
+      const monthIsComplete = includedDays === monthLength;
+      if (monthIsComplete) {
+        adjustments += Number(b.adjustments ?? 0);
+        bonus += Number(b.bonus ?? 0);
+        fine += Number(b.fine ?? 0);
+        shortage += Number(b.shortage ?? 0);
+        executorDeduction += Number(b.executorDeduction ?? 0);
+        offDayPayout += Number(b.offDayPayout ?? 0);
+        offDayDeduction += Number(b.offDayDeduction ?? 0);
+        loanDeduction += Number(b.loanDeduction ?? 0);
+        cashCarryIn += Number(b.cashCarryIn ?? 0);
+        loanDetails.push(...(b.loanDetails ?? []));
+      }
+      const dateInPeriod = (date: unknown) => typeof date === "string" && date >= fromDate && date <= toDate;
+      if (dateInPeriod(b.accountDate) || monthIsComplete && !b.accountDate) {
+        bankPayment += Number(b.bankPayment ?? 0);
+        if (dateInPeriod(b.accountDate)) selectedAccountDates.push(String(b.accountDate));
+      }
+      if (dateInPeriod(b.advanceDate) || monthIsComplete && !b.advanceDate) {
+        advancePayment += Number(b.advancePayment ?? 0);
+        if (dateInPeriod(b.advanceDate)) selectedAdvanceDates.push(String(b.advanceDate));
+      }
+      if (b.actualCashPaid != null && (dateInPeriod(b.actualCashPaidDate) || monthIsComplete && !b.actualCashPaidDate)) {
+        actualCashPaid += Number(b.actualCashPaid);
+        hasActualCashPaid = true;
+        if (dateInPeriod(b.actualCashPaidDate)) selectedCashDates.push(String(b.actualCashPaidDate));
+      }
+      slavaPaidAmount += selectedDays.filter((day: Data) => day.category === "slava")
+        .reduce((total: number, day: Data) => total + Number(day.paidHours ?? 0) * rate, 0);
+    }
+    const dailySectorWages = [...dailyWageGroups.values()];
+    dailySectorWageTotal = round(dailySectorWages.reduce((total, sector) => total + Number(sector.amount ?? 0), 0));
+    const periodRate = rateWeightHours > 0 ? rateWeightedTotal / rateWeightHours :
+      Number((monthRowsForEmployee.at(-1)?.row.payBreakdown as Data | null)?.hourlyRate ?? 0);
+    const overtimePay = round(row.overtimeHours * periodRate * Number(rules.overtimePremiumPercent ?? 0) / 100);
+    const netHoursAdjustment = round(hoursAdjustment + overtimePay);
+    const salaryTotal = round(basePay + netHoursAdjustment + sickPaidAmount - sickDayDeduction + nightPremium + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction);
+    const netPay = round(Math.max(0, salaryTotal - loanDeduction));
+    const cashBaseDue = round(netPay - bankPayment - advancePayment + transportAllowance);
+    const cashCarryOutValue = hasActualCashPaid ? round(cashBaseDue + cashCarryIn - actualCashPaid) : null;
+    row.estimatedPay = round(salaryTotal);
+    row.dailySectorWageTotal = dailySectorWageTotal;
+    row.payBreakdown = {
+      ...monthRowsForEmployee.at(-1)?.row.payBreakdown,
+      basePay: round(basePay),
+      hoursAdjustment: round(hoursAdjustment),
+      netHoursAdjustment: round(netHoursAdjustment),
+      hourlyRate: round(periodRate),
+      nightPremium: round(nightPremium),
+      overtimePay: round(overtimePay),
+      adjustments: round(adjustments),
+      bonus: round(bonus),
+      fine: round(fine),
+      shortage: round(shortage),
+      executorDeduction: round(executorDeduction),
+      offDayPayout: round(offDayPayout),
+      offDayDeduction: round(offDayDeduction),
+      dailySectorWageTotal,
+      dailySectorWages,
+      loanDeduction: round(loanDeduction),
+      loanDetails,
+      netPay,
+      sickPaidDays,
+      sickPaidAmount: round(sickPaidAmount),
+      sickDayDeduction: round(sickDayDeduction),
+      transportEligibleDays,
+      transportAllowance: round(transportAllowance),
+      mealDays,
+      mealAllowance: round(mealAllowance),
+      bankPayment: round(bankPayment),
+      accountDate: selectedAccountDates.length === 1 ? selectedAccountDates[0] : null,
+      advancePayment: round(advancePayment),
+      advanceDate: selectedAdvanceDates.length === 1 ? selectedAdvanceDates[0] : null,
+      actualCashPaid: hasActualCashPaid ? round(actualCashPaid) : null,
+      actualCashPaidDate: selectedCashDates.length === 1 ? selectedCashDates[0] : null,
+      cashBaseDue,
+      cashCarryIn: round(cashCarryIn),
+      cashPayment: round(Math.max(0, cashBaseDue + cashCarryIn)),
+      cashCarryOut: cashCarryOutValue,
+      total: round(salaryTotal),
+      slavaDays: slavaDates.size,
+      slavaPaidHours: row.slavaPaidHours,
+      slavaPaidAmount: round(slavaPaidAmount),
+      vacationDays: vacationDates.size,
+      vacationPaidHours: row.vacationPaidHours,
+    };
+    row.calculation += ` Procena za period: ${row.payBreakdown.payMode}; mesečne stavke su raspoređene samo za cele mesece u izabranom opsegu.`;
+    return row;
+  }).filter((row): row is Data => Boolean(row));
+  const totals = sum(rows);
+  if (role !== "owner") delete totals.estimatedPay;
+  const departments = all.filter(record => record.kind === "departments" && (!departmentId || record.id === departmentId));
+  const departmentTotals = departments.map(department => {
+    const group = rows.filter(row => row.departmentId === department.id);
+    const result = sum(group);
+    if (role !== "owner") delete result.estimatedPay;
+    return { departmentId: department.id, name: department.name, ...result };
+  });
+  return {
+    month: fromDate.slice(0, 7),
+    rows,
+    totals,
+    previousTotals: sum([]),
+    yearly: [],
+    departmentTotals,
+    rules: `Izabrani period ${fromDate}–${toDate}. Sati, odsustva, dnevnice i procena zarade računaju se samo iz datuma u opsegu. Mesečni iznos osnovice i fonda sati raspodeljeni su po izabranim kalendarskim danima. Mesečne korekcije, pozajmice i isplate bez datuma ulaze samo za mesece obuhvaćene u celosti. Obrok je informativan i ne ulazi u isplatu. Ostala obračunska pravila su ista kao u mesečnom izveštaju.`,
+  };
 }

@@ -83,7 +83,19 @@ export function useAnalytics(params: GetAnalyticsParams) {
   const clean: GetAnalyticsParams = { month: params.month };
   if (params.departmentId) clean.departmentId = params.departmentId;
   if (params.employeeId) clean.employeeId = params.employeeId;
-  return useGetAnalytics(clean, { query: { queryKey: getGetAnalyticsQueryKey(clean), refetchOnWindowFocus: true, enabled: /^\d{4}-\d{2}$/.test(clean.month) } });
+  if (params.fromDate) clean.fromDate = params.fromDate;
+  if (params.toDate) clean.toDate = params.toDate;
+  const hasDateRange = Boolean(clean.fromDate || clean.toDate);
+  const validDateRange = !hasDateRange ||
+    Boolean(clean.fromDate && clean.toDate && /^\d{4}-\d{2}-\d{2}$/.test(clean.fromDate) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(clean.toDate) && clean.fromDate <= clean.toDate);
+  return useGetAnalytics(clean, {
+    query: {
+      queryKey: getGetAnalyticsQueryKey(clean),
+      refetchOnWindowFocus: true,
+      enabled: /^\d{4}-\d{2}$/.test(clean.month) && validDateRange,
+    },
+  });
 }
 
 export function useShortageDistribution() {

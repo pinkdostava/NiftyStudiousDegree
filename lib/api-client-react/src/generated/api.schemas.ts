@@ -1294,6 +1294,14 @@ month: string;
 
 export type GetAnalyticsParams = {
 month: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+fromDate?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+toDate?: string;
 departmentId?: string;
 employeeId?: string;
 };
@@ -1301,6 +1309,14 @@ employeeId?: string;
 export type ExportHrParams = {
 format?: ExportHrFormat;
 month?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+fromDate?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+toDate?: string;
 };
 
 export type ExportHrFormat = typeof ExportHrFormat[keyof typeof ExportHrFormat];

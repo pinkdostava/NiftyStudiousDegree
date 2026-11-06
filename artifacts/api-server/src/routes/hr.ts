@@ -4,7 +4,7 @@ import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetA
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, defaultSettings, monthValid, dateValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
-import { analytics, round } from "../lib/hr-hours";
+import { analytics, analyticsDateRange, round } from "../lib/hr-hours";
 import { calculateShortageDistribution, shortageDistributionSignature } from "../lib/hr-shortage-distribution";
 import { attendanceAlerts } from "../lib/hr-attendance-alerts";
 import { buildAttendanceHistory } from "../lib/hr-attendance-history";
@@ -145,12 +145,21 @@ router.post("/schedule/copy", async (req, res) => {
 });
 router.get("/analytics", async (req, res) => {
   const input = GetAnalyticsQueryParams.parse(req.query);
+  const fromDate = input.fromDate;
+  const toDate = input.toDate;
+  const hasDateRange = Boolean(fromDate || toDate);
+  if (hasDateRange && (!fromDate || !toDate || !dateValid(fromDate) || !dateValid(toDate) || fromDate > toDate)) {
+    throw new HrError(400, "Izaberite ispravan period od–do.");
+  }
   if (!monthValid(input.month)) throw new HrError(400, "Neispravan mesec.");
   // A repeatable-read snapshot keeps analytics internally consistent during writes.
   const c = await pool.connect();
   try {
     await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const result = analytics(input.month, await records(c), await entries(c), await settings(c), req.hr.role, input.departmentId, input.employeeId);
+    const [all, schedule, rules] = await Promise.all([records(c), entries(c), settings(c)]);
+    const result = hasDateRange
+      ? analyticsDateRange(fromDate!, toDate!, all, schedule, rules, req.hr.role, input.departmentId, input.employeeId)
+      : analytics(input.month, all, schedule, rules, req.hr.role, input.departmentId, input.employeeId);
     await c.query("COMMIT");
     res.json(GetAnalyticsResponse.parse(result));
   } catch (e) { await c.query("ROLLBACK"); throw e; }

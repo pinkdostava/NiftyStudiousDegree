@@ -2,26 +2,35 @@ import { useMemo, useState } from 'react';
 import { Download, Printer, FileJson, FileSpreadsheet, FileText } from 'lucide-react';
 import type { HourRow } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useWs } from '@/components/app-shell';
-import { PageHeader, Panel, Stat, MonthPicker, LoadingBlock, ErrorBlock, EmptyBlock } from '@/components/common';
+import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, EmptyBlock } from '@/components/common';
 import { CalcDialog } from '@/components/calc-drilldown';
 import { SearchableSelect } from '@/components/searchable-select';
-import { useAnalytics, useSchedule } from '@/hooks/use-hr';
-import { can, currentMonth, exportUrl, fmtMoney, fmtNum, fullName, monthLabel, num } from '@/lib/hr';
+import { useAnalytics } from '@/hooks/use-hr';
+import { can, currentDate, currentMonth, exportUrl, fmtDate, fmtMoney, fmtNum, fullName, num } from '@/lib/hr';
 
 export default function ReportsPage() {
   const ws = useWs();
-  const [month, setMonth] = useState(currentMonth());
+  const [fromDate, setFromDate] = useState(`${currentMonth()}-01`);
+  const [toDate, setToDate] = useState(currentDate());
   const [dep, setDep] = useState('all');
   const [emp, setEmp] = useState('all');
   const [calc, setCalc] = useState<HourRow | null>(null);
   const money = can.money(ws.role);
-  const an = useAnalytics({ month, ...(dep !== 'all' ? { departmentId: dep } : {}), ...(emp !== 'all' ? { employeeId: emp } : {}) });
-  const schedule = useSchedule(month);
-  const scheduledInDepartment = new Set((schedule.data ?? [])
-    .filter((entry) => dep !== 'all' && (entry.departmentId ?? ws.employees.find((e) => e.id === entry.employeeId)?.departmentId) === dep)
-    .map((entry) => entry.employeeId));
+  const month = /^\d{4}-\d{2}-\d{2}$/.test(fromDate) ? fromDate.slice(0, 7) : currentMonth();
+  const validPeriod = /^\d{4}-\d{2}-\d{2}$/.test(fromDate) && /^\d{4}-\d{2}-\d{2}$/.test(toDate) && fromDate <= toDate;
+  const an = useAnalytics({
+    month,
+    fromDate,
+    toDate,
+    ...(dep !== 'all' ? { departmentId: dep } : {}),
+    ...(emp !== 'all' ? { employeeId: emp } : {}),
+  });
+  const scheduledInDepartment = new Set((an.data?.rows ?? [])
+    .filter((row) => dep !== 'all' && row.days.some((day) => day.departmentId === dep))
+    .map((row) => row.employeeId));
   const t = an.data?.totals ?? {};
   const transportSummary = useMemo(() => {
     const byDepartment = new Map<string, number>();
@@ -65,22 +74,26 @@ export default function ReportsPage() {
     }
     const hint = [...byDepartment.values()]
       .map((item) => `${item.name}: ${fmtMoney(item.amount, ws.settings.currency)}`)
-      .join(' · ') || 'Nema dnevnica u izabranom mesecu.';
+      .join(' · ') || 'Nema dnevnica u izabranom periodu.';
     return { amount, hint };
   }, [an.data?.rows, ws.settings.currency]);
-  const download = (f: 'csv' | 'xlsx' | 'json') => { window.location.href = exportUrl(f, month); };
+  const download = (f: 'csv' | 'xlsx' | 'json') => {
+    if (!validPeriod) return;
+    window.location.href = exportUrl(f, month, f === 'json' ? undefined : fromDate, f === 'json' ? undefined : toDate);
+  };
 
   return (
     <div>
-      <PageHeader eyebrow="Analitika" title="Izveštaji" subtitle={`Finansijski pregled za ${monthLabel(month)}, po izabranim filterima.`}
+      <PageHeader eyebrow="Analitika" title="Izveštaji" subtitle={validPeriod ? `Pregled za ${fmtDate(fromDate)}–${fmtDate(toDate)}, po izabranim filterima.` : 'Izaberite ispravan period od–do.'}
         actions={<>
-          <MonthPicker value={month} onChange={setMonth} />
-          <Button variant="outline" size="sm" onClick={() => download('csv')} data-testid="button-export-csv"><FileText className="h-4 w-4 mr-1" />CSV</Button>
-          <Button variant="outline" size="sm" onClick={() => download('xlsx')} data-testid="button-export-xlsx"><FileSpreadsheet className="h-4 w-4 mr-1" />XLSX</Button>
+          <Button variant="outline" size="sm" onClick={() => download('csv')} disabled={!validPeriod} data-testid="button-export-csv"><FileText className="h-4 w-4 mr-1" />CSV</Button>
+          <Button variant="outline" size="sm" onClick={() => download('xlsx')} disabled={!validPeriod} data-testid="button-export-xlsx"><FileSpreadsheet className="h-4 w-4 mr-1" />XLSX</Button>
           <Button variant="outline" size="sm" onClick={() => window.print()} data-testid="button-print"><Printer className="h-4 w-4 mr-1" />Štampa</Button>
           {can.settings(ws.role) && <Button variant="outline" size="sm" onClick={() => download('json')} title="Kompletna rezervna kopija" data-testid="button-export-json"><FileJson className="h-4 w-4 mr-1" />Rezervna kopija</Button>}
         </>} />
       <div className="mb-4 flex flex-col sm:flex-row gap-2 no-print">
+        <label className="flex items-center gap-2 text-xs"><span className="shrink-0">Od</span><DateInput value={fromDate} onChange={setFromDate} max={toDate || undefined} className="h-9 sm:w-36" aria-label="Datum od" data-testid="input-report-from-date" /></label>
+        <label className="flex items-center gap-2 text-xs"><span className="shrink-0">Do</span><DateInput value={toDate} onChange={setToDate} min={fromDate || undefined} className="h-9 sm:w-36" aria-label="Datum do" data-testid="input-report-to-date" /></label>
         <Select value={dep} onValueChange={(v) => { setDep(v); setEmp('all'); }}><SelectTrigger className="sm:w-52" data-testid="select-report-department"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Svi sektori</SelectItem>{ws.departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select>
           <SearchableSelect
@@ -106,8 +119,10 @@ export default function ReportsPage() {
         <span className="text-[11px] text-muted-foreground self-center sm:ml-auto inline-flex items-center gap-1"><Download className="h-3 w-3" />Izvoz sadrži podatke prema vašoj ulozi.</span>
       </div>
 
-      {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
+      {!validPeriod ? <div className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">Proverite da li su oba datuma ispravna i da li je datum „Od“ pre datuma „Do“.</div>
+        : an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : !an.data ? null : (
         <>
+          <p className="mb-3 text-[11px] text-muted-foreground">Obračun obuhvata samo izabrane datume. Mesečne korekcije, rate i isplate bez datuma uključuju se samo kada je izabran ceo mesec.</p>
           {money && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
             <Stat label="Procena zarada" value={fmtMoney(num(t.estimatedPay), ws.settings.currency)} />
             <Stat label="Taksi prevoz" value={fmtMoney(transportSummary.amount, ws.settings.currency)} />
@@ -168,7 +183,7 @@ export default function ReportsPage() {
         onClose={() => setCalc(null)}
         currency={ws.settings.currency}
         showMoney={money}
-        period={month}
+        period={`${fmtDate(fromDate)}–${fmtDate(toDate)}`}
         employee={calc ? (() => {
           const e = ws.employees.find((item) => item.id === calc.employeeId);
           return e ? {
@@ -180,7 +195,12 @@ export default function ReportsPage() {
             monthlyHours: e.monthlyHours,
           } : undefined;
         })() : undefined}
-        adjustments={money ? ws.adjustments.filter((a) => a.employeeId === calc?.employeeId && a.month === month).map((a) => ({ id: a.id, label: a.label, amount: a.amount })) : []}
+        adjustments={money ? ws.adjustments.filter((a) => {
+          if (a.employeeId !== calc?.employeeId || a.month < fromDate.slice(0, 7) || a.month > toDate.slice(0, 7)) return false;
+          const [year, monthNumber] = a.month.split('-').map(Number);
+          const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
+          return fromDate <= `${a.month}-01` && toDate >= monthEnd;
+        }).map((a) => ({ id: a.id, label: a.label, amount: a.amount })) : []}
       />
     </div>
   );
