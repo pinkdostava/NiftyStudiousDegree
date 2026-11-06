@@ -507,16 +507,16 @@ router.post("/attendance/unplanned/:id/confirm", async (req, res): Promise<void>
       date: event.date,
       shiftTypeId: shift.id,
       departmentId: input.departmentId,
-      plannedStart: shift.start,
-      plannedEnd: shift.end,
-      extraPlannedMinutes: 0,
-      reducedWorkMinutes: 0,
+      plannedStart: existingWork?.plannedStart ?? shift.start,
+      plannedEnd: existingWork?.plannedEnd ?? shift.end,
+      extraPlannedMinutes: existingWork?.extraPlannedMinutes ?? 0,
+      reducedWorkMinutes: existingWork?.reducedWorkMinutes ?? 0,
       actualStart: summary.actualStart,
       actualEnd: summary.actualEnd,
       actualEndDate: summary.actualEndDate,
       actualIntervals,
       ...(dayEntries.length && !existingWork && !replacedOff ? { confirmMultiAssignment: true } : {}),
-      note: "Potvrđeno iz čekiranja van rasporeda",
+      note: existingWork?.note ?? "Potvrđeno iz čekiranja van rasporeda",
     }, req.hr.userId, { allowHistoricalBeforeHireDate: true });
 
     const updatedEvent = await putRecord(c, "unplannedAttendance", {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowRight, Clock3 } from 'lucide-react';
 import { Link } from 'wouter';
 import type { UnplannedAttendanceReview } from '@workspace/api-client-react';
@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/ui/date-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Panel, LoadingBlock, ErrorBlock } from '@/components/common';
+import { Panel, LoadingBlock, ErrorBlock, ConfirmButton } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations, useUnplannedAttendance } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { fmtDate, fullName } from '@/lib/hr';
+import { errorMessage, fmtDate, fullName } from '@/lib/hr';
 
 function nextDate(date: string) {
   return new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -24,7 +24,6 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
   const [departmentId, setDepartmentId] = useState(item.departmentId ?? '');
   const [endTime, setEndTime] = useState('');
   const [endDate, setEndDate] = useState(item.date);
-  const [confirmAdditionalShift, setConfirmAdditionalShift] = useState(false);
   const workShifts = ws.shiftTypes.filter(shift => shift.category === 'work');
   const selectedShiftTypeId = shiftTypeId || item.suggestedShiftTypeId || workShifts[0]?.id || '';
   const employee = ws.employees.find(person => person.id === item.employeeId);
@@ -36,15 +35,10 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
   const needsAdditionalConfirmation = item.canAddAdditionalWork && !matchingExistingWork;
   const scheduleConflict = Boolean(item.existingEntryCategory && !hasExistingOffDay && !matchingExistingWork && !needsAdditionalConfirmation);
   const canConfirm = Boolean(item.actualEnd || endTime) && Boolean(selectedShiftTypeId && selectedDepartmentId) &&
-    !scheduleConflict && (!needsAdditionalConfirmation || confirmAdditionalShift) &&
-    workShifts.length > 0 && ws.departments.length > 0;
+    !scheduleConflict && workShifts.length > 0 && ws.departments.length > 0;
 
-  useEffect(() => {
-    setConfirmAdditionalShift(false);
-  }, [selectedShiftTypeId, selectedDepartmentId]);
-
-  const confirm = () => {
-    if (!canConfirm) return;
+  const confirm = (additionalShiftConfirmed = false) => {
+    if (!canConfirm || needsAdditionalConfirmation && !additionalShiftConfirmed) return;
     confirmUnplannedAttendance.mutate({
       id: item.id,
       data: {
@@ -78,16 +72,20 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
       {needsAdditionalConfirmation && (
         <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-3 text-xs text-amber-950" data-testid={`confirm-additional-unplanned-${item.id}`}>
           <p>{item.employeeName || fullName(employee)} već ima radnu smenu tog dana. Ovaj interval će biti sačuvan kao dodatna smena, bez menjanja prethodnih čekiranja. Planirano i stvarno vreme ne smeju da se preklapaju.</p>
-          <label className="flex cursor-pointer items-start gap-2 font-medium">
-            <input
-              type="checkbox"
-              className="mt-0.5 h-4 w-4 accent-amber-700"
-              checked={confirmAdditionalShift}
-              onChange={event => setConfirmAdditionalShift(event.target.checked)}
-              data-testid={`checkbox-confirm-additional-unplanned-${item.id}`}
-            />
-            Potvrđujem dodatnu smenu za istog zaposlenog.
-          </label>
+          {item.existingEntryCategory === 'work' && item.existingShiftTypeId && item.existingDepartmentId && (
+            <div className="space-y-2">
+              <p>Ako je ovo samo povratak posle izlaska sa posla, povežite ga sa prethodnom smenom umesto pravljenja nove.</p>
+              <Button type="button" variant="outline" size="sm" className="h-auto whitespace-normal py-2"
+                onClick={() => {
+                  setShiftTypeId(item.existingShiftTypeId!);
+                  setDepartmentId(item.existingDepartmentId!);
+                  confirmUnplannedAttendance.reset();
+                }}
+                data-testid={`button-link-existing-unplanned-${item.id}`}>
+                Poveži kao povratak u prethodnu smenu
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -123,12 +121,34 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
             <SelectContent>{ws.departments.map(department => <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>)}</SelectContent>
           </Select>
         </label>
-        <Button className="min-h-9" onClick={confirm} disabled={!canConfirm || confirmUnplannedAttendance.isPending}
-          data-testid={`button-confirm-unplanned-${item.id}`}>
-          {confirmUnplannedAttendance.isPending ? 'Čuvanje…' : item.actualEnd ? 'Potvrdi smenu' : 'Unesi odlazak i potvrdi'}
-        </Button>
+        {needsAdditionalConfirmation ? (
+          <ConfirmButton
+            title="Sačuvati dodatnu smenu istog dana?"
+            description={<>Čekiranje za {item.employeeName} dana {fmtDate(item.date)} biće upisano kao dodatna smena. Prethodna smena i sva ranija čekiranja ostaju neizmenjeni. Preklapanje vremena nije dozvoljeno.</>}
+            confirmLabel="Da, sačuvaj dodatnu smenu"
+            destructive={false}
+            onConfirm={() => confirm(true)}
+            trigger={open => (
+              <Button className="min-h-9" onClick={open} disabled={!canConfirm || confirmUnplannedAttendance.isPending}
+                data-testid={`button-confirm-unplanned-${item.id}`}>
+                {confirmUnplannedAttendance.isPending ? 'Čuvanje…' : 'Potvrdi dodatnu smenu'}
+              </Button>
+            )}
+          />
+        ) : (
+          <Button className="min-h-9" onClick={() => confirm()} disabled={!canConfirm || confirmUnplannedAttendance.isPending}
+            data-testid={`button-confirm-unplanned-${item.id}`}>
+            {confirmUnplannedAttendance.isPending ? 'Čuvanje…' : item.actualEnd ? 'Potvrdi smenu' : 'Unesi odlazak i potvrdi'}
+          </Button>
+        )}
       </div>
 
+      {confirmUnplannedAttendance.isError && (
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+          data-testid={`error-confirm-unplanned-${item.id}`}>
+          Smena nije sačuvana: {errorMessage(confirmUnplannedAttendance.error)}
+        </p>
+      )}
       {scheduleConflict && <p className="text-xs text-destructive">Raspored za ovaj datum sadrži {item.existingEntryLabel ?? 'postojeći unos'}. Čekiranje neće biti povezano dok vlasnik ne razreši taj unos.</p>}
       {hasExistingOffDay && <p className="text-xs text-muted-foreground">Potvrda će zameniti samo unos slobodnog dana. Stvarna vremena čekiranja ostaju neizmenjena.</p>}
       {matchingExistingWork && <p className="text-xs text-muted-foreground">Ovaj period će se dodati postojećoj smeni bez prepisivanja ranijih čekiranja.</p>}
