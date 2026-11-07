@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canStartUnplannedAttendance, suggestedShiftForPunch } from "../src/lib/hr-unplanned-attendance";
+import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canPunchEntryToday, canStartUnplannedAttendance, suggestedShiftForPunch } from "../src/lib/hr-unplanned-attendance";
 import type { Data } from "../src/lib/hr-store";
 
 const shifts: Data[] = [
@@ -23,6 +23,42 @@ test("validates same-day and overnight punch duration using both calendar dates"
   assert.equal(actualPunchDurationMinutes("2026-11-03", "18:25", "2026-11-04", "03:22"), 537);
   assert.equal(actualPunchDurationMinutes("2026-11-03", "18:25", "2026-11-03", "03:22"), null);
   assert.equal(actualPunchDurationMinutes("2026-11-03", "08:00", "2026-11-05", "08:01"), null);
+});
+
+test("a completed overnight shift cannot be selected again on its end date", () => {
+  const completed: Data = {
+    id: "overnight-yesterday",
+    employeeId: "e1",
+    date: "2026-11-03",
+    plannedStart: "18:30",
+    plannedEnd: "03:00",
+    actualIntervals: [{
+      startDate: "2026-11-03",
+      start: "18:30",
+      endDate: "2026-11-04",
+      end: "03:00",
+    }],
+  };
+  const stillOpen: Data = {
+    ...completed,
+    actualIntervals: [{
+      startDate: "2026-11-03",
+      start: "18:30",
+      endDate: null,
+      end: null,
+    }],
+  };
+  const nextShift: Data = {
+    id: "overnight-today",
+    employeeId: "e1",
+    date: "2026-11-04",
+    plannedStart: "18:30",
+    plannedEnd: "03:00",
+  };
+
+  assert.equal(canPunchEntryToday(completed, "2026-11-04", "18:30"), false);
+  assert.equal(canPunchEntryToday(stillOpen, "2026-11-04", "02:00"), true);
+  assert.equal(canPunchEntryToday(nextShift, "2026-11-04", "18:30"), true);
 });
 
 test("allows an off-day punch but not a scheduled or already-open shift", () => {

@@ -19,9 +19,9 @@ import { atomic, records, entries, putRecord, audit, seal, HrError, dateValid, t
 import { createAttendancePinCredential, findAttendancePinMatches, matchesAttendancePin } from "../lib/hr-kiosk-pin";
 import { owner } from "../middlewares/hr-auth";
 import { saveCell } from "../lib/hr-schedule";
-import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
+import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canPunchEntryToday, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
 import { employeeHasSlavaOn } from "../lib/hr-slava";
-import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, intervalStamp, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
+import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
 
@@ -110,18 +110,6 @@ function kioskEmployee(employee: Data) {
       ? `/api/hr/kiosk/photo/${encodeURIComponent(employee.id)}/${kioskPhotoToken(employee.id)}`
       : null,
   };
-}
-
-function overnightEntry(entry: Data) {
-  return Boolean(entry.plannedStart && entry.plannedEnd && entry.plannedEnd <= entry.plannedStart);
-}
-
-function canPunchEntryToday(entry: Data, today: string, time: string) {
-  if (entry.date === today) return true;
-  if (entry.date !== previousDay(today) || !overnightEntry(entry) || !actualPunchIntervals(entry).length) return false;
-  const plannedStart = intervalStamp(entry.date, entry.plannedStart);
-  const now = intervalStamp(today, time);
-  return now >= plannedStart && now - plannedStart <= 1440;
 }
 
 function kioskShifts(employeeId: string, today: string, nowTime: string, all: Data[], schedule: Data[], unplanned: Data[]) {

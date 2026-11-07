@@ -1,6 +1,6 @@
 import type { Data } from "./hr-store";
 import { matchingShiftType } from "./hr-shift-matching";
-import { hasOpenPunch } from "./hr-attendance-intervals";
+import { hasOpenPunch, intervalStamp } from "./hr-attendance-intervals";
 
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,6 +21,22 @@ export function actualPunchDurationMinutes(
   if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
   const duration = (end - start) / 60_000;
   return duration > 0 && duration <= 1440 && actualStart !== actualEnd ? duration : null;
+}
+
+function previousDay(date: string) {
+  return new Date(Date.parse(`${date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+}
+
+function overnightEntry(entry: Data) {
+  return Boolean(entry.plannedStart && entry.plannedEnd && entry.plannedEnd <= entry.plannedStart);
+}
+
+export function canPunchEntryToday(entry: Data, today: string, time: string) {
+  if (entry.date === today) return true;
+  if (entry.date !== previousDay(today) || !overnightEntry(entry) || !hasOpenPunch(entry)) return false;
+  const plannedStart = intervalStamp(entry.date, entry.plannedStart);
+  const now = intervalStamp(today, time);
+  return now >= plannedStart && now - plannedStart <= 1440;
 }
 
 export function canAddAdditionalWorkEntry(dayEntries: Data[], all: Data[]) {
