@@ -5,6 +5,8 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ActualPunchInterval } from './actualPunchInterval';
+import type { AttendanceHistoryItemContractType } from './attendanceHistoryItemContractType';
+import type { AttendanceHistoryItemShiftCategory } from './attendanceHistoryItemShiftCategory';
 import type { AttendanceHistoryItemSource } from './attendanceHistoryItemSource';
 import type { AttendanceHistoryItemStatus } from './attendanceHistoryItemStatus';
 
@@ -38,4 +40,6 @@ export interface AttendanceHistoryItem {
   actualIntervals: ActualPunchInterval[];
   status: AttendanceHistoryItemStatus;
   source: AttendanceHistoryItemSource;
+  shiftCategory: AttendanceHistoryItemShiftCategory;
+  contractType: AttendanceHistoryItemContractType;
 }

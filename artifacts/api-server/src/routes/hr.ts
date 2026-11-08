@@ -52,11 +52,22 @@ router.get("/attendance-alerts", async (req, res): Promise<void> => {
 router.get("/attendance-history", async (req, res): Promise<void> => {
   const filters = GetAttendanceHistoryQueryParams.parse(req.query);
   if (filters.date && !dateValid(filters.date)) throw new HrError(400, "Izaberite ispravan datum.");
-  const [all, schedule, unplanned] = await Promise.all([
+  const [all, storedSchedule, unplanned] = await Promise.all([
     records(),
     entries(),
     records(undefined, "unplannedAttendance"),
   ]);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const validDates = [
+    ...all.filter(record => record.kind === "employees").map(employee => employee.hiredAt),
+    ...storedSchedule.map(entry => entry.date),
+  ].filter((value): value is string => typeof value === "string" && dateValid(value));
+  const startDate = filters.date ?? validDates.sort()[0] ?? today;
+  const endDate = filters.date ?? [today, ...storedSchedule.map(entry => entry.date).filter(dateValid)]
+    .sort().at(-1) ?? today;
+  const schedule = withSlavaSchedule(all, storedSchedule, startDate, endDate, req.hr.role);
   const result = buildAttendanceHistory(all, schedule, unplanned, filters);
   res.setHeader("Cache-Control", "no-store, private");
   res.json(GetAttendanceHistoryResponse.parse(result));

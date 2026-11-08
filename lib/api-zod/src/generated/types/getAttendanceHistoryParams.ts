@@ -4,9 +4,12 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { GetAttendanceHistoryContractType } from './getAttendanceHistoryContractType';
 
 export type GetAttendanceHistoryParams = {
 employeeId?: string;
+departmentId?: string;
+contractType?: GetAttendanceHistoryContractType;
 /**
  * @pattern ^\d{4}-\d{2}-\d{2}$
  */

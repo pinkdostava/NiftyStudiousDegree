@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Clock3, RotateCcw } from 'lucide-react';
-import type { AttendanceHistoryItem } from '@workspace/api-client-react';
+import { Clock3, Download, Printer, RotateCcw } from 'lucide-react';
+import { getAttendanceHistory, type AttendanceHistoryItem, type Employee } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/ui/date-input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useWs } from '@/components/app-shell';
 import { EmptyBlock, ErrorBlock, Field, LoadingBlock, PageHeader, Panel } from '@/components/common';
 import { SearchableSelect } from '@/components/searchable-select';
 import { useAttendanceHistory } from '@/hooks/use-hr';
-import { fmtDate, fullName } from '@/lib/hr';
+import { categoryLabel, errorMessage, fmtDate, fullName } from '@/lib/hr';
 
 const PAGE_SIZE = 100;
 
 const statusLabels: Record<AttendanceHistoryItem['status'], string> = {
+  not_required: 'Nije potrebno čekiranje',
   not_checked_in: 'Bez čekiranja',
   open: 'Čeka odlazak',
   completed: 'Završeno',
@@ -21,21 +23,53 @@ const statusLabels: Record<AttendanceHistoryItem['status'], string> = {
 };
 
 const statusStyles: Record<AttendanceHistoryItem['status'], string> = {
+  not_required: 'bg-muted text-muted-foreground',
   not_checked_in: 'bg-muted text-muted-foreground',
   open: 'bg-amber-100 text-amber-800',
   completed: 'bg-emerald-100 text-emerald-800',
   awaiting_confirmation: 'bg-blue-100 text-blue-800',
 };
 
+const contractTypeLabels: Record<NonNullable<Employee['contractType']>, string> = {
+  indefinite: 'Na neodređeno',
+  fixed_term: 'Na određeno',
+  temporary: 'Privremeni i povremeni poslovi',
+  student: 'Studentska zadruga',
+  other: 'Drugo',
+};
+
+function actualStarts(item: AttendanceHistoryItem) {
+  return item.actualIntervals.map(period =>
+    `${period.startDate !== item.date ? `${fmtDate(period.startDate)} ` : ''}${period.start}`,
+  ).join(' · ');
+}
+
+function actualDepartures(item: AttendanceHistoryItem) {
+  return item.actualIntervals.map(period => period.end
+    ? `${period.endDate && period.endDate !== period.startDate ? `${fmtDate(period.endDate)} ` : ''}${period.end}`
+    : 'Odlazak nije unet',
+  ).join(' · ');
+}
+
 export default function AttendanceHistoryPage() {
   const ws = useWs();
   const [employeeId, setEmployeeId] = useState('all');
+  const [departmentId, setDepartmentId] = useState('all');
+  const [contractType, setContractType] = useState<NonNullable<Employee['contractType']> | 'all'>('all');
   const [date, setDate] = useState('');
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState<AttendanceHistoryItem[]>([]);
-  const query = useAttendanceHistory({
+  const [printRows, setPrintRows] = useState<AttendanceHistoryItem[]>([]);
+  const [busy, setBusy] = useState<'csv' | 'print' | null>(null);
+  const [actionError, setActionError] = useState('');
+  const filters = {
     ...(employeeId !== 'all' ? { employeeId } : {}),
+    ...(departmentId !== 'all' ? { departmentId } : {}),
+    ...(contractType !== 'all' ? { contractType: contractType as NonNullable<Employee['contractType']> } : {}),
     ...(date ? { date } : {}),
+  };
+  const query = useAttendanceHistory({
+    ...filters,
     offset,
     limit: PAGE_SIZE,
   });
@@ -66,21 +100,104 @@ export default function AttendanceHistoryPage() {
     setRows([]);
     setOffset(0);
     setEmployeeId('all');
+    setDepartmentId('all');
+    setContractType('all');
     setDate('');
+    setActionError('');
   };
 
   const loadMore = () => setOffset(current => current + PAGE_SIZE);
 
+  const fetchAllRows = async () => {
+    const all: AttendanceHistoryItem[] = [];
+    let pageOffset = 0;
+    let total = Number.POSITIVE_INFINITY;
+    while (pageOffset < total) {
+      const page = await getAttendanceHistory({ ...filters, offset: pageOffset, limit: 200 });
+      all.push(...page.items);
+      total = page.total;
+      if (!page.items.length) break;
+      pageOffset += page.items.length;
+    }
+    return all;
+  };
+
+  const exportCsv = async () => {
+    setBusy('csv');
+    setActionError('');
+    try {
+      const all = await fetchAllRows();
+      const headers = ['Datum', 'Zaposleni', 'Nadimak', 'Vrsta ugovora', 'Sektor', 'Vrsta unosa', 'Smena / odsustvo', 'Plan', 'Dolazak', 'Odlazak', 'Stanje', 'Izvor'];
+      const values = all.map(item => [
+        fmtDate(item.date),
+        item.employeeName,
+        item.nickname ?? '',
+        contractTypeLabels[item.contractType],
+        item.departmentName ?? '',
+        categoryLabel[item.shiftCategory],
+        item.shiftName ?? (item.source === 'unplanned' ? 'Rad van rasporeda' : ''),
+        item.shiftCategory === 'work' ? `${item.plannedStart ?? '—'}–${item.plannedEnd ?? '—'}` : '',
+        actualStarts(item),
+        actualDepartures(item),
+        statusLabels[item.status],
+        item.source === 'unplanned' ? 'Van rasporeda' : 'Po rasporedu',
+      ]);
+      const csvCell = (value: string) => {
+        const safe = /^[\s]*[=+\-@]/.test(value) ? `'${value}` : value;
+        return `"${safe.replace(/"/g, '""')}"`;
+      };
+      const content = '\uFEFF' + [headers, ...values].map(line => line.map(csvCell).join(';')).join('\r\n');
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cekiranja-${date || 'svi-datumi'}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setActionError(errorMessage(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const printAll = async () => {
+    setBusy('print');
+    setActionError('');
+    try {
+      const all = await fetchAllRows();
+      setPrintRows(all);
+      document.body.classList.add('print-attendance-history');
+      window.addEventListener('afterprint', () => {
+        document.body.classList.remove('print-attendance-history');
+        setPrintRows([]);
+      }, { once: true });
+      window.setTimeout(() => window.print(), 120);
+    } catch (error) {
+      setActionError(errorMessage(error));
+      document.body.classList.remove('print-attendance-history');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const filterSummary = [
+    employeeId === 'all' ? 'Svi zaposleni' : employeeOptions.find(option => option.value === employeeId)?.label,
+    departmentId === 'all' ? 'Svi sektori' : ws.departments.find(department => department.id === departmentId)?.name,
+    contractType === 'all' ? 'Sve vrste ugovora' : contractTypeLabels[contractType],
+    date ? fmtDate(date) : 'Svi datumi',
+  ].filter(Boolean).join(' · ');
+
   return (
-    <div>
+    <>
+    <div className="attendance-history-screen">
       <PageHeader
         eyebrow="Evidencija rada"
         title="Čekiranja"
-        subtitle="Pregled planiranih smena i stvarnih dolazaka i odlazaka za sve zaposlene."
+        subtitle="Pregled smena, slobodnih dana, odsustava i stvarnih čekiranja."
       />
 
       <Panel className="mb-4" bodyClass="p-3">
-        <div className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_minmax(180px,230px)_auto] sm:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(210px,1.4fr)_minmax(160px,1fr)_minmax(175px,1fr)_minmax(160px,0.8fr)_auto] xl:items-end">
           <Field label="Zaposleni">
             <SearchableSelect
               value={employeeId}
@@ -91,6 +208,24 @@ export default function AttendanceHistoryPage() {
               testId="select-attendance-employee"
               inputTestId="input-search-attendance-employee"
             />
+          </Field>
+          <Field label="Sektor">
+            <Select value={departmentId} onValueChange={(value) => { setRows([]); setOffset(0); setDepartmentId(value); }}>
+              <SelectTrigger data-testid="select-attendance-department"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Svi sektori</SelectItem>
+                {ws.departments.map(department => <SelectItem key={department.id} value={department.id}>{department.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Vrsta ugovora">
+            <Select value={contractType} onValueChange={(value) => { setRows([]); setOffset(0); setContractType(value as NonNullable<Employee['contractType']> | 'all'); }}>
+              <SelectTrigger data-testid="select-attendance-contract"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Sve vrste ugovora</SelectItem>
+                {Object.entries(contractTypeLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </Field>
           <Field label="Datum">
             <DateInput
@@ -103,6 +238,15 @@ export default function AttendanceHistoryPage() {
             <RotateCcw className="mr-1.5 h-4 w-4" />Poništi filtere
           </Button>
         </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={exportCsv} disabled={busy !== null} data-testid="button-export-attendance-csv">
+            <Download className="mr-1.5 h-4 w-4" />{busy === 'csv' ? 'Priprema CSV-a…' : 'Izvezi CSV'}
+          </Button>
+          <Button variant="outline" onClick={printAll} disabled={busy !== null} data-testid="button-print-attendance">
+            <Printer className="mr-1.5 h-4 w-4" />{busy === 'print' ? 'Priprema štampe…' : 'Štampaj'}
+          </Button>
+          {actionError && <span role="alert" className="text-xs text-destructive">{actionError}</span>}
+        </div>
       </Panel>
 
       {query.isError && rows.length === 0 ? (
@@ -113,18 +257,20 @@ export default function AttendanceHistoryPage() {
         <EmptyBlock
           icon={<Clock3 className="h-5 w-5" />}
           title="Nema evidencije za izabrane filtere"
-          text="Izaberite zaposlenog ili datum, ili poništite filtere da pregledate celu istoriju."
+          text="Izaberite zaposlenog, sektor, ugovor ili datum, ili poništite filtere da pregledate sve."
         />
       ) : (
-        <Panel title="Evidencija dolazaka i odlazaka" bodyClass="p-0">
+        <Panel title="Evidencija smena, odsustava i čekiranja" bodyClass="p-0">
           <div className="overflow-x-auto">
             <Table data-testid="table-attendance-history">
               <TableHeader>
                 <TableRow>
                   <TableHead>Datum</TableHead>
                   <TableHead>Zaposleni</TableHead>
+                  <TableHead>Ugovor</TableHead>
                   <TableHead>Sektor</TableHead>
-                  <TableHead>Smena / plan</TableHead>
+                  <TableHead>Vrsta unosa</TableHead>
+                  <TableHead>Smena / odsustvo</TableHead>
                   <TableHead>Dolazak</TableHead>
                   <TableHead>Odlazak</TableHead>
                   <TableHead>Stanje</TableHead>
@@ -141,12 +287,14 @@ export default function AttendanceHistoryPage() {
                         <div className="text-[11px] text-muted-foreground">Nadimak: {item.nickname}</div>
                       )}
                     </TableCell>
+                    <TableCell className="min-w-32">{contractTypeLabels[item.contractType]}</TableCell>
                     <TableCell className="min-w-28">{item.departmentName ?? '—'}</TableCell>
+                    <TableCell className="min-w-28">{categoryLabel[item.shiftCategory]}</TableCell>
                     <TableCell className="min-w-40">
                       {item.shiftName ? (
                         <>
                           <div className="font-medium">{item.shiftCode ? `${item.shiftCode} · ` : ''}{item.shiftName}</div>
-                          <div className="text-[11px] text-muted-foreground tnum">{item.plannedStart ?? '—'}–{item.plannedEnd ?? '—'}</div>
+                          {item.shiftCategory === 'work' && <div className="text-[11px] text-muted-foreground tnum">{item.plannedStart ?? '—'}–{item.plannedEnd ?? '—'}</div>}
                         </>
                       ) : <span className="text-muted-foreground">Nije unapred planirana</span>}
                     </TableCell>
@@ -197,5 +345,30 @@ export default function AttendanceHistoryPage() {
         </Panel>
       )}
     </div>
+    <section className="print-only attendance-history-print" aria-hidden="true">
+      <h1>Čekiranja — smene, slobodni dani i odsustva</h1>
+      <p>{filterSummary} · {printRows.length} unosa · štampano {new Intl.DateTimeFormat('sr-Latn-RS', { dateStyle: 'long' }).format(new Date())}</p>
+      <table>
+        <thead><tr>
+          <th>Datum</th><th>Zaposleni</th><th>Ugovor</th><th>Sektor</th><th>Vrsta unosa</th><th>Smena / odsustvo</th>
+          <th>Dolazak</th><th>Odlazak</th><th>Stanje</th><th>Izvor</th>
+        </tr></thead>
+        <tbody>{printRows.map(item => (
+          <tr key={item.id}>
+            <td>{fmtDate(item.date)}</td>
+            <td>{item.employeeName}{item.nickname && item.nickname !== item.employeeName ? ` · ${item.nickname}` : ''}</td>
+            <td>{contractTypeLabels[item.contractType]}</td>
+            <td>{item.departmentName ?? '—'}</td>
+            <td>{categoryLabel[item.shiftCategory]}</td>
+            <td>{item.shiftName ?? (item.source === 'unplanned' ? 'Rad van rasporeda' : '—')}{item.shiftCategory === 'work' && item.plannedStart ? ` · ${item.plannedStart}–${item.plannedEnd ?? '—'}` : ''}</td>
+            <td>{actualStarts(item) || '—'}</td>
+            <td>{actualDepartures(item) || '—'}</td>
+            <td>{statusLabels[item.status]}</td>
+            <td>{item.source === 'unplanned' ? 'Van rasporeda' : 'Po rasporedu'}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </section>
+    </>
   );
 }

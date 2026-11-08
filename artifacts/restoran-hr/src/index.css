@@ -535,4 +535,19 @@
   .employee-print-muted, .employee-print-card footer { color: #555; }
   .employee-print-muted { margin: 2px 0; }
   .employee-print-card footer { margin-top: 8px; font-size: 8px; }
+  body.print-attendance-history * { visibility: hidden !important; }
+  body.print-attendance-history .attendance-history-print,
+  body.print-attendance-history .attendance-history-print * { visibility: visible !important; }
+  body.print-attendance-history .attendance-history-print {
+    display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%;
+    color: #111; background: #fff; font: 9px Arial, sans-serif;
+  }
+  .attendance-history-print h1 { margin: 0 0 4px; font-size: 18px; }
+  .attendance-history-print > p { margin: 0 0 10px; color: #444; }
+  .attendance-history-print table { width: 100%; border-collapse: collapse; font-size: 8px; }
+  .attendance-history-print th, .attendance-history-print td {
+    border: 1px solid #cbd5e1; padding: 3px 4px; text-align: left; vertical-align: top;
+  }
+  .attendance-history-print th { background: #f1f5f9; }
+  .attendance-history-print tr { break-inside: avoid; }
 }

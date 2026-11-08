@@ -9,6 +9,7 @@ export type AttendanceHistoryItemStatus = typeof AttendanceHistoryItemStatus[key
 
 
 export const AttendanceHistoryItemStatus = {
+  not_required: 'not_required',
   not_checked_in: 'not_checked_in',
   open: 'open',
   completed: 'completed',

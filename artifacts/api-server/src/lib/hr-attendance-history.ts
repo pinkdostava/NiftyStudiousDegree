@@ -13,17 +13,26 @@ export function buildAttendanceHistory(
   const shiftTypes = new Map(all.filter(record => record.kind === "shiftTypes").map(shift => [shift.id, shift]));
   const dateFilter = filters.date;
   const employeeFilter = filters.employeeId;
-  const matches = (employeeId: string, date: string) =>
-    (!employeeFilter || employeeFilter === employeeId) && (!dateFilter || dateFilter === date);
+  const departmentFilter = filters.departmentId;
+  const contractFilter = filters.contractType;
+  const matches = (employeeId: string, date: string, departmentId?: string | null) => {
+    const employee = employees.get(employeeId);
+    return Boolean(employee) &&
+      (!employeeFilter || employeeFilter === employeeId) &&
+      (!dateFilter || dateFilter === date) &&
+      (!departmentFilter || departmentFilter === (departmentId ?? employee?.departmentId)) &&
+      (!contractFilter || contractFilter === (employee?.contractType ?? "other"));
+  };
   const rows: AttendanceHistoryItem[] = [];
   const scheduleIds = new Set(schedule.map(entry => entry.id));
 
   for (const entry of schedule) {
     const employee = employees.get(entry.employeeId);
     const shift = shiftTypes.get(entry.shiftTypeId);
-    if (!employee || shift?.category !== "work" || !matches(entry.employeeId, entry.date)) continue;
+    if (!employee || !shift || !matches(entry.employeeId, entry.date, entry.departmentId)) continue;
 
-    const actualIntervals = actualPunchIntervals(entry);
+    const isWork = shift.category === "work";
+    const actualIntervals = isWork ? actualPunchIntervals(entry) : [];
     const actualStart = actualIntervals[0]?.start ?? null;
     const lastInterval = actualIntervals.at(-1);
     const actualEnd = lastInterval?.end ?? null;
@@ -43,15 +52,17 @@ export function buildAttendanceHistory(
       actualEnd,
       actualEndDate,
       actualIntervals,
-      status: !actualIntervals.length ? "not_checked_in" : hasOpenPunch(entry) ? "open" : "completed",
+      status: !isWork ? "not_required" : !actualIntervals.length ? "not_checked_in" : hasOpenPunch(entry) ? "open" : "completed",
       source: "schedule",
+      shiftCategory: shift.category,
+      contractType: employee.contractType ?? "other",
     });
   }
 
   for (const event of unplanned) {
     if (event.confirmedScheduleId && scheduleIds.has(event.confirmedScheduleId)) continue;
     const employee = employees.get(event.employeeId);
-    if (!employee || !matches(event.employeeId, event.date)) continue;
+    if (!employee || !matches(event.employeeId, event.date, event.departmentId)) continue;
     const actualIntervals = actualPunchIntervals(event);
     const lastInterval = actualIntervals.at(-1);
     rows.push({
@@ -71,6 +82,8 @@ export function buildAttendanceHistory(
       actualIntervals,
       status: event.confirmedScheduleId ? "completed" : event.actualEnd ? "awaiting_confirmation" : "open",
       source: "unplanned",
+      shiftCategory: "work",
+      contractType: employee.contractType ?? "other",
     });
   }
 

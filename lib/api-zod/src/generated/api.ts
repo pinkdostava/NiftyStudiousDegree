@@ -448,6 +448,8 @@ export const getAttendanceHistoryQueryLimitMax = 200;
 
 export const GetAttendanceHistoryQueryParams = zod.object({
   "employeeId": zod.coerce.string().optional(),
+  "departmentId": zod.coerce.string().optional(),
+  "contractType": zod.enum(['indefinite', 'fixed_term', 'temporary', 'student', 'other']).optional(),
   "date": zod.coerce.string().regex(getAttendanceHistoryQueryDateRegExp).optional(),
   "offset": zod.coerce.number().int().min(getAttendanceHistoryQueryOffsetMin).default(getAttendanceHistoryQueryOffsetDefault),
   "limit": zod.coerce.number().int().min(1).max(getAttendanceHistoryQueryLimitMax).default(getAttendanceHistoryQueryLimitDefault)
@@ -482,8 +484,10 @@ export const GetAttendanceHistoryResponse = zod.object({
   "endDate": zod.string().regex(getAttendanceHistoryResponseItemsItemActualIntervalsItemEndDateRegExp).nullable(),
   "end": zod.string().regex(getAttendanceHistoryResponseItemsItemActualIntervalsItemEndRegExp).nullable()
 })),
-  "status": zod.enum(['not_checked_in', 'open', 'completed', 'awaiting_confirmation']),
-  "source": zod.enum(['schedule', 'unplanned'])
+  "status": zod.enum(['not_required', 'not_checked_in', 'open', 'completed', 'awaiting_confirmation']),
+  "source": zod.enum(['schedule', 'unplanned']),
+  "shiftCategory": zod.enum(['work', 'off', 'vacation', 'sick', 'other', 'slava']),
+  "contractType": zod.enum(['indefinite', 'fixed_term', 'temporary', 'student', 'other'])
 })),
   "total": zod.number().int(),
   "offset": zod.number().int(),

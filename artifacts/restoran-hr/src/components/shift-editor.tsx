@@ -12,6 +12,7 @@ import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtMoney, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { orderShiftTypes } from '@/components/sector-schedule';
 import { effectivePlannedEnd, nightHoursInWindow, shiftDurationMinutes } from '@/lib/shift-hours';
 
 export type CellTarget = {
@@ -265,7 +266,7 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
               <SearchableSelect
                 value={shiftTypeId}
                 onValueChange={pickType}
-                options={ws.shiftTypes.map((shift) => ({
+                options={orderShiftTypes(ws.shiftTypes).map((shift) => ({
                   value: shift.id,
                   label: `${shift.code} · ${shift.name}`,
                   searchText: `${shift.code} ${shift.name} ${categoryLabel[shift.category]} ${shift.start} ${shift.end}`,

@@ -68,6 +68,8 @@ export function useAttendanceHistory(params: GetAttendanceHistoryParams) {
     limit: params.limit ?? 100,
   };
   if (params.employeeId) clean.employeeId = params.employeeId;
+  if (params.departmentId) clean.departmentId = params.departmentId;
+  if (params.contractType) clean.contractType = params.contractType;
   if (params.date) clean.date = params.date;
   return useGetAttendanceHistory(clean, {
     query: {

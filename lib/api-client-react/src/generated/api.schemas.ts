@@ -209,6 +209,7 @@ export type AttendanceHistoryItemStatus = typeof AttendanceHistoryItemStatus[key
 
 
 export const AttendanceHistoryItemStatus = {
+  not_required: 'not_required',
   not_checked_in: 'not_checked_in',
   open: 'open',
   completed: 'completed',
@@ -221,6 +222,29 @@ export type AttendanceHistoryItemSource = typeof AttendanceHistoryItemSource[key
 export const AttendanceHistoryItemSource = {
   schedule: 'schedule',
   unplanned: 'unplanned',
+} as const;
+
+export type AttendanceHistoryItemShiftCategory = typeof AttendanceHistoryItemShiftCategory[keyof typeof AttendanceHistoryItemShiftCategory];
+
+
+export const AttendanceHistoryItemShiftCategory = {
+  work: 'work',
+  off: 'off',
+  vacation: 'vacation',
+  sick: 'sick',
+  other: 'other',
+  slava: 'slava',
+} as const;
+
+export type AttendanceHistoryItemContractType = typeof AttendanceHistoryItemContractType[keyof typeof AttendanceHistoryItemContractType];
+
+
+export const AttendanceHistoryItemContractType = {
+  indefinite: 'indefinite',
+  fixed_term: 'fixed_term',
+  temporary: 'temporary',
+  student: 'student',
+  other: 'other',
 } as const;
 
 export interface AttendanceHistoryItem {
@@ -253,6 +277,8 @@ export interface AttendanceHistoryItem {
   actualIntervals: ActualPunchInterval[];
   status: AttendanceHistoryItemStatus;
   source: AttendanceHistoryItemSource;
+  shiftCategory: AttendanceHistoryItemShiftCategory;
+  contractType: AttendanceHistoryItemContractType;
 }
 
 export interface AttendanceHistoryPage {
@@ -1261,6 +1287,8 @@ export interface DemoInput {
 
 export type GetAttendanceHistoryParams = {
 employeeId?: string;
+departmentId?: string;
+contractType?: GetAttendanceHistoryContractType;
 /**
  * @pattern ^\d{4}-\d{2}-\d{2}$
  */
@@ -1275,6 +1303,17 @@ offset?: number;
  */
 limit?: number;
 };
+
+export type GetAttendanceHistoryContractType = typeof GetAttendanceHistoryContractType[keyof typeof GetAttendanceHistoryContractType];
+
+
+export const GetAttendanceHistoryContractType = {
+  indefinite: 'indefinite',
+  fixed_term: 'fixed_term',
+  temporary: 'temporary',
+  student: 'student',
+  other: 'other',
+} as const;
 
 export type GetHrSheetsMetadataParams = {
 spreadsheetUrl: string;
