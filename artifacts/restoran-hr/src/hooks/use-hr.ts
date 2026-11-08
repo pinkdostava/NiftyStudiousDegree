@@ -71,12 +71,16 @@ export function useAttendanceHistory(params: GetAttendanceHistoryParams) {
   if (params.departmentId) clean.departmentId = params.departmentId;
   if (params.contractType) clean.contractType = params.contractType;
   if (params.date) clean.date = params.date;
+  if (params.fromDate) clean.fromDate = params.fromDate;
+  if (params.toDate) clean.toDate = params.toDate;
+  const validRange = !clean.fromDate || !clean.toDate || clean.fromDate <= clean.toDate;
   return useGetAttendanceHistory(clean, {
     query: {
       queryKey: getGetAttendanceHistoryQueryKey(clean),
       refetchOnWindowFocus: true,
       staleTime: 30_000,
       refetchInterval: clean.offset === 0 ? 60_000 : false,
+      enabled: validRange,
     },
   });
 }

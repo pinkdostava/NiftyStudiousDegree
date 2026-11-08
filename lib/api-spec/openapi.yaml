@@ -40,6 +40,8 @@ paths:
         - {name: departmentId, in: query, required: false, schema: {type: string}}
         - {name: contractType, in: query, required: false, schema: {type: string, enum: [indefinite, fixed_term, temporary, student, other]}}
         - {name: date, in: query, required: false, schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}}
+        - {name: fromDate, in: query, required: false, schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}}
+        - {name: toDate, in: query, required: false, schema: {type: string, pattern: '^\d{4}-\d{2}-\d{2}$'}}
         - {name: offset, in: query, required: false, schema: {type: integer, minimum: 0, default: 0}}
         - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 200, default: 100}}
       responses:

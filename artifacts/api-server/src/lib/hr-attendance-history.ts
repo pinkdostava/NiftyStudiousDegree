@@ -12,6 +12,8 @@ export function buildAttendanceHistory(
   const departments = new Map(all.filter(record => record.kind === "departments").map(department => [department.id, department]));
   const shiftTypes = new Map(all.filter(record => record.kind === "shiftTypes").map(shift => [shift.id, shift]));
   const dateFilter = filters.date;
+  const fromDate = filters.fromDate;
+  const toDate = filters.toDate;
   const employeeFilter = filters.employeeId;
   const departmentFilter = filters.departmentId;
   const contractFilter = filters.contractType;
@@ -20,6 +22,8 @@ export function buildAttendanceHistory(
     return Boolean(employee) &&
       (!employeeFilter || employeeFilter === employeeId) &&
       (!dateFilter || dateFilter === date) &&
+      (!fromDate || date >= fromDate) &&
+      (!toDate || date <= toDate) &&
       (!departmentFilter || departmentFilter === (departmentId ?? employee?.departmentId)) &&
       (!contractFilter || contractFilter === (employee?.contractType ?? "other"));
   };

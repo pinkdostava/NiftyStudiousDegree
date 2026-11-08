@@ -438,6 +438,8 @@ export const GetAttendanceAlertsResponse = zod.array(GetAttendanceAlertsResponse
 
 
 export const getAttendanceHistoryQueryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryQueryFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceHistoryQueryToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getAttendanceHistoryQueryOffsetDefault = 0;
 export const getAttendanceHistoryQueryOffsetMin = 0;
 
@@ -451,6 +453,8 @@ export const GetAttendanceHistoryQueryParams = zod.object({
   "departmentId": zod.coerce.string().optional(),
   "contractType": zod.enum(['indefinite', 'fixed_term', 'temporary', 'student', 'other']).optional(),
   "date": zod.coerce.string().regex(getAttendanceHistoryQueryDateRegExp).optional(),
+  "fromDate": zod.coerce.string().regex(getAttendanceHistoryQueryFromDateRegExp).optional(),
+  "toDate": zod.coerce.string().regex(getAttendanceHistoryQueryToDateRegExp).optional(),
   "offset": zod.coerce.number().int().min(getAttendanceHistoryQueryOffsetMin).default(getAttendanceHistoryQueryOffsetDefault),
   "limit": zod.coerce.number().int().min(1).max(getAttendanceHistoryQueryLimitMax).default(getAttendanceHistoryQueryLimitDefault)
 })

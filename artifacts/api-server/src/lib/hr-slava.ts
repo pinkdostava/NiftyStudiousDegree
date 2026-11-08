@@ -22,6 +22,7 @@ export function withSlavaSchedule(
   startDate: string,
   endDate: string,
   role = "owner",
+  pastSlavaOnly = false,
 ) {
   const from = startDate;
   if (endDate < from) return schedule;
@@ -42,6 +43,7 @@ export function withSlavaSchedule(
     for (let year = firstYear; year <= lastYear; year++) {
       const date = `${year}-${employee.slavaMonthDay}`;
       if (!dateValid(date) || date < from || date > endDate ||
+        pastSlavaOnly && date >= belgradeToday() ||
         date < employee.hiredAt || employee.leftAt && date > employee.leftAt) continue;
       const key = `${employee.id}|${date}`;
       if (existing.has(key) || excluded.has(key)) continue;

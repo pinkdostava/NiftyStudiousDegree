@@ -56,6 +56,17 @@ test("history filters by employee and date and paginates", () => {
   assert.equal(page.items.length, 1);
 });
 
+test("history filters rows inclusively by a date range", () => {
+  const result = buildAttendanceHistory(employees, schedule, unplanned, {
+    fromDate: "2026-11-03",
+    toDate: "2026-11-04",
+  });
+  assert.equal(result.total, 2);
+  assert.deepEqual(result.items.map(item => item.date), [
+    "2026-11-04", "2026-11-03",
+  ]);
+});
+
 test("history filters scheduled absences and punches by sector and contract type", () => {
   const byContract = buildAttendanceHistory(employees, schedule, unplanned, { contractType: "fixed_term" });
   assert.equal(byContract.total, 2);

@@ -52,6 +52,12 @@ router.get("/attendance-alerts", async (req, res): Promise<void> => {
 router.get("/attendance-history", async (req, res): Promise<void> => {
   const filters = GetAttendanceHistoryQueryParams.parse(req.query);
   if (filters.date && !dateValid(filters.date)) throw new HrError(400, "Izaberite ispravan datum.");
+  if ((filters.fromDate && !dateValid(filters.fromDate)) || (filters.toDate && !dateValid(filters.toDate))) {
+    throw new HrError(400, "Izaberite ispravan raspon datuma.");
+  }
+  if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) {
+    throw new HrError(400, "Datum „Od“ ne može biti posle datuma „Do“.");
+  }
   const [all, storedSchedule, unplanned] = await Promise.all([
     records(),
     entries(),
@@ -60,15 +66,14 @@ router.get("/attendance-history", async (req, res): Promise<void> => {
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
-  const validDates = [
-    ...all.filter(record => record.kind === "employees").map(employee => employee.hiredAt),
-    ...storedSchedule.map(entry => entry.date),
-  ].filter((value): value is string => typeof value === "string" && dateValid(value));
-  const startDate = filters.date ?? validDates.sort()[0] ?? today;
-  const endDate = filters.date ?? [today, ...storedSchedule.map(entry => entry.date).filter(dateValid)]
-    .sort().at(-1) ?? today;
-  const schedule = withSlavaSchedule(all, storedSchedule, startDate, endDate, req.hr.role);
-  const result = buildAttendanceHistory(all, schedule, unplanned, filters);
+  const startDate = filters.date ?? filters.fromDate ??
+    `${(filters.toDate ?? today).slice(0, 4)}-01-01`;
+  const endDate = filters.date ?? filters.toDate ?? today;
+  if (startDate > endDate) throw new HrError(400, "Datum „Od“ ne može biti posle datuma „Do“.");
+  const schedule = withSlavaSchedule(all, storedSchedule, startDate, endDate, req.hr.role, true);
+  const result = buildAttendanceHistory(all, schedule, unplanned, filters.date
+    ? filters
+    : { ...filters, fromDate: startDate, toDate: endDate });
   res.setHeader("Cache-Control", "no-store, private");
   res.json(GetAttendanceHistoryResponse.parse(result));
 });

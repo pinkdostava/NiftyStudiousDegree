@@ -14,6 +14,11 @@ import { categoryLabel, errorMessage, fmtDate, fullName } from '@/lib/hr';
 
 const PAGE_SIZE = 100;
 
+function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 const statusLabels: Record<AttendanceHistoryItem['status'], string> = {
   not_required: 'Nije potrebno čekiranje',
   not_checked_in: 'Bez čekiranja',
@@ -56,7 +61,8 @@ export default function AttendanceHistoryPage() {
   const [employeeId, setEmployeeId] = useState('all');
   const [departmentId, setDepartmentId] = useState('all');
   const [contractType, setContractType] = useState<NonNullable<Employee['contractType']> | 'all'>('all');
-  const [date, setDate] = useState('');
+  const [fromDate, setFromDate] = useState(() => `${localToday().slice(0, 4)}-01-01`);
+  const [toDate, setToDate] = useState(localToday);
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState<AttendanceHistoryItem[]>([]);
   const [printRows, setPrintRows] = useState<AttendanceHistoryItem[]>([]);
@@ -66,7 +72,8 @@ export default function AttendanceHistoryPage() {
     ...(employeeId !== 'all' ? { employeeId } : {}),
     ...(departmentId !== 'all' ? { departmentId } : {}),
     ...(contractType !== 'all' ? { contractType: contractType as NonNullable<Employee['contractType']> } : {}),
-    ...(date ? { date } : {}),
+    ...(fromDate ? { fromDate } : {}),
+    ...(toDate ? { toDate } : {}),
   };
   const query = useAttendanceHistory({
     ...filters,
@@ -102,7 +109,8 @@ export default function AttendanceHistoryPage() {
     setEmployeeId('all');
     setDepartmentId('all');
     setContractType('all');
-    setDate('');
+    setFromDate(`${localToday().slice(0, 4)}-01-01`);
+    setToDate(localToday());
     setActionError('');
   };
 
@@ -150,7 +158,7 @@ export default function AttendanceHistoryPage() {
       const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `cekiranja-${date || 'svi-datumi'}.csv`;
+       link.download = `cekiranja-${fromDate || 'od-pocetka'}-${toDate || 'do-danas'}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) {
@@ -184,7 +192,9 @@ export default function AttendanceHistoryPage() {
     employeeId === 'all' ? 'Svi zaposleni' : employeeOptions.find(option => option.value === employeeId)?.label,
     departmentId === 'all' ? 'Svi sektori' : ws.departments.find(department => department.id === departmentId)?.name,
     contractType === 'all' ? 'Sve vrste ugovora' : contractTypeLabels[contractType],
-    date ? fmtDate(date) : 'Svi datumi',
+    fromDate || toDate
+      ? `${fromDate ? fmtDate(fromDate) : 'Od početka'} – ${toDate ? fmtDate(toDate) : 'do danas'}`
+      : 'Ova godina do danas',
   ].filter(Boolean).join(' · ');
 
   return (
@@ -197,7 +207,7 @@ export default function AttendanceHistoryPage() {
       />
 
       <Panel className="mb-4" bodyClass="p-3">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(210px,1.4fr)_minmax(160px,1fr)_minmax(175px,1fr)_minmax(160px,0.8fr)_auto] xl:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(210px,1.4fr)_minmax(150px,1fr)_minmax(165px,1fr)_minmax(145px,0.8fr)_minmax(145px,0.8fr)_auto] xl:items-end">
           <Field label="Zaposleni">
             <SearchableSelect
               value={employeeId}
@@ -227,11 +237,20 @@ export default function AttendanceHistoryPage() {
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Datum">
+          <Field label="Od datuma">
             <DateInput
-              value={date}
-              onChange={(value) => { setRows([]); setOffset(0); setDate(value); }}
-              data-testid="input-attendance-date"
+              value={fromDate}
+              onChange={(value) => { setRows([]); setOffset(0); setFromDate(value); }}
+              data-testid="input-attendance-from-date"
+              max={toDate || undefined}
+            />
+          </Field>
+          <Field label="Do datuma">
+            <DateInput
+              value={toDate}
+              onChange={(value) => { setRows([]); setOffset(0); setToDate(value); }}
+              data-testid="input-attendance-to-date"
+              min={fromDate || undefined}
             />
           </Field>
           <Button variant="outline" onClick={resetFilters} className="w-full sm:w-auto" data-testid="button-reset-attendance-filters">
@@ -257,7 +276,7 @@ export default function AttendanceHistoryPage() {
         <EmptyBlock
           icon={<Clock3 className="h-5 w-5" />}
           title="Nema evidencije za izabrane filtere"
-          text="Izaberite zaposlenog, sektor, ugovor ili datum, ili poništite filtere da pregledate sve."
+          text="Izaberite zaposlenog, sektor, ugovor ili raspon datuma. Podrazumevano se prikazuje ova godina do danas."
         />
       ) : (
         <Panel title="Evidencija smena, odsustava i čekiranja" bodyClass="p-0">
