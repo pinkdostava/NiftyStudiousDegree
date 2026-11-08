@@ -24,6 +24,7 @@ import { employeeHasSlavaOn } from "../lib/hr-slava";
 import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
+import { sendAttendanceNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
@@ -298,20 +299,43 @@ router.post("/kiosk/punch", async (req, res): Promise<void> => {
       "schedule", entry.id, before, { actualStart: updated.actualStart, actualEnd: updated.actualEnd, actualIntervals: updated.actualIntervals });
     const departmentId = entry.departmentId ?? employee.departmentId;
     const department = all.find(record => record.kind === "departments" && record.id === departmentId);
+    const recipients = all
+      .filter(record => record.kind === "members" && record.role === "owner" && typeof record.email === "string")
+      .map(record => record.email as string);
     return {
-      action: input.action,
-      date: entry.date,
-      departmentName: department?.name ?? "Sektor",
-      shiftCode: shift.code,
-      shiftName: shift.name,
-      plannedStart: entry.plannedStart,
-      plannedEnd: entry.plannedEnd,
-      actualStart: updated.actualStart,
-      actualEnd: updated.actualEnd,
+      response: {
+        action: input.action,
+        date: entry.date,
+        departmentName: department?.name ?? "Sektor",
+        shiftCode: shift.code,
+        shiftName: shift.name,
+        plannedStart: entry.plannedStart,
+        plannedEnd: entry.plannedEnd,
+        actualStart: updated.actualStart,
+        actualEnd: updated.actualEnd,
+      },
+      notification: {
+        recipients,
+        employeeName: `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim() || employee.nickname || "Zaposleni",
+        action: input.action,
+        date: now.date,
+        time: now.time,
+        departmentName: department?.name ?? "Sektor",
+        shiftCode: shift.code,
+        shiftName: shift.name,
+        plannedStart: entry.plannedStart,
+        plannedEnd: entry.plannedEnd,
+      } satisfies AttendanceEmailEvent,
     };
   });
+  try {
+    await sendAttendanceNotifications(result.notification);
+  } catch (error) {
+    req.log.warn({ status: error instanceof GmailNotificationError ? error.status : undefined },
+      "Could not send Gmail attendance notification");
+  }
   res.setHeader("Cache-Control", "no-store, private");
-  res.json(PunchKioskShiftResponse.parse(result));
+  res.json(PunchKioskShiftResponse.parse(result.response));
 });
 
 router.post("/kiosk/unplanned-punch", async (req, res): Promise<void> => {
@@ -353,7 +377,19 @@ router.post("/kiosk/unplanned-punch", async (req, res): Promise<void> => {
       await audit(c, req.hr.userId, "Dolazak van rasporeda", "unplannedAttendance", event.id, null, {
         employeeId: employee.id, date: event.date, actualStart: event.actualStart,
       });
-      return { action: input.action, date: event.date, actualStart: event.actualStart, actualEnd: null, actualEndDate: null };
+      const recipients = all
+        .filter(record => record.kind === "members" && record.role === "owner" && typeof record.email === "string")
+        .map(record => record.email as string);
+      return {
+        response: { action: input.action, date: event.date, actualStart: event.actualStart, actualEnd: null, actualEndDate: null },
+        notification: {
+          recipients,
+          employeeName: `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim() || employee.nickname || "Zaposleni",
+          action: input.action,
+          date: now.date,
+          time: now.time,
+        } satisfies AttendanceEmailEvent,
+      };
     }
 
     const open = mine.filter(event => !event.actualEnd && event.date >= previousDay(now.date) && event.date <= now.date)
@@ -371,13 +407,31 @@ router.post("/kiosk/unplanned-punch", async (req, res): Promise<void> => {
     await audit(c, req.hr.userId, "Odlazak van rasporeda", "unplannedAttendance", updated.id,
       { actualStart: open.actualStart, actualEnd: null },
       { actualStart: updated.actualStart, actualEnd: updated.actualEnd, actualEndDate: updated.actualEndDate });
+    const recipients = all
+      .filter(record => record.kind === "members" && record.role === "owner" && typeof record.email === "string")
+      .map(record => record.email as string);
     return {
-      action: input.action, date: updated.date, actualStart: updated.actualStart,
-      actualEnd: updated.actualEnd, actualEndDate: updated.actualEndDate,
+      response: {
+        action: input.action, date: updated.date, actualStart: updated.actualStart,
+        actualEnd: updated.actualEnd, actualEndDate: updated.actualEndDate,
+      },
+      notification: {
+        recipients,
+        employeeName: `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim() || employee.nickname || "Zaposleni",
+        action: input.action,
+        date: now.date,
+        time: now.time,
+      } satisfies AttendanceEmailEvent,
     };
   });
+  try {
+    await sendAttendanceNotifications(result.notification);
+  } catch (error) {
+    req.log.warn({ status: error instanceof GmailNotificationError ? error.status : undefined },
+      "Could not send Gmail attendance notification");
+  }
   res.setHeader("Cache-Control", "no-store, private");
-  res.json(PunchKioskUnplannedAttendanceResponse.parse(result));
+  res.json(PunchKioskUnplannedAttendanceResponse.parse(result.response));
 });
 
 router.get("/attendance/unplanned", async (req, res): Promise<void> => {

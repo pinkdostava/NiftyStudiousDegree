@@ -12,6 +12,7 @@
     "test:kiosk": "tsx --test tests/hr-kiosk-pin.test.ts",
     "test:attendance-alerts": "tsx --test tests/hr-attendance-alerts.test.ts",
     "test:attendance-history": "tsx --test tests/hr-attendance-history.test.ts",
+    "test:email-notifications": "tsx --test tests/hr-email-notifications.test.ts",
     "test:unplanned-attendance": "tsx --test tests/hr-unplanned-attendance.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
