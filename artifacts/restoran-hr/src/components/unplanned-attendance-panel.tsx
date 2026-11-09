@@ -11,6 +11,7 @@ import { useWs } from '@/components/app-shell';
 import { useHrMutations, useUnplannedAttendance } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
 import { errorMessage, fmtDate, fullName } from '@/lib/hr';
+import { orderShiftTypes } from '@/components/sector-schedule';
 
 function nextDate(date: string) {
   return new Date(Date.parse(`${date}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -24,7 +25,7 @@ function ReviewItem({ item }: { item: UnplannedAttendanceReview }) {
   const [departmentId, setDepartmentId] = useState(item.departmentId ?? '');
   const [endTime, setEndTime] = useState('');
   const [endDate, setEndDate] = useState(item.date);
-  const workShifts = ws.shiftTypes.filter(shift => shift.category === 'work');
+  const workShifts = orderShiftTypes(ws.shiftTypes).filter(shift => shift.category === 'work');
   const selectedShiftTypeId = shiftTypeId || item.suggestedShiftTypeId || workShifts[0]?.id || '';
   const employee = ws.employees.find(person => person.id === item.employeeId);
   const selectedDepartmentId = departmentId || employee?.departmentId || ws.departments[0]?.id || '';
