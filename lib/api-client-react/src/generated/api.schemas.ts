@@ -8,6 +8,25 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface HrAssistantMessageInput {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  question: string;
+  /**
+     * Optional previous user question
+     * @maxLength 1000
+     */
+  previousQuestion?: string;
+}
+
+export interface HrAssistantMessage {
+  answer: string;
+  /** @nullable */
+  period: string | null;
+}
+
 export type SalaryChangeInputPayMode = typeof SalaryChangeInputPayMode[keyof typeof SalaryChangeInputPayMode];
 
 

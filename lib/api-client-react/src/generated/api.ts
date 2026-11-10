@@ -41,6 +41,8 @@ import type {
   GetScheduleParams,
   GetShiftRequestsParams,
   HealthStatus,
+  HrAssistantMessage,
+  HrAssistantMessageInput,
   KioskPunchInput,
   KioskPunchResult,
   KioskShiftRequest,
@@ -2889,6 +2891,91 @@ export function useGetAnalytics<TData = Awaited<ReturnType<typeof getAnalytics>>
 
 
 
+
+export const getAskHrAssistantUrl = () => {
+
+
+
+
+  return `/api/hr/assistant`
+}
+
+/**
+ * Owner/manager-only, read-only Claude assistant. Uses server-side HR data tools; conversations are not persisted.
+ */
+export const askHrAssistant = async (hrAssistantMessageInput: HrAssistantMessageInput, options?: Parameters<typeof customFetch>[1]): Promise<HrAssistantMessage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HrAssistantMessage>(getAskHrAssistantUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(hrAssistantMessageInput)
+  }
+);}
+
+
+
+
+
+export const getAskHrAssistantMutationKey = () => ['askHrAssistant'] as const;
+
+export const getAskHrAssistantMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askHrAssistant>>, TError,AskHrAssistantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof askHrAssistant>>, TError,AskHrAssistantMutationVariables, TContext> => {
+
+const mutationKey = getAskHrAssistantMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askHrAssistant>>, AskHrAssistantMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  askHrAssistant(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskHrAssistantMutationResult = NonNullable<Awaited<ReturnType<typeof askHrAssistant>>>
+    export type AskHrAssistantMutationBody = BodyType<HrAssistantMessageInput>
+    export type AskHrAssistantMutationError = ErrorType<void>
+    export type AskHrAssistantMutationVariables = {data: BodyType<HrAssistantMessageInput>}
+
+    export const useAskHrAssistant = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askHrAssistant>>, TError,AskHrAssistantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof askHrAssistant>>,
+        TError,
+        AskHrAssistantMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAskHrAssistantMutationOptions(options), queryClient);
+    }
 
 export const getDistributeShortageUrl = () => {
 

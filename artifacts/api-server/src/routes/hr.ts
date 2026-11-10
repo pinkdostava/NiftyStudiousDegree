@@ -17,6 +17,7 @@ import utilityRoutes from "./hr-utilities";
 import dossierRoutes from "./hr-dossier";
 import sheetsRoutes from "./hr-sheets";
 import kioskRoutes from "./hr-kiosk";
+import assistantRoutes from "./hr-assistant";
 
 const router: IRouter = Router();
 router.use(hrAuth);
@@ -40,6 +41,7 @@ router.use((req, res, next) => {
   }
   next();
 });
+router.use(assistantRoutes);
 router.use(recordRoutes);
 router.use(utilityRoutes);
 router.use(dossierRoutes);

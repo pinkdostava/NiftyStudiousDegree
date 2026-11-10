@@ -59,6 +59,8 @@ export * from './hourRowDaysItem';
 export * from './hourRowPayBreakdown';
 export * from './hourRowPayBreakdownDailySectorWagesItem';
 export * from './hourRowPayBreakdownLoanDetailsItem';
+export * from './hrAssistantMessage';
+export * from './hrAssistantMessageInput';
 export * from './kioskEmployee';
 export * from './kioskPunchInput';
 export * from './kioskPunchInputAction';
