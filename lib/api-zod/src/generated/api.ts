@@ -516,6 +516,8 @@ export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndRegExp = new R
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const verifyKioskEmployeeResponseShiftRequestsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const verifyKioskEmployeeResponseShiftRequestsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseTeamWishesItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseTeamWishesItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
 export const VerifyKioskEmployeeResponse = zod.object({
@@ -574,6 +576,13 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "status": zod.enum(['new', 'reviewed']),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable()
+})),
+  "teamWishes": zod.array(zod.object({
+  "date": zod.string().regex(verifyKioskEmployeeResponseTeamWishesItemDateRegExp),
+  "endDate": zod.string().regex(verifyKioskEmployeeResponseTeamWishesItemEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable()
 }))
 })
 

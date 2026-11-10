@@ -27,7 +27,7 @@ import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, m
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
 import { sendAttendanceNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
-import { assertShiftRequestRangeAllowed, kioskShiftRequestView } from "../lib/hr-shift-requests";
+import { assertShiftRequestRangeAllowed, kioskShiftRequestView, kioskTeamWishes } from "../lib/hr-shift-requests";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
@@ -213,6 +213,7 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
     .sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
       String(b.submittedAt).localeCompare(String(a.submittedAt)))
     .map(kioskShiftRequestView);
+  const teamWishes = kioskTeamWishes(all, employee.id, now.date);
   const shiftOptions = all
     .filter(record => record.kind === "shiftTypes" && record.category === "work")
     .sort((a, b) => {
@@ -240,6 +241,7 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
     shifts,
     shiftOptions,
     shiftRequests,
+    teamWishes,
     canClockUnscheduled: shifts.length === 0 && canStartUnplannedAttendance(employee.id, now.date, all, schedule, unplanned),
     unplannedPunch: openUnplanned,
   };

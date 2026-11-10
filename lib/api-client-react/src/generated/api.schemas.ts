@@ -442,6 +442,30 @@ export interface KioskUnplannedPunch {
   canClockOut: boolean;
 }
 
+export type KioskTeamWishRequestType = typeof KioskTeamWishRequestType[keyof typeof KioskTeamWishRequestType];
+
+
+export const KioskTeamWishRequestType = {
+  shift: 'shift',
+  off_day: 'off_day',
+  vacation: 'vacation',
+} as const;
+
+export interface KioskTeamWish {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  endDate: string | null;
+  requestType: KioskTeamWishRequestType;
+  /** @nullable */
+  shiftName: string | null;
+  /** @nullable */
+  shiftCode: string | null;
+}
+
 export interface KioskVerifyResult {
   employee: KioskEmployee;
   shifts: KioskShift[];
@@ -449,6 +473,7 @@ export interface KioskVerifyResult {
   unplannedPunch: KioskUnplannedPunch | null;
   shiftOptions: KioskShiftOption[];
   shiftRequests: KioskShiftRequest[];
+  teamWishes: KioskTeamWish[];
 }
 
 export type KioskPunchInputAction = typeof KioskPunchInputAction[keyof typeof KioskPunchInputAction];

@@ -8,6 +8,7 @@ import type { KioskEmployee } from './kioskEmployee';
 import type { KioskShift } from './kioskShift';
 import type { KioskShiftOption } from './kioskShiftOption';
 import type { KioskShiftRequest } from './kioskShiftRequest';
+import type { KioskTeamWish } from './kioskTeamWish';
 import type { KioskUnplannedPunch } from './kioskUnplannedPunch';
 
 export interface KioskVerifyResult {
@@ -17,4 +18,5 @@ export interface KioskVerifyResult {
   unplannedPunch: KioskUnplannedPunch | null;
   shiftOptions: KioskShiftOption[];
   shiftRequests: KioskShiftRequest[];
+  teamWishes: KioskTeamWish[];
 }

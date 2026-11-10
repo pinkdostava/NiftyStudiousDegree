@@ -33,6 +33,24 @@ export function assertShiftRequestRangeAllowed(
   }
 }
 
+export function kioskTeamWishes(requests: Data[], employeeId: string, today: string) {
+  const lastAllowedDay = nextMonthLastDay(today);
+  return requests
+    .filter(request => request.kind === "shiftRequests" && String(request.employeeId) !== employeeId)
+    .filter(request => String(request.date) <= lastAllowedDay && String(request.endDate ?? request.date) >= today)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+    .flatMap(request => {
+      if (!["shift", "off_day", "vacation"].includes(String(request.requestType))) return [];
+      return [{
+        date: String(request.date),
+        endDate: typeof request.endDate === "string" ? request.endDate : null,
+        requestType: request.requestType as ShiftRequestType,
+        shiftName: request.shiftName ? String(request.shiftName) : null,
+        shiftCode: request.shiftCode ? String(request.shiftCode) : null,
+      }];
+    });
+}
+
 export function kioskShiftRequestView(request: Data) {
   return {
     id: String(request.id),

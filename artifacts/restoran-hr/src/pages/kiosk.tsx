@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateKioskShiftRequest, usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
-import type { KioskEmployee, KioskShift, KioskShiftRequest, KioskShiftRequestInputRequestType, KioskVerifyResult } from '@workspace/api-client-react';
+import type { KioskEmployee, KioskShift, KioskShiftRequest, KioskShiftRequestInputRequestType, KioskTeamWish, KioskVerifyResult } from '@workspace/api-client-react';
 import { CalendarDays, KeyRound, LogOut, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,6 +65,58 @@ function RequestCard({ request }: { request: KioskShiftRequest }) {
   );
 }
 
+function teamWishLabel(wish: KioskTeamWish) {
+  if (wish.requestType === 'shift') {
+    return `Smena: ${wish.shiftCode ? `${wish.shiftCode} · ` : ''}${wish.shiftName ?? 'željena smena'}`;
+  }
+  return wish.requestType === 'off_day' ? 'Slobodan dan' : 'Godišnji odmor';
+}
+
+function TeamWishList({ wishes, startDate, endDate }: {
+  wishes: KioskTeamWish[];
+  startDate: string;
+  endDate: string;
+}) {
+  const matching = wishes.filter(wish =>
+    wish.date <= endDate && (wish.endDate ?? wish.date) >= startDate);
+  const periodLabel = startDate === endDate
+    ? fmtDate(startDate)
+    : `${fmtDate(startDate)}–${fmtDate(endDate)}`;
+
+  return (
+    <section className="rounded-xl border bg-slate-50/80 p-3 sm:col-span-2" aria-labelledby="kiosk-team-wishes-title" data-testid="section-kiosk-team-wishes">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 id="kiosk-team-wishes-title" className="text-sm font-semibold">Želje drugih zaposlenih · bez imena</h4>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${matching.length ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`} data-testid="text-kiosk-team-wish-match-count">
+          {matching.length ? `${matching.length} za izabrani period` : 'Nema želja za period'}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Pregled za {periodLabel}. Prikazuju se samo datumi i vrste želja, bez imena i napomena; ovo nije potvrđen raspored.
+      </p>
+      {wishes.length ? (
+        <ul className="mt-3 max-h-56 space-y-1.5 overflow-y-auto overscroll-contain pr-1" aria-label="Anonimne želje zaposlenih" data-testid="list-kiosk-team-wishes">
+          {wishes.map((wish, index) => {
+            const overlaps = wish.date <= endDate && (wish.endDate ?? wish.date) >= startDate;
+            return (
+              <li key={`${wish.date}-${wish.endDate ?? ''}-${wish.requestType}-${wish.shiftCode ?? ''}-${index}`}
+                className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm ${overlaps ? 'border-amber-200 bg-amber-50' : 'bg-white'}`}
+                data-testid={`item-kiosk-team-wish-${index}`}>
+                <span className="font-medium tnum">{requestDateLabel(wish.date, wish.endDate)}</span>
+                <span className="text-muted-foreground">{teamWishLabel(wish)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mt-3 rounded-lg border border-dashed bg-white px-3 py-4 text-center text-sm text-muted-foreground" data-testid="empty-kiosk-team-wishes">
+          Još nema unetih želja drugih zaposlenih za tekući i naredni mesec.
+        </p>
+      )}
+    </section>
+  );
+}
+
 function ShiftCard({ shift, onPunch, busy }: {
   shift: KioskShift;
   onPunch: (shift: KioskShift, action: 'start' | 'end') => void;
@@ -119,11 +171,19 @@ export default function KioskPage() {
   const [requestShiftId, setRequestShiftId] = useState('');
   const [requestNote, setRequestNote] = useState('');
 
+  const resetRequestDraft = () => {
+    setRequestDate(belgradeDateValue());
+    setRequestEndDate(belgradeDateValue());
+    setRequestType('shift');
+    setRequestShiftId('');
+    setRequestNote('');
+  };
   const resetToPin = () => {
     setPin('');
     setVerified(null);
     setError('');
     setSuccess('');
+    resetRequestDraft();
   };
   const verifyEmployee = (event: FormEvent) => {
     event.preventDefault();
@@ -198,6 +258,7 @@ export default function KioskPage() {
     queryClient.clear();
     setPin('');
     setVerified(null);
+    resetRequestDraft();
     void signOut({ redirectUrl: `${basePath}/sign-in` });
   };
 
@@ -330,6 +391,11 @@ export default function KioskPage() {
                     </SelectContent>
                   </Select>
                 </div>
+                <TeamWishList
+                  wishes={verified.teamWishes}
+                  startDate={requestDate}
+                  endDate={requestType === 'vacation' ? requestEndDate : requestDate}
+                />
                 {requestType === 'shift' && (
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="kiosk-request-shift">Željena smena</Label>

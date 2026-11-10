@@ -3,7 +3,7 @@ import test from "node:test";
 
 process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/test";
 
-const { assertShiftRequestDateAllowed, assertShiftRequestRangeAllowed, nextMonthLastDay } =
+const { assertShiftRequestDateAllowed, assertShiftRequestRangeAllowed, kioskTeamWishes, nextMonthLastDay } =
   await import("../src/lib/hr-shift-requests.ts");
 const { redact } = await import("../src/routes/hr-records.ts");
 
@@ -34,4 +34,22 @@ test("schedule wishes are excluded from non-owner HR workspace records", () => {
   assert.equal(redact([request], "owner").length, 1);
   assert.deepEqual(redact([request], "manager"), []);
   assert.deepEqual(redact([request], "viewer"), []);
+});
+
+test("shared kiosk wishes show only current colleague request details without identity or notes", () => {
+  const wishes = kioskTeamWishes([
+    { id: "self-secret", kind: "shiftRequests", employeeId: "employee-1", date: "2026-11-20", requestType: "shift", shiftName: "Večernja", shiftCode: "II", note: "private" },
+    { id: "colleague-secret", kind: "shiftRequests", employeeId: "employee-2", date: "2026-11-21", endDate: "2026-11-22", requestType: "vacation", shiftName: null, shiftCode: null, note: "private", employeeName: "Private Name" },
+    { kind: "shiftRequests", employeeId: "employee-3", date: "2026-11-09", requestType: "off_day" },
+    { kind: "shiftRequests", employeeId: "employee-4", date: "2027-01-01", requestType: "off_day" },
+  ], "employee-1", "2026-11-10");
+
+  assert.deepEqual(wishes, [{
+    date: "2026-11-21",
+    endDate: "2026-11-22",
+    requestType: "vacation",
+    shiftName: null,
+    shiftCode: null,
+  }]);
+  assert.deepEqual(Object.keys(wishes[0]).sort(), ["date", "endDate", "requestType", "shiftCode", "shiftName"]);
 });

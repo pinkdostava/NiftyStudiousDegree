@@ -71,6 +71,8 @@ export * from './kioskShiftRequestInput';
 export * from './kioskShiftRequestInputRequestType';
 export * from './kioskShiftRequestRequestType';
 export * from './kioskShiftRequestStatus';
+export * from './kioskTeamWish';
+export * from './kioskTeamWishRequestType';
 export * from './kioskUnplannedPunch';
 export * from './kioskUnplannedPunchInput';
 export * from './kioskUnplannedPunchInputAction';
