@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse, GetShiftRequestsQueryParams, GetShiftRequestsResponse, ReviewShiftRequestParams, ReviewShiftRequestResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, defaultSettings, monthValid, dateValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
@@ -11,6 +11,7 @@ import { buildAttendanceHistory } from "../lib/hr-attendance-history";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
 import { saveCell } from "../lib/hr-schedule";
 import { SLAVA_SHIFT_ID, withSlavaSchedule } from "../lib/hr-slava";
+import { ownerShiftRequestView } from "../lib/hr-shift-requests";
 import recordRoutes from "./hr-records";
 import utilityRoutes from "./hr-utilities";
 import dossierRoutes from "./hr-dossier";
@@ -76,6 +77,51 @@ router.get("/attendance-history", async (req, res): Promise<void> => {
     : { ...filters, fromDate: startDate, toDate: endDate });
   res.setHeader("Cache-Control", "no-store, private");
   res.json(GetAttendanceHistoryResponse.parse(result));
+});
+router.get("/shift-requests", async (req, res): Promise<void> => {
+  owner(req);
+  const filters = GetShiftRequestsQueryParams.parse(req.query);
+  if (filters.month && !monthValid(filters.month)) throw new HrError(400, "Izaberite ispravan mesec.");
+  const monthStart = filters.month ? `${filters.month}-01` : undefined;
+  const monthEnd = filters.month
+    ? new Date(Date.UTC(Number(filters.month.slice(0, 4)), Number(filters.month.slice(5, 7)), 0)).toISOString().slice(0, 10)
+    : undefined;
+  const all = await records();
+  const employees = new Map(all.filter(record => record.kind === "employees").map(employee => [employee.id, employee]));
+  const departments = new Map(all.filter(record => record.kind === "departments").map(department => [department.id, department]));
+  const result = all.filter(record => record.kind === "shiftRequests" &&
+      (!filters.month || String(record.date) <= monthEnd! && String(record.endDate ?? record.date) >= monthStart!) &&
+      (!filters.status || record.status === filters.status))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
+      String(a.submittedAt).localeCompare(String(b.submittedAt)))
+    .map(request => ownerShiftRequestView(request, employees, departments));
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(GetShiftRequestsResponse.parse(result));
+});
+router.post("/shift-requests/:id/review", async (req, res): Promise<void> => {
+  owner(req);
+  const { id } = ReviewShiftRequestParams.parse(req.params);
+  const result = await atomic(async c => {
+    const all = await records(c);
+    const request = all.find(record => record.kind === "shiftRequests" && record.id === id);
+    if (!request) throw new HrError(404, "Želja za raspored nije pronađena.");
+    let saved = request;
+    if (request.status !== "reviewed") {
+      saved = await putRecord(c, "shiftRequests", {
+        ...request,
+        status: "reviewed",
+        reviewedAt: new Date().toISOString(),
+        reviewedBy: req.hr.userId,
+      });
+      await audit(c, req.hr.userId, "Označena želja kao pregledana", "shiftRequests", saved.id,
+        { status: request.status }, { status: saved.status, reviewedAt: saved.reviewedAt });
+    }
+    const employees = new Map(all.filter(record => record.kind === "employees").map(employee => [employee.id, employee]));
+    const departments = new Map(all.filter(record => record.kind === "departments").map(department => [department.id, department]));
+    return ownerShiftRequestView(saved, employees, departments);
+  });
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(ReviewShiftRequestResponse.parse(result));
 });
 router.get("/schedule", async (req, res) => {
   const { month } = GetScheduleQueryParams.parse(req.query);

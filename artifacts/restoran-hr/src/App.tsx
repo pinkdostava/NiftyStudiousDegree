@@ -24,6 +24,7 @@ import ReportsPage from '@/pages/reports';
 import SettingsPage from '@/pages/settings';
 import GoogleSheetsPage from '@/pages/google-sheets';
 import SetupPage from '@/pages/setup';
+import ShiftRequestsPage from '@/pages/shift-requests';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true } } });
 
@@ -153,6 +154,7 @@ function PrivateApp() {
               <Route path="/departments" component={DepartmentsPage} />
               <Route path="/schedule" component={SchedulePage} />
               <Route path="/attendance" component={AttendanceHistoryPage} />
+              <Route path="/shift-requests" component={ShiftRequestsPage} />
               <Route path="/leaves" component={LeavesPage} />
               <Route path="/payroll" component={PayrollPage} />
               <Route path="/reports" component={ReportsPage} />

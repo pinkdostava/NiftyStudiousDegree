@@ -30,6 +30,7 @@ const NAV = [
   { href: '/departments', label: 'Sektori', icon: Layers },
   { href: '/schedule', label: 'Raspored', icon: CalendarRange },
   { href: '/attendance', label: 'Čekiranja', icon: Clock3 },
+  { href: '/shift-requests', label: 'Želje za smene', icon: CalendarRange, ownerOnly: true },
   { href: '/leaves', label: 'Odsustva', icon: Plane },
   { href: '/payroll', label: 'Plate', icon: Wallet },
   { href: '/reports', label: 'Izveštaji', icon: BarChart3 },
@@ -49,7 +50,7 @@ export function useSignOut() {
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const [loc] = useLocation();
   const ws = useWs();
-  const navItems = NAV;
+  const navItems = NAV.filter(item => !('ownerOnly' in item) || !item.ownerOnly || ws.role === 'owner');
   return (
     <nav className="flex flex-col gap-0.5">
       {navItems.map((n) => {

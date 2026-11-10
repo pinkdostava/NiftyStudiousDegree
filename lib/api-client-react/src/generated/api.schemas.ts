@@ -179,6 +179,127 @@ export interface KioskShift {
   canClockOut: boolean;
 }
 
+export interface KioskShiftOption {
+  id: string;
+  name: string;
+  code: string;
+  start: string;
+  end: string;
+}
+
+export type KioskShiftRequestRequestType = typeof KioskShiftRequestRequestType[keyof typeof KioskShiftRequestRequestType];
+
+
+export const KioskShiftRequestRequestType = {
+  shift: 'shift',
+  off_day: 'off_day',
+  vacation: 'vacation',
+} as const;
+
+export type KioskShiftRequestStatus = typeof KioskShiftRequestStatus[keyof typeof KioskShiftRequestStatus];
+
+
+export const KioskShiftRequestStatus = {
+  new: 'new',
+  reviewed: 'reviewed',
+} as const;
+
+export interface KioskShiftRequest {
+  id: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  endDate: string | null;
+  requestType: KioskShiftRequestRequestType;
+  /** @nullable */
+  shiftTypeId: string | null;
+  /** @nullable */
+  shiftName: string | null;
+  /** @nullable */
+  shiftCode: string | null;
+  note: string;
+  status: KioskShiftRequestStatus;
+  submittedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+}
+
+export type KioskShiftRequestInputRequestType = typeof KioskShiftRequestInputRequestType[keyof typeof KioskShiftRequestInputRequestType];
+
+
+export const KioskShiftRequestInputRequestType = {
+  shift: 'shift',
+  off_day: 'off_day',
+  vacation: 'vacation',
+} as const;
+
+export interface KioskShiftRequestInput {
+  employeeId: string;
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  endDate: string | null;
+  requestType: KioskShiftRequestInputRequestType;
+  /** @nullable */
+  shiftTypeId: string | null;
+  /** @maxLength 500 */
+  note: string;
+}
+
+export type ShiftRequestRequestType = typeof ShiftRequestRequestType[keyof typeof ShiftRequestRequestType];
+
+
+export const ShiftRequestRequestType = {
+  shift: 'shift',
+  off_day: 'off_day',
+  vacation: 'vacation',
+} as const;
+
+export type ShiftRequestStatus = typeof ShiftRequestStatus[keyof typeof ShiftRequestStatus];
+
+
+export const ShiftRequestStatus = {
+  new: 'new',
+  reviewed: 'reviewed',
+} as const;
+
+export interface ShiftRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  nickname: string;
+  /** @nullable */
+  departmentName: string | null;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  endDate: string | null;
+  requestType: ShiftRequestRequestType;
+  /** @nullable */
+  shiftTypeId: string | null;
+  /** @nullable */
+  shiftName: string | null;
+  /** @nullable */
+  shiftCode: string | null;
+  note: string;
+  status: ShiftRequestStatus;
+  submittedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+  version: number;
+}
+
 export type AttendanceAlertAlertType = typeof AttendanceAlertAlertType[keyof typeof AttendanceAlertAlertType];
 
 
@@ -326,6 +447,8 @@ export interface KioskVerifyResult {
   shifts: KioskShift[];
   canClockUnscheduled: boolean;
   unplannedPunch: KioskUnplannedPunch | null;
+  shiftOptions: KioskShiftOption[];
+  shiftRequests: KioskShiftRequest[];
 }
 
 export type KioskPunchInputAction = typeof KioskPunchInputAction[keyof typeof KioskPunchInputAction];
@@ -1321,6 +1444,22 @@ export const GetAttendanceHistoryContractType = {
   temporary: 'temporary',
   student: 'student',
   other: 'other',
+} as const;
+
+export type GetShiftRequestsParams = {
+/**
+ * @pattern ^\d{4}-(0[1-9]|1[0-2])$
+ */
+month?: string;
+status?: GetShiftRequestsStatus;
+};
+
+export type GetShiftRequestsStatus = typeof GetShiftRequestsStatus[keyof typeof GetShiftRequestsStatus];
+
+
+export const GetShiftRequestsStatus = {
+  new: 'new',
+  reviewed: 'reviewed',
 } as const;
 
 export type GetHrSheetsMetadataParams = {

@@ -1,0 +1,63 @@
+import { dateValid, HrError, type Data } from "./hr-store";
+
+export type ShiftRequestType = "shift" | "off_day" | "vacation";
+export type ShiftRequestStatus = "new" | "reviewed";
+
+export function nextMonthLastDay(today: string): string {
+  const [year, month] = today.split("-").map(Number);
+  return new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+}
+
+export function assertShiftRequestDateAllowed(date: string, today: string): void {
+  if (!dateValid(date) || !dateValid(today)) {
+    throw new HrError(400, "Izaberite ispravan datum želje.");
+  }
+  if (date < today || date > nextMonthLastDay(today)) {
+    throw new HrError(400, "Želju možete uneti za današnji datum ili neki datum do kraja narednog meseca.");
+  }
+}
+
+export function assertShiftRequestRangeAllowed(
+  date: string,
+  endDate: string | null,
+  requestType: ShiftRequestType,
+  today: string,
+): void {
+  assertShiftRequestDateAllowed(date, today);
+  if (requestType === "vacation") {
+    if (!endDate) throw new HrError(400, "Unesite i poslednji dan željenog odmora.");
+    assertShiftRequestDateAllowed(endDate, today);
+    if (endDate < date) throw new HrError(400, "Poslednji dan odmora ne može biti pre prvog.");
+  } else if (endDate !== null) {
+    throw new HrError(400, "Raspon datuma se koristi samo za želju za godišnji odmor.");
+  }
+}
+
+export function kioskShiftRequestView(request: Data) {
+  return {
+    id: String(request.id),
+    date: String(request.date),
+    endDate: typeof request.endDate === "string" ? request.endDate : null,
+    requestType: request.requestType as ShiftRequestType,
+    shiftTypeId: request.shiftTypeId ? String(request.shiftTypeId) : null,
+    shiftName: request.shiftName ? String(request.shiftName) : null,
+    shiftCode: request.shiftCode ? String(request.shiftCode) : null,
+    note: String(request.note ?? ""),
+    status: (request.status === "reviewed" ? "reviewed" : "new") as ShiftRequestStatus,
+    submittedAt: String(request.submittedAt),
+    reviewedAt: typeof request.reviewedAt === "string" ? request.reviewedAt : null,
+  };
+}
+
+export function ownerShiftRequestView(request: Data, employees: Map<string, Data>, departments: Map<string, Data>) {
+  const employee = employees.get(String(request.employeeId));
+  const department = employee && departments.get(String(employee.departmentId));
+  return {
+    ...kioskShiftRequestView(request),
+    employeeId: String(request.employeeId),
+    employeeName: employee ? `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim() : "Bivši zaposleni",
+    nickname: String(employee?.nickname ?? ""),
+    departmentName: department ? String(department.name) : null,
+    version: Number(request.version ?? 1),
+  };
+}

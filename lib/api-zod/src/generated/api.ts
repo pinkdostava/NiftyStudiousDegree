@@ -514,6 +514,8 @@ export const verifyKioskEmployeeResponseUnplannedPunchOneDateRegExp = new RegExp
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualStartRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseShiftRequestsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseShiftRequestsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
 export const VerifyKioskEmployeeResponse = zod.object({
@@ -552,7 +554,124 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "actualEndDate": zod.string().regex(verifyKioskEmployeeResponseUnplannedPunchOneActualEndDateRegExp).nullable(),
   "status": zod.enum(['open', 'awaiting_confirmation']),
   "canClockOut": zod.boolean()
-}),zod.null()])
+}),zod.null()]),
+  "shiftOptions": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "code": zod.string(),
+  "start": zod.string(),
+  "end": zod.string()
+})),
+  "shiftRequests": zod.array(zod.object({
+  "id": zod.string(),
+  "date": zod.string().regex(verifyKioskEmployeeResponseShiftRequestsItemDateRegExp),
+  "endDate": zod.string().regex(verifyKioskEmployeeResponseShiftRequestsItemEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftTypeId": zod.string().nullable(),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable(),
+  "note": zod.string(),
+  "status": zod.enum(['new', 'reviewed']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
+})
+
+
+export const createKioskShiftRequestBodyPinRegExp = new RegExp('^[0-9]{6}$');
+export const createKioskShiftRequestBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createKioskShiftRequestBodyEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createKioskShiftRequestBodyNoteMax = 500;
+
+
+
+export const CreateKioskShiftRequestBody = zod.object({
+  "employeeId": zod.string(),
+  "pin": zod.string().regex(createKioskShiftRequestBodyPinRegExp),
+  "date": zod.string().regex(createKioskShiftRequestBodyDateRegExp),
+  "endDate": zod.string().regex(createKioskShiftRequestBodyEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftTypeId": zod.string().nullable(),
+  "note": zod.string().max(createKioskShiftRequestBodyNoteMax)
+})
+
+export const createKioskShiftRequestResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createKioskShiftRequestResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const CreateKioskShiftRequestResponse = zod.object({
+  "id": zod.string(),
+  "date": zod.string().regex(createKioskShiftRequestResponseDateRegExp),
+  "endDate": zod.string().regex(createKioskShiftRequestResponseEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftTypeId": zod.string().nullable(),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable(),
+  "note": zod.string(),
+  "status": zod.enum(['new', 'reviewed']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+})
+
+
+export const getShiftRequestsQueryMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
+
+
+export const GetShiftRequestsQueryParams = zod.object({
+  "month": zod.coerce.string().regex(getShiftRequestsQueryMonthRegExp).optional(),
+  "status": zod.enum(['new', 'reviewed']).optional()
+})
+
+export const getShiftRequestsResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getShiftRequestsResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetShiftRequestsResponseItem = zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "nickname": zod.string(),
+  "departmentName": zod.string().nullable(),
+  "date": zod.string().regex(getShiftRequestsResponseDateRegExp),
+  "endDate": zod.string().regex(getShiftRequestsResponseEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftTypeId": zod.string().nullable(),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable(),
+  "note": zod.string(),
+  "status": zod.enum(['new', 'reviewed']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "version": zod.number().int()
+})
+export const GetShiftRequestsResponse = zod.array(GetShiftRequestsResponseItem)
+
+
+export const ReviewShiftRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reviewShiftRequestResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const reviewShiftRequestResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ReviewShiftRequestResponse = zod.object({
+  "id": zod.string(),
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "nickname": zod.string(),
+  "departmentName": zod.string().nullable(),
+  "date": zod.string().regex(reviewShiftRequestResponseDateRegExp),
+  "endDate": zod.string().regex(reviewShiftRequestResponseEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftTypeId": zod.string().nullable(),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable(),
+  "note": zod.string(),
+  "status": zod.enum(['new', 'reviewed']),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "version": zod.number().int()
 })
 
 

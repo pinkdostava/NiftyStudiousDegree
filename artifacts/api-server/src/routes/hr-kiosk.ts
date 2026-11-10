@@ -11,6 +11,8 @@ import {
   ConfirmUnplannedAttendanceParams,
   ConfirmUnplannedAttendanceBody,
   ConfirmUnplannedAttendanceResponse,
+  CreateKioskShiftRequestBody,
+  CreateKioskShiftRequestResponse,
   SetEmployeeAttendancePinParams,
   SetEmployeeAttendancePinBody,
   SetEmployeeAttendancePinResponse,
@@ -25,6 +27,7 @@ import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, m
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
 import { sendAttendanceNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
+import { assertShiftRequestRangeAllowed, kioskShiftRequestView } from "../lib/hr-shift-requests";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
@@ -204,14 +207,85 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
   const unplanned = await records(undefined, "unplannedAttendance");
   const shifts = kioskShifts(employee.id, now.date, now.time, all, schedule, unplanned);
   const openUnplanned = kioskUnplannedPunch(employee.id, now.date, unplanned);
+  const shiftRequests = all
+    .filter(record => record.kind === "shiftRequests")
+    .filter(request => request.employeeId === employee.id)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
+      String(b.submittedAt).localeCompare(String(a.submittedAt)))
+    .map(kioskShiftRequestView);
+  const shiftOptions = all
+    .filter(record => record.kind === "shiftTypes" && record.category === "work")
+    .sort((a, b) => {
+      const rank = (shift: Data) => {
+        const label = `${shift.code ?? ""} ${shift.name ?? ""}`.normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        if (/^(?:i\b|1(?:\.|$)|.*\bprv)/.test(label)) return 0;
+        if (/^(?:ii\b|2(?:\.|$)|.*\bdrug)/.test(label)) return 1;
+        if (/^(?:iii\b|3(?:\.|$)|.*\btrec)/.test(label)) return 2;
+        return 3;
+      };
+      return rank(a) - rank(b) ||
+        String(a.start ?? "").localeCompare(String(b.start ?? "")) ||
+        String(a.name ?? "").localeCompare(String(b.name ?? ""), "sr-Latn");
+    })
+    .map(shift => ({
+      id: String(shift.id),
+      name: String(shift.name),
+      code: String(shift.code),
+      start: String(shift.start),
+      end: String(shift.end),
+    }));
   const result = {
     employee: kioskEmployee(employee),
     shifts,
+    shiftOptions,
+    shiftRequests,
     canClockUnscheduled: shifts.length === 0 && canStartUnplannedAttendance(employee.id, now.date, all, schedule, unplanned),
     unplannedPunch: openUnplanned,
   };
   res.setHeader("Cache-Control", "no-store, private");
   res.json(VerifyKioskEmployeeResponse.parse(result));
+});
+
+router.post("/kiosk/shift-requests", async (req, res): Promise<void> => {
+  if (req.hr.role !== "kiosk") throw new HrError(403, "Samo nalog za čekiranje može da šalje želje za raspored.");
+  const input = CreateKioskShiftRequestBody.parse(req.body);
+  const saved = await atomic(async c => {
+    const employee = await verifyEmployee(req.hr.userId, input.employeeId, input.pin, c);
+    const today = belgradeNow().date;
+    assertShiftRequestRangeAllowed(input.date, input.endDate, input.requestType, today);
+    const all = await records(c);
+    const shift = input.requestType === "shift"
+      ? all.find(record => record.kind === "shiftTypes" && record.id === input.shiftTypeId && record.category === "work")
+      : undefined;
+    if (input.requestType === "shift" && !shift) {
+      throw new HrError(400, "Izaberite važeću radnu smenu.");
+    }
+    if (input.requestType !== "shift" && input.shiftTypeId !== null) {
+      throw new HrError(400, "Smena se bira samo za želju za radnom smenom.");
+    }
+    const request = await putRecord(c, "shiftRequests", {
+      id: randomUUID(),
+      employeeId: employee.id,
+      date: input.date,
+      endDate: input.endDate,
+      requestType: input.requestType,
+      shiftTypeId: shift?.id ?? null,
+      shiftName: shift?.name ?? null,
+      shiftCode: shift?.code ?? null,
+      note: input.note.trim(),
+      status: "new",
+      submittedAt: new Date().toISOString(),
+      reviewedAt: null,
+      reviewedBy: null,
+    });
+    await audit(c, req.hr.userId, "Poslata želja za raspored", "shiftRequests", request.id, null, {
+      employeeId: employee.id, date: request.date, requestType: request.requestType,
+    });
+    return kioskShiftRequestView(request);
+  });
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(CreateKioskShiftRequestResponse.parse(saved));
 });
 
 router.get("/kiosk/photo/:employeeId/:token", async (req, res) => {

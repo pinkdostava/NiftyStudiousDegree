@@ -101,6 +101,7 @@ export function redact(all: Data[], role: string): Data[] {
     }
     return out;
   }).filter(r => role === "owner" || !["members", "adjustments", "payrollPayments", "employeeLoans", "offDayResolutions", "slavaOverrides", "contracts", "salaryChanges", "transportChanges", "payrollRuns"].includes(r.kind))
+    .filter(r => role === "owner" || r.kind !== "shiftRequests")
     .filter(r => role !== "viewer" || !["documents", "alertAcknowledgements"].includes(r.kind))
     .filter(r => role === "owner" || r.kind !== "sheetSyncConfigs")
     .filter(r => role === "owner" || r.kind !== "alertAcknowledgements" || r.entityType !== "contract");
@@ -109,7 +110,7 @@ router.get("/workspace", async (req, res) => {
   const all = redact(await records(), req.hr.role);
   const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at DESC LIMIT 500");
   const visibleAudit = a.rows.filter(r => req.hr.role === "owner" ||
-    !["adjustments", "payrollPayments", "employeeLoans", "offDayResolutions", "salaryChanges", "transportChanges", "payrollRuns"].includes(r.entity));
+    !["adjustments", "payrollPayments", "employeeLoans", "offDayResolutions", "salaryChanges", "transportChanges", "payrollRuns", "shiftRequests"].includes(r.entity));
   const payload: Data = {
     role: req.hr.role, settings: await settings(),
     audit: visibleAudit.map(r => {

@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
-import type { KioskEmployee, KioskShift, KioskVerifyResult } from '@workspace/api-client-react';
-import { KeyRound, LogOut, ShieldCheck, Timer } from 'lucide-react';
+import { useCreateKioskShiftRequest, usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
+import type { KioskEmployee, KioskShift, KioskShiftRequest, KioskShiftRequestInputRequestType, KioskVerifyResult } from '@workspace/api-client-react';
+import { CalendarDays, KeyRound, LogOut, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { errorMessage, fmtDate } from '@/lib/hr';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -19,6 +21,48 @@ function shiftDayLabel(date: string) {
     timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(new Date());
   return date === today ? 'Danas' : `Prethodni dan · ${fmtDate(date)}`;
+}
+
+function belgradeDateValue(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Belgrade', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function endOfNextMonth() {
+  const [year, month] = belgradeDateValue().split('-').map(Number);
+  return new Date(Date.UTC(year, month + 1, 0)).toISOString().slice(0, 10);
+}
+
+function requestDateLabel(start: string, end: string | null) {
+  return end && end !== start ? `${fmtDate(start)}–${fmtDate(end)}` : fmtDate(start);
+}
+
+const requestTypeLabel: Record<KioskShiftRequestInputRequestType, string> = {
+  shift: 'Želim da radim određenu smenu',
+  off_day: 'Želim slobodan dan',
+  vacation: 'Želim godišnji odmor',
+};
+
+function RequestCard({ request }: { request: KioskShiftRequest }) {
+  return (
+    <article className="rounded-xl border bg-background/70 p-3" data-testid={`card-kiosk-request-${request.id}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div className="font-semibold" data-testid={`text-kiosk-request-date-${request.id}`}>{requestDateLabel(request.date, request.endDate)}</div>
+          <div className="mt-0.5 text-sm text-muted-foreground" data-testid={`text-kiosk-request-type-${request.id}`}>
+            {request.requestType === 'shift' ? `${request.shiftCode ? `${request.shiftCode} · ` : ''}${request.shiftName ?? 'Izabrana smena'}` : requestTypeLabel[request.requestType]}
+          </div>
+        </div>
+        <span data-testid={`status-kiosk-request-${request.id}`} className={`rounded-full px-2.5 py-1 text-xs font-medium ${request.status === 'reviewed' ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-900'}`}>
+          {request.status === 'reviewed' ? 'Vlasnik je pregledao' : 'Čeka pregled vlasnika'}
+        </span>
+      </div>
+      {request.note && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/80">{request.note}</p>}
+    </article>
+  );
 }
 
 function ShiftCard({ shift, onPunch, busy }: {
@@ -62,12 +106,18 @@ export default function KioskPage() {
   const { signOut } = useClerk();
   const queryClient = useQueryClient();
   const verify = useVerifyKioskEmployee();
+  const createRequest = useCreateKioskShiftRequest();
   const punch = usePunchKioskShift();
   const unplannedPunch = usePunchKioskUnplannedAttendance();
   const [pin, setPin] = useState('');
   const [verified, setVerified] = useState<KioskVerifyResult | null>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [requestDate, setRequestDate] = useState(() => belgradeDateValue());
+  const [requestEndDate, setRequestEndDate] = useState(() => belgradeDateValue());
+  const [requestType, setRequestType] = useState<KioskShiftRequestInputRequestType>('shift');
+  const [requestShiftId, setRequestShiftId] = useState('');
+  const [requestNote, setRequestNote] = useState('');
 
   const resetToPin = () => {
     setPin('');
@@ -108,6 +158,38 @@ export default function KioskPage() {
         setSuccess(`${employeeLabel(verified.employee)} · čekiranje van rasporeda: ${action === 'start' ? `dolazak ${result.actualStart}` : `odlazak ${result.actualEnd}`}.`);
         setPin('');
         setVerified(null);
+      },
+      onError: (reason) => setError(errorMessage(reason)),
+    });
+  };
+  const submitRequest = (event: FormEvent) => {
+    event.preventDefault();
+    if (!verified || pin.length !== 6) return;
+    setError('');
+    setSuccess('');
+    createRequest.mutate({
+      data: {
+        employeeId: verified.employee.id,
+        pin,
+        date: requestDate,
+        endDate: requestType === 'vacation' ? requestEndDate : null,
+        requestType,
+        shiftTypeId: requestType === 'shift' ? requestShiftId : null,
+        note: requestNote.trim(),
+      },
+    }, {
+      onSuccess: (created) => {
+        setVerified(current => current ? {
+          ...current,
+          shiftRequests: [...current.shiftRequests, created].sort((a, b) =>
+            a.date.localeCompare(b.date) || b.submittedAt.localeCompare(a.submittedAt)),
+        } : current);
+        setRequestDate(belgradeDateValue());
+        setRequestEndDate(belgradeDateValue());
+        setRequestType('shift');
+        setRequestShiftId('');
+        setRequestNote('');
+        setSuccess('Vaša želja je poslata vlasniku. Ovo je informativni zahtev i ne menja raspored.');
       },
       onError: (reason) => setError(errorMessage(reason)),
     });
@@ -213,6 +295,85 @@ export default function KioskPage() {
                 {punch.isPending && <p className="text-xs text-muted-foreground">Čuvanje stvarnog vremena…</p>}
               </div>
             )}
+            <div className="mt-6 border-t pt-5">
+              <div className="mb-4 flex items-start gap-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><CalendarDays className="h-5 w-5" /></div>
+                <div>
+                  <h3 className="font-display text-lg font-semibold">Želja za budući raspored</h3>
+                  <p className="mt-1 text-sm text-muted-foreground" data-testid="text-kiosk-request-disclaimer">
+                    Ovo je samo informativna želja. Ne menja niti odobrava stvarni raspored i ne utiče na obračun zarade.
+                  </p>
+                </div>
+              </div>
+              <form onSubmit={submitRequest} className="grid gap-3 sm:grid-cols-2" data-testid="form-kiosk-shift-request">
+                <div className="space-y-1.5">
+                  <Label htmlFor="kiosk-request-date">{requestType === 'vacation' ? 'Odmor od' : 'Datum želje'}</Label>
+                  <Input id="kiosk-request-date" type="date" value={requestDate} min={belgradeDateValue()} max={endOfNextMonth()}
+                    onChange={event => {
+                      const nextDate = event.target.value;
+                      setRequestDate(nextDate);
+                      if (requestEndDate < nextDate) setRequestEndDate(nextDate);
+                    }} required data-testid="input-kiosk-request-date" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="kiosk-request-type">Vrsta želje</Label>
+                  <Select value={requestType} onValueChange={value => {
+                    const nextType = value as KioskShiftRequestInputRequestType;
+                    setRequestType(nextType);
+                    if (nextType === 'vacation' && requestEndDate < requestDate) setRequestEndDate(requestDate);
+                  }}>
+                    <SelectTrigger id="kiosk-request-type" className="min-h-10" data-testid="select-kiosk-request-type"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="shift">Određena smena</SelectItem>
+                      <SelectItem value="off_day">Slobodan dan</SelectItem>
+                      <SelectItem value="vacation">Godišnji odmor</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {requestType === 'shift' && (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="kiosk-request-shift">Željena smena</Label>
+                    <Select value={requestShiftId} onValueChange={setRequestShiftId}>
+                      <SelectTrigger id="kiosk-request-shift" className="min-h-10" data-testid="select-kiosk-request-shift">
+                        <SelectValue placeholder="Izaberite sačuvanu smenu" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {verified.shiftOptions.map(option => (
+                          <SelectItem key={option.id} value={option.id}>{option.code} · {option.name} · {option.start}–{option.end}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                {requestType === 'vacation' && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="kiosk-request-end-date">Odmor do</Label>
+                    <Input id="kiosk-request-end-date" type="date" value={requestEndDate} min={requestDate} max={endOfNextMonth()}
+                      onChange={event => setRequestEndDate(event.target.value)} required data-testid="input-kiosk-request-end-date" />
+                  </div>
+                )}
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="kiosk-request-note">Napomena <span className="font-normal text-muted-foreground">(opciono)</span></Label>
+                  <Input id="kiosk-request-note" value={requestNote} maxLength={500} onChange={event => setRequestNote(event.target.value)}
+                    placeholder="Dodajte kontekst za vlasnika" data-testid="input-kiosk-request-note" />
+                </div>
+                <div className="sm:col-span-2">
+                  <Button type="submit" className="min-h-11 w-full sm:w-auto" disabled={createRequest.isPending || !requestDate || (requestType === 'shift' && !requestShiftId)} data-testid="button-kiosk-submit-request">
+                    {createRequest.isPending ? 'Slanje…' : 'Pošalji želju'}
+                  </Button>
+                </div>
+              </form>
+              <div className="mt-6">
+                <h4 className="mb-3 text-sm font-semibold">Vaše prethodne želje</h4>
+                {verified.shiftRequests.length ? (
+                  <div className="space-y-2" data-testid="list-kiosk-requests">
+                    {verified.shiftRequests.map(request => <RequestCard key={request.id} request={request} />)}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground" data-testid="empty-kiosk-requests">Još niste poslali želju za raspored.</div>
+                )}
+              </div>
+            </div>
           </section>
         )}
         <p className="mt-4 text-center text-[11px] text-muted-foreground">Ako pogrešite ili zaboravite čekiranje, obratite se vlasniku ili menadžeru radi ispravke.</p>
