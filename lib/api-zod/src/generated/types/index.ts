@@ -95,6 +95,8 @@ export * from './payrollRunTotals';
 export * from './position';
 export * from './previewHrSheetsImportParams';
 export * from './recordInput';
+export * from './reviewShiftRequestInput';
+export * from './reviewShiftRequestInputStatus';
 export * from './salaryChange';
 export * from './salaryChangeInput';
 export * from './salaryChangeInputPayMode';

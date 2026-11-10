@@ -53,6 +53,7 @@ import type {
   PayrollRunInput,
   PreviewHrSheetsImportParams,
   RecordInput,
+  ReviewShiftRequestInput,
   ScheduleEntry,
   ScheduleInput,
   Settings,
@@ -758,14 +759,29 @@ export const getReviewShiftRequestUrl = (id: string,) => {
   return `/api/hr/shift-requests/${id}/review`
 }
 
-export const reviewShiftRequest = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<ShiftRequest> => {
+export const reviewShiftRequest = async (id: string,
+    reviewShiftRequestInput: ReviewShiftRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<ShiftRequest> => {
 
-  return customFetch<ShiftRequest>(getReviewShiftRequestUrl(id),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ShiftRequest>(getReviewShiftRequestUrl(id),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(reviewShiftRequestInput)
   }
 );}
 
@@ -790,9 +806,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewShiftRequest>>, ReviewShiftRequestMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  reviewShiftRequest(id,requestOptions)
+          return  reviewShiftRequest(id,data,requestOptions)
         }
 
 
@@ -803,9 +819,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ReviewShiftRequestMutationResult = NonNullable<Awaited<ReturnType<typeof reviewShiftRequest>>>
-
+    export type ReviewShiftRequestMutationBody = BodyType<ReviewShiftRequestInput>
     export type ReviewShiftRequestMutationError = ErrorType<unknown>
-    export type ReviewShiftRequestMutationVariables = {id: string}
+    export type ReviewShiftRequestMutationVariables = {id: string;data: BodyType<ReviewShiftRequestInput>}
 
     export const useReviewShiftRequest = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewShiftRequest>>, TError,ReviewShiftRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

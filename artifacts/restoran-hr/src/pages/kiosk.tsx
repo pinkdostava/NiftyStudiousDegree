@@ -3,7 +3,7 @@ import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateKioskShiftRequest, usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
 import type { KioskEmployee, KioskShift, KioskShiftRequest, KioskShiftRequestInputRequestType, KioskTeamWish, KioskVerifyResult } from '@workspace/api-client-react';
-import { CalendarDays, KeyRound, LogOut, ShieldCheck, Timer } from 'lucide-react';
+import { CalendarDays, KeyRound, LogOut, RefreshCw, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,6 +47,20 @@ const requestTypeLabel: Record<KioskShiftRequestInputRequestType, string> = {
 };
 
 function RequestCard({ request }: { request: KioskShiftRequest }) {
+  const statusLabel = request.status === 'approved'
+    ? 'Vlasnik je odobrio'
+    : request.status === 'rejected'
+      ? 'Vlasnik je odbio'
+      : request.status === 'reviewed'
+        ? 'Vlasnik je pregledao'
+        : 'Čeka odluku vlasnika';
+  const statusClass = request.status === 'approved'
+    ? 'bg-emerald-100 text-emerald-900'
+    : request.status === 'rejected'
+      ? 'bg-rose-100 text-rose-900'
+      : request.status === 'reviewed'
+        ? 'bg-primary/10 text-primary'
+        : 'bg-amber-100 text-amber-900';
   return (
     <article className="rounded-xl border bg-background/70 p-3" data-testid={`card-kiosk-request-${request.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -56,11 +70,17 @@ function RequestCard({ request }: { request: KioskShiftRequest }) {
             {request.requestType === 'shift' ? `${request.shiftCode ? `${request.shiftCode} · ` : ''}${request.shiftName ?? 'Izabrana smena'}` : requestTypeLabel[request.requestType]}
           </div>
         </div>
-        <span data-testid={`status-kiosk-request-${request.id}`} className={`rounded-full px-2.5 py-1 text-xs font-medium ${request.status === 'reviewed' ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-900'}`}>
-          {request.status === 'reviewed' ? 'Vlasnik je pregledao' : 'Čeka pregled vlasnika'}
+        <span data-testid={`status-kiosk-request-${request.id}`} className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusClass}`}>
+          {statusLabel}
         </span>
       </div>
       {request.note && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/80">{request.note}</p>}
+      {request.reviewNote && (
+        <div className="mt-2 rounded-lg bg-muted/70 px-3 py-2" data-testid={`text-kiosk-request-review-note-${request.id}`}>
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Napomena vlasnika</div>
+          <p className="mt-1 whitespace-pre-wrap text-sm">{request.reviewNote}</p>
+        </div>
+      )}
     </article>
   );
 }
@@ -220,6 +240,17 @@ export default function KioskPage() {
         setVerified(null);
       },
       onError: (reason) => setError(errorMessage(reason)),
+    });
+  };
+  const refreshKioskData = () => {
+    if (!verified || pin.length !== 6) return;
+    setError('');
+    verify.mutate({ data: { pin } }, {
+      onSuccess: result => {
+        setVerified(result);
+        setSuccess('Vaše želje i odluke vlasnika su osvežene.');
+      },
+      onError: reason => setError(errorMessage(reason)),
     });
   };
   const submitRequest = (event: FormEvent) => {
@@ -430,7 +461,14 @@ export default function KioskPage() {
                 </div>
               </form>
               <div className="mt-6">
-                <h4 className="mb-3 text-sm font-semibold">Vaše prethodne želje</h4>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold">Vaše prethodne želje</h4>
+                  <Button type="button" size="sm" variant="outline" onClick={refreshKioskData} disabled={verify.isPending}
+                    data-testid="button-refresh-kiosk-requests">
+                    <RefreshCw className={`mr-2 h-3.5 w-3.5 ${verify.isPending ? 'animate-spin' : ''}`} />
+                    {verify.isPending ? 'Osvežavanje…' : 'Osveži odluke'}
+                  </Button>
+                </div>
                 {verified.shiftRequests.length ? (
                   <div className="space-y-2" data-testid="list-kiosk-requests">
                     {verified.shiftRequests.map(request => <RequestCard key={request.id} request={request} />)}

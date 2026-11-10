@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Check, ClipboardList, Search } from 'lucide-react';
+import { CalendarDays, ClipboardList, Search, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { getGetShiftRequestsQueryKey, useGetShiftRequests, useReviewShiftRequest } from '@workspace/api-client-react';
 import type { GetShiftRequestsParams, ShiftRequest } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { errorMessage, fmtDate } from '@/lib/hr';
 
-type StatusFilter = 'all' | 'new' | 'reviewed';
+type StatusFilter = 'all' | 'new' | 'reviewed' | 'approved' | 'rejected';
+type Decision = 'approved' | 'rejected';
 
 const requestTypeLabels = {
   shift: 'Željena smena',
@@ -33,20 +36,32 @@ function requestDateLabel(start: string, end: string | null) {
 
 function RequestItem({ request, onReview, busy }: {
   request: ShiftRequest;
-  onReview: (request: ShiftRequest) => void;
+  onReview: (request: ShiftRequest, decision: Decision) => void;
   busy: boolean;
 }) {
   const preference = request.requestType === 'shift'
     ? `${request.shiftCode ? `${request.shiftCode} · ` : ''}${request.shiftName ?? 'Smena'}`
     : requestTypeLabels[request.requestType];
+  const statusLabel = request.status === 'approved'
+    ? 'Odobreno'
+    : request.status === 'rejected'
+      ? 'Odbijeno'
+      : request.status === 'reviewed' ? 'Pregledano' : 'Novo';
+  const statusClass = request.status === 'approved'
+    ? 'bg-emerald-100 text-emerald-900'
+    : request.status === 'rejected'
+      ? 'bg-rose-100 text-rose-900'
+      : request.status === 'reviewed'
+        ? 'bg-primary/10 text-primary'
+        : 'bg-amber-100 text-amber-900';
 
   return (
     <article className="rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/30" data-testid={`card-shift-request-${request.id}`}>
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary" data-testid={`status-shift-request-${request.id}`}>
-              {request.status === 'new' ? 'Novo' : 'Pregledano'}
+            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`} data-testid={`status-shift-request-${request.id}`}>
+              {statusLabel}
             </span>
             <span className="text-xs text-muted-foreground" data-testid={`text-shift-request-submitted-${request.id}`}>
               Poslato {submittedAtLabel(request.submittedAt)}
@@ -77,17 +92,29 @@ function RequestItem({ request, onReview, busy }: {
               <p className="mt-1 whitespace-pre-wrap text-sm" data-testid={`text-shift-request-note-${request.id}`}>{request.note}</p>
             </div>
           )}
+          {request.reviewNote && (
+            <div className="mt-3 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2" data-testid={`text-shift-request-review-note-${request.id}`}>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Napomena uz odluku</div>
+              <p className="mt-1 whitespace-pre-wrap text-sm">{request.reviewNote}</p>
+            </div>
+          )}
           {request.reviewedAt && (
             <div className="mt-2 text-xs text-muted-foreground" data-testid={`text-shift-request-reviewed-at-${request.id}`}>
-              Pregledano {submittedAtLabel(request.reviewedAt)}
+              Odluka uneta {submittedAtLabel(request.reviewedAt)}
             </div>
           )}
         </div>
-        {request.status === 'new' && (
-          <Button variant="outline" className="min-h-10 w-full shrink-0 md:w-auto" onClick={() => onReview(request)} disabled={busy}
-            data-testid={`button-review-shift-request-${request.id}`}>
-            <Check className="mr-2 h-4 w-4" />{busy ? 'Čuvanje…' : 'Označi pregledano'}
-          </Button>
+        {(request.status === 'new' || request.status === 'reviewed') && (
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col">
+            <Button className="min-h-10" onClick={() => onReview(request, 'approved')} disabled={busy}
+              data-testid={`button-approve-shift-request-${request.id}`}>
+              <ThumbsUp className="mr-2 h-4 w-4" />Odobri
+            </Button>
+            <Button variant="destructive" className="min-h-10" onClick={() => onReview(request, 'rejected')} disabled={busy}
+              data-testid={`button-reject-shift-request-${request.id}`}>
+              <ThumbsDown className="mr-2 h-4 w-4" />Odbij
+            </Button>
+          </div>
         )}
       </div>
     </article>
@@ -103,6 +130,8 @@ export default function ShiftRequestsPage() {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [reviewingId, setReviewingId] = useState('');
+  const [selectedDecision, setSelectedDecision] = useState<{ request: ShiftRequest; decision: Decision } | null>(null);
+  const [decisionNote, setDecisionNote] = useState('');
   const review = useReviewShiftRequest();
   const params: GetShiftRequestsParams = {
     ...(month !== 'all' ? { month } : {}),
@@ -121,14 +150,26 @@ export default function ShiftRequestsPage() {
     return searchText.includes(search.trim().toLocaleLowerCase('sr-Latn'));
   }).sort((a, b) => a.date.localeCompare(b.date) || b.submittedAt.localeCompare(a.submittedAt));
 
-  const markReviewed = (item: ShiftRequest) => {
+  const openDecision = (item: ShiftRequest, decision: Decision) => {
     setActionError('');
     setNotice('');
-    setReviewingId(item.id);
-    review.mutate({ id: item.id }, {
+    setDecisionNote('');
+    setSelectedDecision({ request: item, decision });
+  };
+  const submitDecision = () => {
+    if (!selectedDecision || !decisionNote.trim()) return;
+    setActionError('');
+    setNotice('');
+    setReviewingId(selectedDecision.request.id);
+    review.mutate({
+      id: selectedDecision.request.id,
+      data: { status: selectedDecision.decision, note: decisionNote.trim() },
+    }, {
       onSuccess: () => {
-        setNotice(`Želja zaposlenog ${item.employeeName} označena je kao pregledana.`);
+        setNotice(`Želja zaposlenog ${selectedDecision.request.employeeName} je ${selectedDecision.decision === 'approved' ? 'odobrena' : 'odbijena'}.`);
         void queryClient.invalidateQueries({ queryKey: getGetShiftRequestsQueryKey() });
+        setSelectedDecision(null);
+        setDecisionNote('');
       },
       onError: error => setActionError(errorMessage(error)),
       onSettled: () => setReviewingId(''),
@@ -153,7 +194,7 @@ export default function ShiftRequestsPage() {
       />
       <div className="mb-4 flex items-start gap-3 rounded-xl border border-primary/20 bg-accent/60 px-4 py-3 text-sm text-accent-foreground" data-testid="text-shift-request-disclaimer">
         <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />
-        <p><strong>Informativno:</strong> „Pregledano” potvrđuje samo da ste videli želju. To nije odobrenje i ne upisuje ništa u raspored.</p>
+        <p><strong>Važno:</strong> Zaposleni vide da li je želja odobrena ili odbijena, zajedno sa napomenom. Odluka je informativna i ne upisuje ništa u raspored automatski.</p>
       </div>
 
       <Panel className="mb-4" bodyClass="p-3">
@@ -180,6 +221,8 @@ export default function ShiftRequestsPage() {
                 <SelectItem value="all">Svi statusi</SelectItem>
                 <SelectItem value="new">Novo</SelectItem>
                 <SelectItem value="reviewed">Pregledano</SelectItem>
+                <SelectItem value="approved">Odobreno</SelectItem>
+                <SelectItem value="rejected">Odbijeno</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -203,10 +246,43 @@ export default function ShiftRequestsPage() {
         <Panel title={`Primljene želje · ${rows.length}`} bodyClass="space-y-3 p-3 sm:p-4">
           {query.isFetching && <div className="text-xs text-muted-foreground" role="status" data-testid="status-refresh-shift-requests">Osvežavanje podataka…</div>}
           {rows.map(item => (
-            <RequestItem key={item.id} request={item} onReview={markReviewed} busy={reviewingId === item.id} />
+            <RequestItem key={item.id} request={item} onReview={openDecision} busy={reviewingId === item.id} />
           ))}
         </Panel>
       )}
+      <Dialog open={Boolean(selectedDecision)} onOpenChange={open => {
+        if (!open && !review.isPending) {
+          setSelectedDecision(null);
+          setDecisionNote('');
+        }
+      }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{selectedDecision?.decision === 'approved' ? 'Odobri želju' : 'Odbij želju'}</DialogTitle>
+            <DialogDescription>
+              {selectedDecision && `${selectedDecision.request.employeeName} · ${requestDateLabel(selectedDecision.request.date, selectedDecision.request.endDate)} · ${selectedDecision.request.requestType === 'shift' ? `${selectedDecision.request.shiftCode ?? ''} ${selectedDecision.request.shiftName ?? ''}` : requestTypeLabels[selectedDecision.request.requestType]}`}
+              {' '}Odluka ne menja raspored automatski.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="shift-request-decision-note">Napomena uz odluku</Label>
+            <Textarea id="shift-request-decision-note" rows={4} maxLength={500} value={decisionNote}
+              onChange={event => setDecisionNote(event.target.value)} placeholder="Napišite kratko objašnjenje zaposlenom"
+              data-testid="input-shift-request-decision-note" />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => {
+              setSelectedDecision(null);
+              setDecisionNote('');
+            }} disabled={review.isPending}>Otkaži</Button>
+            <Button type="button" variant={selectedDecision?.decision === 'rejected' ? 'destructive' : 'default'}
+              onClick={submitDecision} disabled={review.isPending || !decisionNote.trim()}
+              data-testid="button-submit-shift-request-decision">
+              {review.isPending ? 'Čuvanje…' : selectedDecision?.decision === 'approved' ? 'Potvrdi odobrenje' : 'Potvrdi odbijanje'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

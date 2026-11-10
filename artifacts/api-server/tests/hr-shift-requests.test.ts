@@ -40,6 +40,7 @@ test("shared kiosk wishes show only current colleague request details without id
   const wishes = kioskTeamWishes([
     { id: "self-secret", kind: "shiftRequests", employeeId: "employee-1", date: "2026-11-20", requestType: "shift", shiftName: "Večernja", shiftCode: "II", note: "private" },
     { id: "colleague-secret", kind: "shiftRequests", employeeId: "employee-2", date: "2026-11-21", endDate: "2026-11-22", requestType: "vacation", shiftName: null, shiftCode: null, note: "private", employeeName: "Private Name" },
+    { kind: "shiftRequests", employeeId: "employee-5", date: "2026-11-23", requestType: "off_day", status: "rejected" },
     { kind: "shiftRequests", employeeId: "employee-3", date: "2026-11-09", requestType: "off_day" },
     { kind: "shiftRequests", employeeId: "employee-4", date: "2027-01-01", requestType: "off_day" },
   ], "employee-1", "2026-11-10");

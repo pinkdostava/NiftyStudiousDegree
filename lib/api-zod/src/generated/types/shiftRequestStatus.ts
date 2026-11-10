@@ -11,4 +11,6 @@ export type ShiftRequestStatus = typeof ShiftRequestStatus[keyof typeof ShiftReq
 export const ShiftRequestStatus = {
   new: 'new',
   reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;

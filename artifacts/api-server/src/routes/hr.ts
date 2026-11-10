@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse, GetShiftRequestsQueryParams, GetShiftRequestsResponse, ReviewShiftRequestParams, ReviewShiftRequestResponse } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse, GetShiftRequestsQueryParams, GetShiftRequestsResponse, ReviewShiftRequestParams, ReviewShiftRequestBody, ReviewShiftRequestResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, defaultSettings, monthValid, dateValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
@@ -101,21 +101,28 @@ router.get("/shift-requests", async (req, res): Promise<void> => {
 router.post("/shift-requests/:id/review", async (req, res): Promise<void> => {
   owner(req);
   const { id } = ReviewShiftRequestParams.parse(req.params);
+  const input = ReviewShiftRequestBody.parse(req.body);
+  const reviewNote = input.note.trim();
+  if (!reviewNote) throw new HrError(400, "Unesite napomenu uz odluku.");
   const result = await atomic(async c => {
     const all = await records(c);
     const request = all.find(record => record.kind === "shiftRequests" && record.id === id);
     if (!request) throw new HrError(404, "Želja za raspored nije pronađena.");
-    let saved = request;
-    if (request.status !== "reviewed") {
-      saved = await putRecord(c, "shiftRequests", {
-        ...request,
-        status: "reviewed",
-        reviewedAt: new Date().toISOString(),
-        reviewedBy: req.hr.userId,
-      });
-      await audit(c, req.hr.userId, "Označena želja kao pregledana", "shiftRequests", saved.id,
-        { status: request.status }, { status: saved.status, reviewedAt: saved.reviewedAt });
+    if (request.status === "approved" || request.status === "rejected") {
+      throw new HrError(409, "Za ovu želju je odluka već doneta.");
     }
+    let saved = request;
+    saved = await putRecord(c, "shiftRequests", {
+      ...request,
+      status: input.status,
+      reviewNote,
+      reviewedAt: new Date().toISOString(),
+      reviewedBy: req.hr.userId,
+    });
+    await audit(c, req.hr.userId, input.status === "approved" ? "Odobrena želja za raspored" : "Odbijena želja za raspored",
+      "shiftRequests", saved.id,
+      { status: request.status, reviewNote: request.reviewNote ?? null },
+      { status: saved.status, reviewNote: saved.reviewNote, reviewedAt: saved.reviewedAt });
     const employees = new Map(all.filter(record => record.kind === "employees").map(employee => [employee.id, employee]));
     const departments = new Map(all.filter(record => record.kind === "departments").map(department => [department.id, department]));
     return ownerShiftRequestView(saved, employees, departments);

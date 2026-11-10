@@ -26,7 +26,7 @@ import { employeeHasSlavaOn } from "../lib/hr-slava";
 import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
-import { sendAttendanceNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
+import { sendAttendanceNotifications, sendShiftRequestNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
 import { assertShiftRequestRangeAllowed, kioskShiftRequestView, kioskTeamWishes } from "../lib/hr-shift-requests";
 
 const router: IRouter = Router();
@@ -252,7 +252,7 @@ router.post("/kiosk/verify", async (req, res): Promise<void> => {
 router.post("/kiosk/shift-requests", async (req, res): Promise<void> => {
   if (req.hr.role !== "kiosk") throw new HrError(403, "Samo nalog za čekiranje može da šalje želje za raspored.");
   const input = CreateKioskShiftRequestBody.parse(req.body);
-  const saved = await atomic(async c => {
+  const result = await atomic(async c => {
     const employee = await verifyEmployee(req.hr.userId, input.employeeId, input.pin, c);
     const today = belgradeNow().date;
     assertShiftRequestRangeAllowed(input.date, input.endDate, input.requestType, today);
@@ -284,10 +284,29 @@ router.post("/kiosk/shift-requests", async (req, res): Promise<void> => {
     await audit(c, req.hr.userId, "Poslata želja za raspored", "shiftRequests", request.id, null, {
       employeeId: employee.id, date: request.date, requestType: request.requestType,
     });
-    return kioskShiftRequestView(request);
+    return {
+      response: kioskShiftRequestView(request),
+      notification: {
+        recipients: all
+          .filter(record => record.kind === "members" && record.role === "owner" && typeof record.email === "string")
+          .map(record => record.email as string),
+        employeeName: `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim() || employee.nickname || "Zaposleni",
+        requestType: input.requestType,
+        date: input.date,
+        endDate: input.endDate,
+        shiftName: shift?.name ?? null,
+        shiftCode: shift?.code ?? null,
+      },
+    };
   });
+  try {
+    await sendShiftRequestNotifications(result.notification);
+  } catch (error) {
+    req.log.warn({ status: error instanceof GmailNotificationError ? error.status : undefined },
+      "Could not send Gmail shift request notification");
+  }
   res.setHeader("Cache-Control", "no-store, private");
-  res.json(CreateKioskShiftRequestResponse.parse(saved));
+  res.json(CreateKioskShiftRequestResponse.parse(result.response));
 });
 
 router.get("/kiosk/photo/:employeeId/:token", async (req, res) => {

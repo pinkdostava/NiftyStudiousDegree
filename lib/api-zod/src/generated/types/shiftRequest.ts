@@ -30,6 +30,11 @@ export interface ShiftRequest {
   shiftCode: string | null;
   note: string;
   status: ShiftRequestStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reviewNote: string | null;
   submittedAt: Date;
   /** @nullable */
   reviewedAt: Date | null;

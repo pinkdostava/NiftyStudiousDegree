@@ -25,6 +25,11 @@ export interface KioskShiftRequest {
   shiftCode: string | null;
   note: string;
   status: KioskShiftRequestStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reviewNote: string | null;
   submittedAt: Date;
   /** @nullable */
   reviewedAt: Date | null;

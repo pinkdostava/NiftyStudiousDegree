@@ -202,6 +202,8 @@ export type KioskShiftRequestStatus = typeof KioskShiftRequestStatus[keyof typeo
 export const KioskShiftRequestStatus = {
   new: 'new',
   reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;
 
 export interface KioskShiftRequest {
@@ -222,6 +224,11 @@ export interface KioskShiftRequest {
   shiftCode: string | null;
   note: string;
   status: KioskShiftRequestStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reviewNote: string | null;
   submittedAt: string;
   /** @nullable */
   reviewedAt: string | null;
@@ -269,6 +276,8 @@ export type ShiftRequestStatus = typeof ShiftRequestStatus[keyof typeof ShiftReq
 export const ShiftRequestStatus = {
   new: 'new',
   reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;
 
 export interface ShiftRequest {
@@ -294,10 +303,32 @@ export interface ShiftRequest {
   shiftCode: string | null;
   note: string;
   status: ShiftRequestStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reviewNote: string | null;
   submittedAt: string;
   /** @nullable */
   reviewedAt: string | null;
   version: number;
+}
+
+export type ReviewShiftRequestInputStatus = typeof ReviewShiftRequestInputStatus[keyof typeof ReviewShiftRequestInputStatus];
+
+
+export const ReviewShiftRequestInputStatus = {
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface ReviewShiftRequestInput {
+  status: ReviewShiftRequestInputStatus;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  note: string;
 }
 
 export type AttendanceAlertAlertType = typeof AttendanceAlertAlertType[keyof typeof AttendanceAlertAlertType];
@@ -1485,6 +1516,8 @@ export type GetShiftRequestsStatus = typeof GetShiftRequestsStatus[keyof typeof 
 export const GetShiftRequestsStatus = {
   new: 'new',
   reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;
 
 export type GetHrSheetsMetadataParams = {

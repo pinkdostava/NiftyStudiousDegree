@@ -1,7 +1,7 @@
 import { dateValid, HrError, type Data } from "./hr-store";
 
 export type ShiftRequestType = "shift" | "off_day" | "vacation";
-export type ShiftRequestStatus = "new" | "reviewed";
+export type ShiftRequestStatus = "new" | "reviewed" | "approved" | "rejected";
 
 export function nextMonthLastDay(today: string): string {
   const [year, month] = today.split("-").map(Number);
@@ -36,7 +36,9 @@ export function assertShiftRequestRangeAllowed(
 export function kioskTeamWishes(requests: Data[], employeeId: string, today: string) {
   const lastAllowedDay = nextMonthLastDay(today);
   return requests
-    .filter(request => request.kind === "shiftRequests" && String(request.employeeId) !== employeeId)
+    .filter(request => request.kind === "shiftRequests" &&
+      String(request.employeeId) !== employeeId &&
+      request.status !== "rejected")
     .filter(request => String(request.date) <= lastAllowedDay && String(request.endDate ?? request.date) >= today)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .flatMap(request => {
@@ -61,7 +63,10 @@ export function kioskShiftRequestView(request: Data) {
     shiftName: request.shiftName ? String(request.shiftName) : null,
     shiftCode: request.shiftCode ? String(request.shiftCode) : null,
     note: String(request.note ?? ""),
-    status: (request.status === "reviewed" ? "reviewed" : "new") as ShiftRequestStatus,
+    status: (["new", "reviewed", "approved", "rejected"].includes(String(request.status))
+      ? request.status
+      : "new") as ShiftRequestStatus,
+    reviewNote: typeof request.reviewNote === "string" ? request.reviewNote : null,
     submittedAt: String(request.submittedAt),
     reviewedAt: typeof request.reviewedAt === "string" ? request.reviewedAt : null,
   };

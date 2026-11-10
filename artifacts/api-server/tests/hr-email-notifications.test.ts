@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAttendanceEmailRaw, GmailNotificationError } from "../src/lib/hr-email-notifications";
+import { buildAttendanceEmailRaw, buildShiftRequestEmailRaw, GmailNotificationError } from "../src/lib/hr-email-notifications";
 
 test("attendance email includes only the event details and Serbian date format", () => {
   const raw = buildAttendanceEmailRaw({
@@ -46,4 +46,25 @@ test("attendance email safely falls back for unplanned work and rejects invalid 
     date: "2026-11-09",
     time: "03:22",
   }, "bad\r\nBcc: attacker@example.com"), GmailNotificationError);
+});
+
+test("shift request email includes the requested period and shift, without payroll or private notes", () => {
+  const raw = buildShiftRequestEmailRaw({
+    recipients: ["owner@example.com"],
+    employeeName: "Test Employee",
+    requestType: "shift",
+    date: "2026-11-20",
+    endDate: null,
+    shiftCode: "II",
+    shiftName: "Druga smena",
+  }, "owner@example.com");
+  const lines = raw.split("\r\n");
+  const subject = lines.find(line => line.startsWith("Subject:"))?.split("?B?")[1]?.split("?=")[0];
+  const body = Buffer.from(lines.at(-1) ?? "", "base64").toString("utf8");
+
+  assert.match(raw, /To: owner@example\.com/);
+  assert.match(subject ? Buffer.from(subject, "base64").toString("utf8") : "", /Nova želja za raspored/);
+  assert.match(body, /Željena smena: II · Druga smena/);
+  assert.match(body, /20\.11\.2026\./);
+  assert.doesNotMatch(body, /plata|račun|napomena privatna/i);
 });

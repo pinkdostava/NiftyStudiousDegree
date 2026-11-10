@@ -11,4 +11,6 @@ export type GetShiftRequestsStatus = typeof GetShiftRequestsStatus[keyof typeof 
 export const GetShiftRequestsStatus = {
   new: 'new',
   reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;

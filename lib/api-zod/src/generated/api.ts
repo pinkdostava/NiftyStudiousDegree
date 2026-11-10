@@ -516,6 +516,8 @@ export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndRegExp = new R
 export const verifyKioskEmployeeResponseUnplannedPunchOneActualEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const verifyKioskEmployeeResponseShiftRequestsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const verifyKioskEmployeeResponseShiftRequestsItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const verifyKioskEmployeeResponseShiftRequestsItemReviewNoteMax = 500;
+
 export const verifyKioskEmployeeResponseTeamWishesItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const verifyKioskEmployeeResponseTeamWishesItemEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
@@ -573,7 +575,8 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "reviewNote": zod.string().max(verifyKioskEmployeeResponseShiftRequestsItemReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable()
 })),
@@ -606,6 +609,8 @@ export const CreateKioskShiftRequestBody = zod.object({
 
 export const createKioskShiftRequestResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const createKioskShiftRequestResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createKioskShiftRequestResponseReviewNoteMax = 500;
+
 
 
 export const CreateKioskShiftRequestResponse = zod.object({
@@ -617,7 +622,8 @@ export const CreateKioskShiftRequestResponse = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "reviewNote": zod.string().max(createKioskShiftRequestResponseReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable()
 })
@@ -628,11 +634,13 @@ export const getShiftRequestsQueryMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-
 
 export const GetShiftRequestsQueryParams = zod.object({
   "month": zod.coerce.string().regex(getShiftRequestsQueryMonthRegExp).optional(),
-  "status": zod.enum(['new', 'reviewed']).optional()
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']).optional()
 })
 
 export const getShiftRequestsResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getShiftRequestsResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getShiftRequestsResponseReviewNoteMax = 500;
+
 
 
 export const GetShiftRequestsResponseItem = zod.object({
@@ -648,7 +656,8 @@ export const GetShiftRequestsResponseItem = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "reviewNote": zod.string().max(getShiftRequestsResponseReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable(),
   "version": zod.number().int()
@@ -660,8 +669,19 @@ export const ReviewShiftRequestParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const reviewShiftRequestBodyNoteMax = 500;
+
+
+
+export const ReviewShiftRequestBody = zod.object({
+  "status": zod.enum(['approved', 'rejected']),
+  "note": zod.string().min(1).max(reviewShiftRequestBodyNoteMax)
+})
+
 export const reviewShiftRequestResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const reviewShiftRequestResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const reviewShiftRequestResponseReviewNoteMax = 500;
+
 
 
 export const ReviewShiftRequestResponse = zod.object({
@@ -677,7 +697,8 @@ export const ReviewShiftRequestResponse = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "reviewNote": zod.string().max(reviewShiftRequestResponseReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable(),
   "version": zod.number().int()

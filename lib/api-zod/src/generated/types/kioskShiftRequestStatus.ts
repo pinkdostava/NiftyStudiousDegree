@@ -11,4 +11,6 @@ export type KioskShiftRequestStatus = typeof KioskShiftRequestStatus[keyof typeo
 export const KioskShiftRequestStatus = {
   new: 'new',
   reviewed: 'reviewed',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;
