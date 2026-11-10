@@ -12,7 +12,7 @@ import { ShiftEditor, type CellTarget } from '@/components/shift-editor';
 import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { orderShiftTypes, SectorSchedule } from '@/components/sector-schedule';
 import { useSchedule, useAnalytics, useHrMutations } from '@/hooks/use-hr';
-import { can, currentDate, currentMonth, daysInMonth, weekday, weekdayShort, fmtNum, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
+import { can, currentDate, currentMonth, daysInMonth, weekday, weekdayShort, fmtHours, fmtNum, hoursToMinutes, monthNames, num, shiftMonth, errorMessage, fullName, monthLabel } from '@/lib/hr';
 import { cn } from '@/lib/utils';
 
 function CopyDialog({ open, onOpenChange, month }: { open: boolean; onOpenChange: (o: boolean) => void; month: string }) {
@@ -170,7 +170,7 @@ export default function SchedulePage() {
       return `"${text.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Prekovremeni sati', 'Manjak do 8,5 h', 'Stvarno od', 'Stvarno do', 'Napomena'],
+      ['Datum', 'Dan', 'Sektor', 'Zaposleni', 'Nadimak', 'Smena / odsustvo', 'Kategorija', 'Plan od', 'Plan do', 'Prekovremeni sati', 'Prekovremeni minuti', 'Manjak do 8,5 h', 'Manjak do 8,5 h (min)', 'Stvarno od', 'Stvarno do', 'Napomena'],
       ...scheduleLines.map(({ entry, employee, department, shift }) => {
         const daily = scheduleEntryHours(entry.employeeId, entry.id);
         return [
@@ -184,7 +184,9 @@ export default function SchedulePage() {
         entry.plannedStart ?? '',
         entry.plannedEnd ?? '',
         daily.overtime,
+        hoursToMinutes(daily.overtime),
         daily.shortfall,
+        hoursToMinutes(daily.shortfall),
         entry.actualStart ?? '',
         entry.actualEnd ?? '',
         entry.note ?? '',
@@ -352,7 +354,7 @@ export default function SchedulePage() {
                           );
                         })}
                           <td className="sticky right-0 z-10 bg-card group-hover:bg-accent border-b border-l px-2 py-1.5 text-right tnum">
-                          {an.isLoading ? <span className="text-muted-foreground">…</span> : <><div className="font-semibold">{fmtNum(r?.actualHours ?? 0)}</div><div className="text-[10.5px] text-muted-foreground">/ {fmtNum(r?.plannedHours ?? 0)} h</div>
+                          {an.isLoading ? <span className="text-muted-foreground">…</span> : <><div className="font-semibold whitespace-nowrap">{fmtHours(r?.actualHours ?? 0)}</div><div className="text-[10.5px] text-muted-foreground whitespace-nowrap">plan {fmtHours(r?.plannedHours ?? 0)}</div>
                             <div className={cn('text-[9.5px]', num(r?.offDayExcess) > 0 && 'font-semibold text-amber-700')}>S {fmtNum(num(r?.offDays), 0)}/{fmtNum(r?.offDayQuota ?? ws.settings.monthlyOffDayQuota, 0)}{num(r?.offDayExcess) > 0 && ` · +${fmtNum(num(r?.offDayExcess), 0)}`}</div></>}
                         </td>
                       </tr>
@@ -372,7 +374,7 @@ export default function SchedulePage() {
         <p>{monthLabel(month)} · {dep === 'all' ? 'Svi sektori' : ws.departments.find((d) => d.id === dep)?.name ?? 'Sektor'}</p>
         {scheduleLines.length === 0 ? <p>Nema unosa za izabrani period i sektor.</p> : (
           <table>
-           <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Prekovremeni</th><th>Manjak do 8,5 h</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
+            <thead><tr><th>Datum</th><th>Dan</th><th>Sektor</th><th>Zaposleni</th><th>Nadimak</th><th>Smena / odsustvo</th><th>Plan</th><th>Prekovremeni</th><th>Manjak do 8,5 h</th><th>Stvarno vreme</th><th>Napomena</th></tr></thead>
             <tbody>{scheduleLines.map(({ entry, employee, department, shift }) => {
               const date = entry.date.slice(0, 10);
               const daily = scheduleEntryHours(entry.employeeId, entry.id);
@@ -381,8 +383,8 @@ export default function SchedulePage() {
                 <td>{fullName(employee)}</td><td>{employee?.nickname ?? '—'}</td>
                 <td>{shift?.name ?? shift?.code ?? '—'}</td>
                 <td>{entry.plannedStart ?? '—'}–{entry.plannedEnd ?? '—'}</td>
-                <td>{daily.overtime > 0 ? `${fmtNum(daily.overtime)} h` : '—'}</td>
-                <td>{daily.shortfall > 0 ? `${fmtNum(daily.shortfall)} h` : '—'}</td>
+                 <td>{daily.overtime > 0 ? fmtHours(daily.overtime) : '—'}</td>
+                 <td>{daily.shortfall > 0 ? fmtHours(daily.shortfall) : '—'}</td>
                 <td>{entry.actualStart || entry.actualEnd ? `${entry.actualStart ?? '—'}–${entry.actualEnd ?? 'odlazak nije unet'}` : 'Nije posebno uneto'}</td>
                 <td>{entry.note ?? ''}</td>
               </tr>;

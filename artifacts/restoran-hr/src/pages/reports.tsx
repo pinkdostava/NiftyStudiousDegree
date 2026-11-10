@@ -9,7 +9,7 @@ import { PageHeader, Panel, Stat, LoadingBlock, ErrorBlock, EmptyBlock } from '@
 import { CalcDialog } from '@/components/calc-drilldown';
 import { SearchableSelect } from '@/components/searchable-select';
 import { useAnalytics } from '@/hooks/use-hr';
-import { can, currentDate, currentMonth, exportUrl, fmtDate, fmtMoney, fmtNum, fullName, num } from '@/lib/hr';
+import { can, currentDate, currentMonth, exportUrl, fmtDate, fmtHours, fmtMoney, fmtNum, fullName, num } from '@/lib/hr';
 
 export default function ReportsPage() {
   const ws = useWs();
@@ -149,12 +149,12 @@ export default function ReportsPage() {
                 <tbody className="divide-y">{an.data.rows.map((r) => (
                   <tr key={r.employeeId} className="hover:bg-accent/30" data-testid={`row-report-${r.employeeId}`}>
                     <td className="px-4 py-1.5 font-medium whitespace-nowrap">{r.name}</td>
-                    {[r.plannedHours, r.shortfallHours, r.actualHours, r.nightHours, r.overtimeHours].map((v, i) => <td key={i} className="px-2 text-right tnum">{fmtNum(v)}</td>)}
+                    {[r.plannedHours, r.shortfallHours, r.actualHours, r.nightHours, r.overtimeHours].map((v, i) => <td key={i} className="px-2 text-right tnum whitespace-nowrap">{fmtHours(v)}</td>)}
                     {[r.workDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
                     <td className="px-2 text-right tnum text-muted-foreground" title={r.offDayExcess ? `${r.offDayExcess} slobodnih dana preko kvote` : undefined}>{fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}</td>
-                    <td className="px-2 text-right tnum text-muted-foreground">{fmtNum(r.vacationDays, 0)} / {fmtNum(r.vacationPaidHours)} h</td>
+                    <td className="px-2 text-right tnum text-muted-foreground">{fmtNum(r.vacationDays, 0)} / {fmtHours(r.vacationPaidHours)}</td>
                     {[r.sickDays, r.otherDays].map((v, i) => <td key={i} className="px-2 text-right tnum text-muted-foreground">{fmtNum(v, 0)}</td>)}
-                    {money && <td className="px-2 text-right tnum">{fmtNum(r.slavaDays, 0)} / {fmtNum(r.slavaPaidHours)} h</td>}
+                    {money && <td className="px-2 text-right tnum">{fmtNum(r.slavaDays, 0)} / {fmtHours(r.slavaPaidHours)}</td>}
                     <td className="px-2 text-right tnum">{r.leaveRemaining == null ? '—' : fmtNum(r.leaveRemaining)}</td>
                     {money && <td className="px-2 text-right tnum">
                       {r.payBreakdown ? <>

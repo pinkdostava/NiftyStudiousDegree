@@ -11,7 +11,7 @@ import { SearchableSelect } from '@/components/searchable-select';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtMoney, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
+import { categoryLabel, currentDate, errorMessage, errorStatus, fmtDate, fmtHours, fmtMoney, fmtNum, fullName, weekday, weekdayShort } from '@/lib/hr';
 import { orderShiftTypes } from '@/components/sector-schedule';
 import { effectivePlannedEnd, nightHoursInWindow, shiftDurationMinutes } from '@/lib/shift-hours';
 
@@ -313,8 +313,8 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
               </div>
               {st?.category === 'work' && countedWorkIntervals.length > 0 && (
                 <p className="rounded-md bg-muted px-3 py-2 text-xs tnum" aria-live="polite" data-testid="daily-hours-breakdown">
-                  Dnevni zbir: {fmtNum(dailyHours)} h · prekovremeno: {fmtNum(dailyOvertime)} h · noćno: {fmtNum(dailyNightHours)} h
-                  {dailyShortfall > 0 ? ` · manjak do ${fmtNum(dailyThreshold)} h: ${fmtNum(dailyShortfall)} h` : ''}
+                  Dnevni zbir: {fmtHours(dailyHours)} · prekovremeno: {fmtHours(dailyOvertime)} · noćno: {fmtHours(dailyNightHours)}
+                  {dailyShortfall > 0 ? ` · manjak do ${fmtHours(dailyThreshold)}: ${fmtHours(dailyShortfall)}` : ''}
                 </p>
               )}
               {st?.category === 'work' && dailyWageDepartment && (

@@ -106,6 +106,34 @@ export function fmtNum(n: number | null | undefined, digits = 1): string {
   if (n === null || n === undefined || Number.isNaN(n)) return '—';
   return n.toLocaleString('sr-Latn-RS', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
+export function hoursToMinutes(value: number | null | undefined): number {
+  return value == null || !Number.isFinite(value) ? 0 : Math.round(value * 60);
+}
+export function fmtHours(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '—';
+  const minutes = hoursToMinutes(value);
+  const exactHours = minutes / 60;
+  let hoursText = exactHours.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 4, minimumFractionDigits: 0 });
+  for (let digits = 1; digits <= 4; digits += 1) {
+    const candidate = exactHours.toLocaleString('sr-Latn-RS', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+    const parsed = Number(candidate.replace(/\./g, '').replace(',', '.'));
+    if (Math.round(parsed * 60) === minutes) {
+      hoursText = candidate;
+      break;
+    }
+  }
+  return `${hoursText} h (${minutes.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 })} min)`;
+}
+export function fmtHoursText(text: string): string {
+  return text.replace(/(-?\d+(?:[.,]\d+)?)\s+(plaćenih sati|sati|sata|sat|h)\b/gi, (match, raw: string, unit: string) => {
+    const value = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(value)) return match;
+    const minutes = hoursToMinutes(value);
+    return unit.toLowerCase() === 'h'
+      ? fmtHours(value)
+      : `${raw} ${unit} (${minutes.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 })} min)`;
+  });
+}
 export function fmtMoney(n: number | null | undefined, currency = 'RSD'): string {
   if (n === null || n === undefined) return '—';
   return `${n.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 })} ${currency}`;

@@ -4,6 +4,29 @@ import { dailyWageDepartmentForEntry, dailyWageDepartmentsFrom } from "./hr-dail
 import { actualPunchIntervals, closedPunchSpans } from "./hr-attendance-intervals";
 
 export const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export function hoursToMinutes(value: unknown): number {
+  const hours = Number(value);
+  return Number.isFinite(hours) ? Math.round(hours * 60) : 0;
+}
+export function formatHourMentions(text: string): string {
+  return text.replace(/(-?\d+(?:[.,]\d+)?)\s+(plaćenih sati|sati|sata|sat|h)\b/gi, (_match, raw: string, unit: string) => {
+    const value = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(value)) return _match;
+    const minutes = hoursToMinutes(value);
+    const exactHours = minutes / 60;
+    let hoursText = exactHours.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 4, minimumFractionDigits: 0 });
+    for (let digits = 1; digits <= 4; digits += 1) {
+      const candidate = exactHours.toLocaleString('sr-Latn-RS', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+      if (Math.round(Number(candidate.replace(/\./g, '').replace(',', '.')) * 60) === minutes) {
+        hoursText = candidate;
+        break;
+      }
+    }
+    return unit.toLowerCase() === 'h'
+      ? `${hoursText} h (${minutes.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 })} min)`
+      : `${hoursText} ${unit} (${minutes.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 })} min)`;
+  });
+}
 const FIXED_SALARY_CALENDAR_DAYS = 30;
 const FIXED_SALARY_WORK_DAYS = 26;
 const FIXED_SALARY_HOURS_PER_DAY = 8;

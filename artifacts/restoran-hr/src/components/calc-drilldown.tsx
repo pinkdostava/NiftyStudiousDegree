@@ -4,7 +4,7 @@ import { Printer } from 'lucide-react';
 import type { HourRow } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { fmtNum, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
+import { fmtNum, fmtHours, fmtHoursText, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
@@ -20,6 +20,7 @@ function cell(k: string, v: unknown, currency: string, showMoney: boolean): stri
   if (v === null || v === undefined || v === '') return '—';
   if (k === 'date' && typeof v === 'string') return fmtDate(v);
   if (/pay|amount/i.test(k)) return showMoney && typeof v === 'number' ? fmtMoney(v, currency) : '•••';
+  if (typeof v === 'number' && /(?:hours|Hours)$|^(planned|actual|night|overtime|shortfall)$/i.test(k)) return fmtHours(v);
   if (typeof v === 'number') return fmtNum(v, 2);
   if (typeof v === 'boolean') return v ? 'da' : 'ne';
   if (typeof v === 'object') return JSON.stringify(v);
@@ -42,7 +43,7 @@ export function CalcTable({ row, currency, showMoney, showPaidHours = true }: {
   }, [row.days, showMoney, showPaidHours]);
   return (
     <div className="space-y-3">
-      <pre className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-[11.5px] leading-relaxed tnum" data-testid="text-calculation">{showMoney ? row.calculation : row.calculation.replace(/\d[\d.,\s]*\s*(RSD|EUR|din)/gi, '••• $1')}</pre>
+      <pre className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-[11.5px] leading-relaxed tnum" data-testid="text-calculation">{fmtHoursText(showMoney ? row.calculation : row.calculation.replace(/\d[\d.,\s]*\s*(RSD|EUR|din)/gi, '••• $1'))}</pre>
       {row.days.length === 0 ? <p className="text-xs text-muted-foreground">Nema unetih dana za ovaj mesec.</p> : (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-xs">
@@ -199,18 +200,18 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
         <div><b>Zaposleni</b><br />{row.name}{employee?.nickname ? ` (${employee.nickname})` : ''}</div>
         <div><b>Sektor / radno mesto</b><br />{employee?.department || '—'} / {employee?.position || '—'}</div>
         <div><b>Datum zaposlenja</b><br />{employee?.hiredAt ? fmtDate(employee.hiredAt) : '—'}</div>
-        <div><b>Ugovor / fond</b><br />{employee?.contractType || '—'}{employee?.monthlyHours != null ? ` · ${fmtNum(employee.monthlyHours)} h mesečno` : ''}</div>
+        <div><b>Ugovor / fond</b><br />{employee?.contractType || '—'}{employee?.monthlyHours != null ? ` · ${fmtHours(employee.monthlyHours)} mesečno` : ''}</div>
       </div>
       <div className="payslip-metrics">
         {[
-          ['Planirano sati', row.plannedHours], ['Odrađeno sati', row.actualHours],
-          ...(showMoney && showPaidHours ? ([['Plaćeni sati', row.paidHours]] as [string, number][]) : []),
-          ['Manjak do 8,5 h', row.shortfallHours], ['Noćni sati', row.nightHours],
-          ['Prekovremeni sati', row.overtimeHours], ['Radni dani', row.workDays],
+          ['Planirano sati', fmtHours(row.plannedHours)], ['Odrađeno sati', fmtHours(row.actualHours)],
+          ...(showMoney && showPaidHours ? ([['Plaćeni sati', fmtHours(row.paidHours)]] as [string, string][]) : []),
+          ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
+          ['Prekovremeni sati', fmtHours(row.overtimeHours)], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
           ...(showMoney ? ([['Slava', showPaidHours
-            ? `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana · ${fmtNum(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)} plaćenih sati`
+            ? `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana · ${fmtHours(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)}`
             : `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana`]] as [string, string][]) : []),
           ['Druga odsustva', row.otherDays], ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
         ].map(([label, value]) => <div key={String(label)}><span>{label}</span><b>{typeof value === 'number' ? fmtNum(value, 2) : value}</b></div>)}
@@ -238,11 +239,11 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {[
-                  ['Plan', row.plannedHours], ['Odrađeno', row.actualHours], ...(showMoney && showPaidHours ? ([['Plaćeno', row.paidHours]] as [string, number][]) : []), ['Noćno', row.nightHours],
-                  ['Prekovremeno', row.overtimeHours], ['Manjak do 8,5 h', row.shortfallHours], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
+                  ['Plan', fmtHours(row.plannedHours)], ['Odrađeno', fmtHours(row.actualHours)], ...(showMoney && showPaidHours ? ([['Plaćeno', fmtHours(row.paidHours)]] as [string, string][]) : []), ['Noćno', fmtHours(row.nightHours)],
+                  ['Prekovremeno', fmtHours(row.overtimeHours)], ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
                   ...(showMoney ? ([['Slava', showPaidHours
-                    ? `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d · ${fmtNum(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)} h`
+                     ? `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d · ${fmtHours(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)}`
                     : `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d`]] as [string, string][]) : []),
                   ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
                 ].map(([label, value]) => (

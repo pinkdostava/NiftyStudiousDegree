@@ -5,7 +5,7 @@ import { pool } from "@workspace/db";
 import { ManageDemoBody, ExportHrQueryParams } from "@workspace/api-zod";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, audit, entries, records, settings, putRecord, monthValid, dateValid, HrError, unseal, type Data } from "../lib/hr-store";
-import { analytics, analyticsDateRange, hours } from "../lib/hr-hours";
+import { analytics, analyticsDateRange, formatHourMentions, hours, hoursToMinutes } from "../lib/hr-hours";
 import { saveCell } from "../lib/hr-schedule";
 import { withSlavaSchedule } from "../lib/hr-slava";
 
@@ -92,8 +92,8 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Manjak do dnevnog praga 8,5 h", "Obračunato sati", "Noćni sati", "Prekovremeni sati", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Bolovanje dani", "Druga odsustva"];
-  if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave");
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Obračunato sati", "Obračunato minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Plaćeni sati godišnjeg (min)", "Bolovanje dani", "Druga odsustva"];
+  if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave", "Plaćeni sati slave (min)");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
     "Model zarade", "Plaćeno bolovanje (dani)", `Naknada bolovanja (${rules.currency})`,
@@ -110,9 +110,15 @@ router.get("/export", async (req, res) => {
     `PROCENA ukupno (${rules.currency}) — nije zvanični obračun`
   );
   const values = report.rows.map(r => {
-    const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "", r.plannedHours, r.shortfallHours, r.actualHours, r.nightHours, r.overtimeHours,
-      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.vacationPaidHours, r.sickDays, r.otherDays];
-    if (req.hr.role === "owner") row.push(r.slavaDays, r.slavaPaidHours);
+    const row = [r.name, all.find(d => d.id === r.departmentId)?.name || "",
+      r.plannedHours, hoursToMinutes(r.plannedHours),
+      r.shortfallHours, hoursToMinutes(r.shortfallHours),
+      r.actualHours, hoursToMinutes(r.actualHours),
+      r.nightHours, hoursToMinutes(r.nightHours),
+      r.overtimeHours, hoursToMinutes(r.overtimeHours),
+      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays,
+      r.vacationPaidHours, hoursToMinutes(r.vacationPaidHours), r.sickDays, r.otherDays];
+    if (req.hr.role === "owner") row.push(r.slavaDays, r.slavaPaidHours, hoursToMinutes(r.slavaPaidHours));
     row.push(r.leaveRemaining ?? "Nije podešeno");
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
@@ -143,7 +149,7 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Manjak do dnevnog praga 8,5 h", "Stvarni početak", "Stvarni kraj", "Svi stvarni intervali", "Obračun od", "Obračun do", "Izvor obračuna", "Odrađeno sati", "Plaćeno sati", "Noćni sati"]);
+   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Prekovremeni minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Stvarni početak", "Stvarni kraj", "Svi stvarni intervali", "Obračun od", "Obračun do", "Izvor obračuna", "Odrađeno sati", "Odrađeno minuti", "Plaćeno sati", "Plaćeno minuti", "Noćni sati", "Noćni minuti"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
@@ -157,16 +163,19 @@ router.get("/export", async (req, res) => {
       const dailyShortfall = Number(detailDay?.shortfallHours ?? 0);
     const displayCode = req.hr.role !== "owner" && shift?.category === "slava" ? "PO" : shift?.code ?? "";
     detail.addRow([`${e?.firstName ?? ""} ${e?.lastName ?? ""}`, s.date, department?.name ?? "", displayCode, s.plannedStart, s.plannedEnd,
-       dailyOvertime, dailyShortfall,
+        dailyOvertime, hoursToMinutes(dailyOvertime),
+        dailyShortfall, hoursToMinutes(dailyShortfall),
        s.actualStart ?? "", s.actualEnd ?? "", actualIntervalsText,
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
-       Number(detailDay?.actualHours ?? calculated?.actual ?? 0), Number(detailDay?.paidHours ?? 0), Number(detailDay?.nightHours ?? calculated?.night ?? 0)]
+        Number(detailDay?.actualHours ?? calculated?.actual ?? 0), hoursToMinutes(detailDay?.actualHours ?? calculated?.actual ?? 0),
+        Number(detailDay?.paidHours ?? 0), hoursToMinutes(detailDay?.paidHours ?? 0),
+        Number(detailDay?.nightHours ?? calculated?.night ?? 0), hoursToMinutes(detailDay?.nightHours ?? calculated?.night ?? 0)]
        .map(v => typeof v === "number" ? v : cleanText(v)));
   });
   detail.columns.forEach(c => { c.width = 22; });
   const methodology = workbook.addWorksheet("Pravila računice");
-  methodology.addRow([report.rules]);
-  report.rows.forEach(r => methodology.addRow([cleanText(r.name), cleanText(r.calculation)]));
+   methodology.addRow([formatHourMentions(report.rules)]);
+   report.rows.forEach(r => methodology.addRow([cleanText(r.name), formatHourMentions(cleanText(r.calculation))]));
   res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").send(Buffer.from(await workbook.xlsx.writeBuffer()));
 });
 export default router;

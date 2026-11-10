@@ -15,7 +15,7 @@ import { CalcTable } from '@/components/calc-drilldown';
 import { useAnalytics } from '@/hooks/use-hr';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, currentMonth, employeeContractExpiry, FIXED_SALARY_HOUR_BASIS, fullName, initials, fmtDate, fmtDateTime, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount, sanitaryRenewalDate } from '@/lib/hr';
+import { can, currentMonth, employeeContractExpiry, FIXED_SALARY_HOUR_BASIS, fullName, initials, fmtDate, fmtDateTime, fmtHours, fmtMoney, fmtNum, leaveStatusLabel, leaveTypeLabel, dayCount, sanitaryRenewalDate } from '@/lib/hr';
 
 export default function EmployeeProfile() {
   const params = useParams<{ id: string }>();
@@ -178,7 +178,7 @@ export default function EmployeeProfile() {
                 <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Direktna satnica'} · {month}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedAmount, ws.settings.currency)}{payMode === 'hourly' ? '/h' : '/mes'}</div>
                   {payMode === 'fixed_monthly' && <div className="mt-0.5 text-[10px] text-muted-foreground">26 radnih + 4 plaćena slobodna dana</div>}
                 </div>
-                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? 'Satnica (÷ 240 h)' : 'Satnica'}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedHourlyRate, ws.settings.currency)}/h</div></div>
+                <div className="rounded-lg bg-muted px-2.5 py-2"><div className="text-muted-foreground">{payMode === 'fixed_monthly' ? `Satnica (÷ ${fmtHours(240)})` : 'Satnica'}</div><div className="tnum font-semibold text-sm">{fmtMoney(displayedHourlyRate, ws.settings.currency)}/h</div></div>
                 <div className="col-span-2 rounded-lg border bg-muted/60 px-2.5 py-2" data-testid="employee-bank-account">
                   <div className="flex items-center gap-1.5 text-muted-foreground"><Landmark className="h-3.5 w-3.5" />Broj računa u banci</div>
                   <div className="mt-1 break-all font-mono text-sm font-semibold">{e.bankAccount || 'Nije unet'}</div>
@@ -229,11 +229,11 @@ export default function EmployeeProfile() {
           {an.isLoading ? <LoadingBlock rows={4} /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
             <>
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-                <Stat label="Obračunato" value={`${fmtNum(row?.actualHours ?? 0)} h`} hint={`plan ${fmtNum(row?.plannedHours ?? 0)} h`} />
-                <Stat label="Noćni rad · interno" value={`${fmtNum(row?.nightHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />referentno {fmtNum(row?.legalNightHours ?? 0)} h ({ws.settings.legalNightStart}–{ws.settings.legalNightEnd})</span>} />
-                <Stat label="Prekovremeno" value={`${fmtNum(row?.overtimeHours ?? 0)} h`} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />preko {fmtNum(ws.settings.dailyOvertimeHours)} h dnevno</span>} />
-                <Stat label="Manjak do 8,5 h" value={`${fmtNum(row?.shortfallHours ?? 0)} h`} hint="Zbir sati ispod dnevnog praga na odrađenim danima" />
-                <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0) + (money ? (row?.slavaDays ?? 0) : 0)} d · GO plaćeno ${fmtNum(row?.vacationPaidHours ?? 0)} h${money && row?.slavaDays ? ` · slava ${row.slavaDays} d, plaćeno ${fmtNum(row.slavaPaidHours)} h` : ''}`} />
+                <Stat label="Obračunato" value={fmtHours(row?.actualHours ?? 0)} hint={`plan ${fmtHours(row?.plannedHours ?? 0)}`} />
+                <Stat label="Noćni rad · interno" value={fmtHours(row?.nightHours ?? 0)} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />referentno {fmtHours(row?.legalNightHours ?? 0)} ({ws.settings.legalNightStart}–{ws.settings.legalNightEnd})</span>} />
+                <Stat label="Prekovremeno" value={fmtHours(row?.overtimeHours ?? 0)} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />preko {fmtHours(ws.settings.dailyOvertimeHours)} dnevno</span>} />
+                <Stat label="Manjak do 8,5 h" value={fmtHours(row?.shortfallHours ?? 0)} hint="Zbir sati ispod dnevnog praga na odrađenim danima" />
+                <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0) + (money ? (row?.slavaDays ?? 0) : 0)} d · GO plaćeno ${fmtHours(row?.vacationPaidHours ?? 0)}${money && row?.slavaDays ? ` · slava ${row.slavaDays} d, plaćeno ${fmtHours(row.slavaPaidHours)}` : ''}`} />
               </div>
               <Panel title="Računica po danima">
                 {row ? <CalcTable row={row} currency={ws.settings.currency} showMoney={money} /> : <p className="text-xs text-muted-foreground">Nema podataka za ovaj mesec.</p>}

@@ -13,7 +13,7 @@ import { Field, Panel } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, convertPayAmount, errorMessage, fmtDate, fmtMoney, fullName, type PayMode } from '@/lib/hr';
+import { can, convertPayAmount, errorMessage, fmtDate, fmtHoursText, fmtMoney, fullName, type PayMode } from '@/lib/hr';
 
 const contractTypeLabel: Record<string, string> = {
   indefinite: 'Na neodređeno', fixed_term: 'Na određeno', temporary: 'Privremeni i povremeni poslovi',
@@ -131,7 +131,7 @@ function ContractDialog({ open, onOpenChange, employee, contract }: {
             setPayMode(next);
           }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed_monthly">Mesečna plata</SelectItem><SelectItem value="hourly">Samo satnica</SelectItem></SelectContent></Select></Field>
           <Field label={payMode === 'fixed_monthly' ? `Ugovorena mesečna plata (${ws.settings.currency})` : `Ugovorena satnica (${ws.settings.currency}/h)`}
-            hint={`${payMode === 'fixed_monthly' ? 'Satnica = mesečna plata ÷ 240 h (30 × 8).' : 'Unosi se direktan iznos po satu.'} Promena modela automatski preračuna iznos po osnovi od 240 h; proverite pre čuvanja.`}>
+            hint={fmtHoursText(`${payMode === 'fixed_monthly' ? 'Satnica = mesečna plata ÷ 240 h (30 × 8).' : 'Unosi se direktan iznos po satu.'} Promena modela automatski preračuna iznos po osnovi od 240 h; proverite pre čuvanja.`)}>
             <Input type="number" min={0} step="0.01" value={agreedAmount} onChange={e => setAmount(e.target.value)} />
           </Field>
           <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={weeklyHours} onChange={e => setWeeklyHours(e.target.value)} /></Field>

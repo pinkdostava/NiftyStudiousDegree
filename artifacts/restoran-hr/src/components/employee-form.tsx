@@ -10,7 +10,7 @@ import { Field } from '@/components/common';
 import { useWs } from '@/components/app-shell';
 import { useHrMutations } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, convertPayAmount, currentMonth, employeeContractExpiry, errorMessage, fmtDate, sanitaryRenewalDate, type PayMode } from '@/lib/hr';
+import { can, convertPayAmount, currentMonth, employeeContractExpiry, errorMessage, fmtDate, fmtHoursText, sanitaryRenewalDate, type PayMode } from '@/lib/hr';
 
 type FormState = {
   firstName: string; lastName: string; nickname: string; phone: string; email: string; address: string; slavaName: string; slavaMonthDay: string; bankAccount: string;
@@ -299,11 +299,11 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
               <Field label="Ugovoreni nedeljni fond (h)"><Input type="number" min={0} max={168} step="0.5" value={f.weeklyHours} onChange={(e) => set('weeklyHours', e.target.value)} data-testid="input-weekly-hours" /></Field>
               {employee
                 ? <>
-                    <Field label={`${f.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu'} · najnovija važeća`} hint={`${f.payMode === 'fixed_monthly' ? 'Pokriva 30 dana; satnica = plata ÷ 240 h.' : 'Direktno uneta satnica; mesečna osnovica se ne koristi.'} Promena modela automatski preračuna iznos po osnovi od 240 h; proverite ga pre čuvanja.`} className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
+                    <Field label={`${f.payMode === 'fixed_monthly' ? 'Mesečna plata' : 'Satnica po satu'} · najnovija važeća`} hint={fmtHoursText(`${f.payMode === 'fixed_monthly' ? 'Pokriva 30 dana; satnica = plata ÷ 240 h.' : 'Direktno uneta satnica; mesečna osnovica se ne koristi.'} Promena modela automatski preračuna iznos po osnovi od 240 h; proverite ga pre čuvanja.`)} className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.salary} onChange={(e) => set('salary', e.target.value)} data-testid="input-salary" /></Field>
                     <Field label="Promena važi od"><Input type="month" required value={f.salaryEffectiveMonth} onChange={(e) => set('salaryEffectiveMonth', e.target.value)} data-testid="input-salary-effective-month" /></Field>
                   </>
                 : <>
-                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint="Podrazumevano 65.000 RSD. Satnica za preračun = plata ÷ 240 h (30 × 8)." className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
+                    <Field label={`Početna mesečna plata (${ws.settings.currency})`} hint={fmtHoursText('Podrazumevano 65.000 RSD. Satnica za preračun = plata ÷ 240 h (30 × 8).')} className="sm:col-span-2"><Input type="number" min={0} value={f.salary} onChange={(e) => set('salary', e.target.value)} disabled={f.payMode !== 'fixed_monthly'} data-testid="input-salary" /></Field>
                     <Field label={`Početna satnica (${ws.settings.currency}/h)`} hint="Unesite direktnu satnicu ako se zaposleni obračunava samo po satu. Prazno = satnica pozicije." className="sm:col-span-2"><Input type="number" min={0} step="0.01" value={f.hourlyRate} onChange={(e) => set('hourlyRate', e.target.value)} disabled={f.payMode !== 'hourly'} data-testid="input-hourly-rate" /></Field>
                   </>}
               <Field label={`Cena jedne vožnje taksijem (${ws.settings.currency})`} hint="Sistem je množi sa brojem dana kada se smena završava posle 22:00 ili do 06:00 sledećeg jutra. Računa se jedna vožnja po zaposlenom i danu." className="sm:col-span-2">
