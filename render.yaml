@@ -1,0 +1,61 @@
+# Render Blueprint za Restoran HR (rad van Replita).
+# Jedan web servis isporučuje i API i web aplikaciju; baza i disk su uz njega.
+# Vrednosti označene sa "sync: false" unose se ručno u Render kontrolnoj tabli
+# i nikada se ne čuvaju u repozitorijumu.
+
+databases:
+  - name: restoran-hr-db
+    region: frankfurt
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: restoran-hr
+    runtime: node
+    region: frankfurt
+    plan: starter
+    branch: selidba-render
+    buildCommand: >-
+      pnpm install --frozen-lockfile --prod=false &&
+      PORT=5173 BASE_PATH=/ NODE_ENV=production pnpm --filter @workspace/restoran-hr run build &&
+      NODE_ENV=production pnpm --filter @workspace/api-server run build
+    preDeployCommand: pnpm --filter @workspace/db run push
+    startCommand: node --enable-source-maps artifacts/api-server/dist/index.mjs
+    healthCheckPath: /api/healthz
+    disk:
+      name: restoran-hr-uploads
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: STATIC_DIR
+        value: artifacts/restoran-hr/dist/public
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+      - key: VITE_HIDE_GOOGLE_SHEETS
+        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: restoran-hr-db
+          property: connectionString
+      # Mora biti ISTA vrednost kao na Replitu: njome su šifrovani podaci.
+      - key: SESSION_SECRET
+        sync: false
+      - key: HR_OWNER_EMAIL
+        sync: false
+      # Ključevi iz SOPSTVENOG Clerk naloga (ne Replitovi).
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      # Mejl obaveštenja preko Resend servisa. Bez ovih vrednosti mejlovi se ne šalju.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

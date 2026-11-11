@@ -8,7 +8,7 @@ import { matchingShiftType } from "../lib/hr-shift-matching";
 import { owner } from "../middlewares/hr-auth";
 
 const router: IRouter = Router();
-const connectors = new ReplitConnectors();
+let connectors: ReplitConnectors | undefined;
 const importBody = z.object({
   spreadsheetUrl: z.string().url(),
   tabTitle: z.string().trim().min(1).max(240),
@@ -186,7 +186,7 @@ function parseSheet(values: string[][], tabTitle: string, all: Data[], schedule:
 
 async function sheetsRequest(path: string) {
   let response: Response;
-  try { response = await connectors.proxy("google-sheet", path, { method: "GET" }); }
+  try { connectors ??= new ReplitConnectors(); response = await connectors.proxy("google-sheet", path, { method: "GET" }); }
   catch { throw new HrError(502, "Google Sheets veza trenutno nije dostupna. Proverite povezani nalog u Replit podešavanjima."); }
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) throw new HrError(502, "Google nalog nema pristup ovoj tabeli ili je veza istekla.");

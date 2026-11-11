@@ -51,6 +51,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const [loc] = useLocation();
   const ws = useWs();
   const navItems = NAV.filter(item =>
+    (item.href !== '/google-sheets' || import.meta.env.VITE_HIDE_GOOGLE_SHEETS !== '1') &&
     (!('ownerOnly' in item) || !item.ownerOnly || ws.role === 'owner') &&
     (!('ownerOrManager' in item) || !item.ownerOrManager || ws.role === 'owner' || ws.role === 'manager'));
   return (

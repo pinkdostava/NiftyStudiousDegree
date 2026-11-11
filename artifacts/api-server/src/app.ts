@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import express, { type Express } from "express";
 import pinoHttp from "pino-http";
 import { clerkMiddleware } from "@clerk/express";
@@ -43,6 +45,29 @@ app.use((_req, res, next) => {
 });
 
 app.use("/api", router);
+
+// Van Replita isti server isporučuje i web aplikaciju (STATIC_DIR pokazuje na
+// izgrađen frontend). Na Replitu frontend isporučuje platforma, pa se ovo ne koristi.
+const staticDir = process.env.STATIC_DIR?.trim() ? resolve(process.env.STATIC_DIR.trim()) : null;
+if (staticDir && existsSync(join(staticDir, "index.html"))) {
+  app.use(express.static(staticDir, {
+    index: false,
+    setHeaders(res, filePath) {
+      // Fajlovi u /assets imaju heš u imenu, pa smeju dugo da se keširaju.
+      res.setHeader("Cache-Control", filePath.includes(`${join(staticDir, "assets")}`)
+        ? "public, max-age=31536000, immutable"
+        : "no-cache");
+    },
+  }));
+  app.use((req, res, next) => {
+    if ((req.method !== "GET" && req.method !== "HEAD") || req.path === "/api" || req.path.startsWith("/api/")) {
+      next();
+      return;
+    }
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(join(staticDir, "index.html"));
+  });
+}
 app.use((err: any, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err instanceof HrError) { res.status(err.status).json({ error: err.message }); return; }
   if (err?.name === "ZodError") {

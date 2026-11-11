@@ -30,6 +30,8 @@ export class GmailNotificationError extends Error {
   }
 }
 
+type EmailContent = { subject: string; body: string };
+
 function safeLine(value: unknown) {
   return String(value ?? "").replace(/[\r\n\t\u0000-\u001f\u007f]+/g, " ").trim();
 }
@@ -57,7 +59,7 @@ function buildRawMessage(recipient: string, subject: string, body: string) {
   ].join("\r\n");
 }
 
-export function buildAttendanceEmailRaw(event: AttendanceEmailEvent, recipient: string) {
+function attendanceEmailContent(event: AttendanceEmailEvent): EmailContent {
   const actionLabel = event.action === "start" ? "Dolazak" : "Odlazak";
   const employeeName = safeLine(event.employeeName) || "Zaposleni";
   const date = displayDate(event.date);
@@ -76,10 +78,15 @@ export function buildAttendanceEmailRaw(event: AttendanceEmailEvent, recipient: 
     `Sektor: ${safeLine(event.departmentName) || "—"}`,
     `Smena: ${shift}${plannedTime ? ` (${plannedTime})` : ""}`,
   ].join("\r\n");
+  return { subject, body };
+}
+
+export function buildAttendanceEmailRaw(event: AttendanceEmailEvent, recipient: string) {
+  const { subject, body } = attendanceEmailContent(event);
   return buildRawMessage(recipient, subject, body);
 }
 
-export function buildShiftRequestEmailRaw(event: ShiftRequestEmailEvent, recipient: string) {
+function shiftRequestEmailContent(event: ShiftRequestEmailEvent): EmailContent {
   const employeeName = safeLine(event.employeeName) || "Zaposleni";
   const typeLabel = event.requestType === "shift"
     ? "Željena smena"
@@ -98,25 +105,54 @@ export function buildShiftRequestEmailRaw(event: ShiftRequestEmailEvent, recipie
     ...(shift ? [`Željena smena: ${shift}`] : []),
     "Odgovor možete uneti u aplikaciji, u odeljku Želje za smene.",
   ].join("\r\n");
+  return { subject, body };
+}
+
+export function buildShiftRequestEmailRaw(event: ShiftRequestEmailEvent, recipient: string) {
+  const { subject, body } = shiftRequestEmailContent(event);
   return buildRawMessage(recipient, subject, body);
 }
 
 let connectors: ReplitConnectors | undefined;
 
-export async function sendAttendanceNotifications(event: AttendanceEmailEvent) {
-  const recipients = [...new Set(event.recipients.map(value => value.trim().toLowerCase()).filter(Boolean))];
-  if (!recipients.length) return;
-  connectors ??= new ReplitConnectors();
-
-  const results = await Promise.allSettled(recipients.map(async recipient => {
-    const raw = buildAttendanceEmailRaw(event, recipient);
-    const response = await connectors!.proxy("google-mail", "/gmail/v1/users/me/messages/send", {
+/**
+ * Slanje jedne poruke.
+ *  - RESEND_API_KEY i EMAIL_FROM podešeni: šalje se preko Resend servisa
+ *    (koristi se van Replita).
+ *  - u suprotnom: Replit veza sa Gmail-om (ponašanje kao do sada).
+ */
+async function sendOne(recipient: string, content: EmailContent) {
+  // Proverava adresu i pravi poruku; baca GmailNotificationError za neispravnu adresu.
+  const raw = buildRawMessage(recipient, content.subject, content.body);
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.EMAIL_FROM?.trim();
+  if (apiKey && from) {
+    const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      body: { raw: Buffer.from(raw, "utf8").toString("base64url") },
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from,
+        to: [safeLine(recipient)],
+        subject: safeLine(content.subject),
+        text: content.body,
+      }),
+      signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) throw new GmailNotificationError(response.status);
-  }));
+    return;
+  }
+  connectors ??= new ReplitConnectors();
+  const response = await connectors.proxy("google-mail", "/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    body: { raw: Buffer.from(raw, "utf8").toString("base64url") },
+  });
+  if (!response.ok) throw new GmailNotificationError(response.status);
+}
 
+async function sendToAll(rawRecipients: string[], content: EmailContent) {
+  const recipients = [...new Set(rawRecipients.map(value => value.trim().toLowerCase()).filter(Boolean))];
+  if (!recipients.length) return;
+  const results = await Promise.allSettled(recipients.map(recipient => sendOne(recipient, content)));
   const failure = results.find(result => result.status === "rejected");
   if (failure?.status === "rejected") {
     const reason = failure.reason;
@@ -126,25 +162,10 @@ export async function sendAttendanceNotifications(event: AttendanceEmailEvent) {
   }
 }
 
+export async function sendAttendanceNotifications(event: AttendanceEmailEvent) {
+  await sendToAll(event.recipients, attendanceEmailContent(event));
+}
+
 export async function sendShiftRequestNotifications(event: ShiftRequestEmailEvent) {
-  const recipients = [...new Set(event.recipients.map(value => value.trim().toLowerCase()).filter(Boolean))];
-  if (!recipients.length) return;
-  connectors ??= new ReplitConnectors();
-
-  const results = await Promise.allSettled(recipients.map(async recipient => {
-    const raw = buildShiftRequestEmailRaw(event, recipient);
-    const response = await connectors!.proxy("google-mail", "/gmail/v1/users/me/messages/send", {
-      method: "POST",
-      body: { raw: Buffer.from(raw, "utf8").toString("base64url") },
-    });
-    if (!response.ok) throw new GmailNotificationError(response.status);
-  }));
-
-  const failure = results.find(result => result.status === "rejected");
-  if (failure?.status === "rejected") {
-    const reason = failure.reason;
-    throw reason instanceof GmailNotificationError
-      ? reason
-      : new GmailNotificationError();
-  }
+  await sendToAll(event.recipients, shiftRequestEmailContent(event));
 }

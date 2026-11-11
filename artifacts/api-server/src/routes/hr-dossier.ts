@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { HrError, records } from "../lib/hr-store";
-import { createPrivateUploadTarget, privateObjectFile } from "../lib/hr-object-storage";
+import { createPrivateUploadTarget, LocalUploadError, privateObjectFile, saveLocalUpload, usesLocalStorage } from "../lib/hr-object-storage";
 
 const router: IRouter = Router();
 const uploadInput = z.object({
@@ -30,6 +30,23 @@ router.post("/documents/upload-url", async (req, res) => {
   const extension = parsed.data.name.toLocaleLowerCase("sr-Latn").slice(parsed.data.name.lastIndexOf("."));
   if (!allowedExtensions[parsed.data.contentType].includes(extension)) throw new HrError(400, "Tip fajla i ekstenzija se ne poklapaju.");
   res.json(await createPrivateUploadTarget());
+});
+
+// Učitavanje na lokalni disk servera (kada je UPLOADS_DIR podešen, van Replita).
+// Na Replitu se fajl šalje direktno u Object Storage, pa ova ruta ne postoji.
+router.put("/documents/upload/:id", async (req, res) => {
+  if (!usesLocalStorage()) throw new HrError(404, "Ova putanja nije dostupna.");
+  if (req.hr.role === "viewer") throw new HrError(403, "Dokumentima zaposlenih pristupaju samo vlasnik i menadžer.");
+  const contentType = uploadInput.shape.contentType.safeParse(String(req.headers["content-type"] ?? "").split(";")[0].trim());
+  if (!contentType.success) throw new HrError(400, "Dozvoljeni su PDF, JPG, PNG, DOC i DOCX dokumenti do 25 MB.");
+  try {
+    await saveLocalUpload(String(req.params.id), contentType.data, req);
+  } catch (error) {
+    if (error instanceof LocalUploadError) throw new HrError(error.status, error.message);
+    throw error;
+  }
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json({ ok: true });
 });
 
 router.get("/documents/:id/file", async (req, res) => {
