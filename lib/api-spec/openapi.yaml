@@ -413,24 +413,6 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Analytics"}
-  /hr/assistant:
-    post:
-      operationId: askHrAssistant
-      description: Owner/manager-only, read-only Claude assistant. Uses server-side HR data tools; conversations are not persisted.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {$ref: "#/components/schemas/HrAssistantMessageInput"}
-      responses:
-        "200":
-          description: Answer and period used by authorized server-side tools
-          content:
-            application/json:
-              schema: {$ref: "#/components/schemas/HrAssistantMessage"}
-        "401": {description: Sign-in required}
-        "403": {description: Only authorized owners and managers may use the assistant}
-        "503": {description: Claude API is not configured}
   /hr/shortage-distributions:
     post:
       operationId: distributeShortage
@@ -493,18 +475,6 @@ components:
       type: object
       required: [status]
       properties: {status: {type: string}}
-    HrAssistantMessageInput:
-      type: object
-      required: [question]
-      properties:
-        question: {type: string, minLength: 1, maxLength: 2000}
-        previousQuestion: {type: string, maxLength: 1000, description: Optional previous user question, used only as short-lived context for follow-up questions}
-    HrAssistantMessage:
-      type: object
-      required: [answer, period]
-      properties:
-        answer: {type: string}
-        period: {type: ["string", "null"]}
     RecordInput:
       type: object
       additionalProperties: true

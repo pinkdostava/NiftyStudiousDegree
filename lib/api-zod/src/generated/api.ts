@@ -1414,26 +1414,6 @@ export const GetAnalyticsResponse = zod.object({
 })
 
 
-/**
- * Owner/manager-only, read-only Claude assistant. Uses server-side HR data tools; conversations are not persisted.
- */
-export const askHrAssistantBodyQuestionMax = 2000;
-
-export const askHrAssistantBodyPreviousQuestionMax = 1000;
-
-
-
-export const AskHrAssistantBody = zod.object({
-  "question": zod.string().min(1).max(askHrAssistantBodyQuestionMax),
-  "previousQuestion": zod.string().max(askHrAssistantBodyPreviousQuestionMax).optional().describe('Optional previous user question')
-})
-
-export const AskHrAssistantResponse = zod.object({
-  "answer": zod.string(),
-  "period": zod.string().nullable()
-})
-
-
 export const distributeShortageBodyMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-2])$');
 export const distributeShortageBodyTotalAmountExclusiveMin = 0;
 
