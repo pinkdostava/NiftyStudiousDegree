@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { KioskShiftRequestCancellationOutcome } from './kioskShiftRequestCancellationOutcome';
 import type { KioskShiftRequestRequestType } from './kioskShiftRequestRequestType';
 import type { KioskShiftRequestStatus } from './kioskShiftRequestStatus';
 
@@ -33,4 +34,10 @@ export interface KioskShiftRequest {
   submittedAt: Date;
   /** @nullable */
   reviewedAt: Date | null;
+  /** @nullable */
+  cancelledAt: Date | null;
+  scheduleApplied: boolean;
+  /** @nullable */
+  cancellationOutcome: KioskShiftRequestCancellationOutcome;
+  ownerNotified?: boolean;
 }

@@ -204,6 +204,20 @@ export const KioskShiftRequestStatus = {
   reviewed: 'reviewed',
   approved: 'approved',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+} as const;
+
+/**
+ * @nullable
+ */
+export type KioskShiftRequestCancellationOutcome = typeof KioskShiftRequestCancellationOutcome[keyof typeof KioskShiftRequestCancellationOutcome] | null;
+
+
+export const KioskShiftRequestCancellationOutcome = {
+  removed: 'removed',
+  preserved_started: 'preserved_started',
+  preserved_changed: 'preserved_changed',
+  not_linked: 'not_linked',
 } as const;
 
 export interface KioskShiftRequest {
@@ -232,6 +246,18 @@ export interface KioskShiftRequest {
   submittedAt: string;
   /** @nullable */
   reviewedAt: string | null;
+  /** @nullable */
+  cancelledAt: string | null;
+  scheduleApplied: boolean;
+  /** @nullable */
+  cancellationOutcome: KioskShiftRequestCancellationOutcome;
+  ownerNotified?: boolean;
+}
+
+export interface CancelKioskShiftRequestInput {
+  employeeId: string;
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
 }
 
 export type KioskShiftRequestInputRequestType = typeof KioskShiftRequestInputRequestType[keyof typeof KioskShiftRequestInputRequestType];
@@ -278,6 +304,20 @@ export const ShiftRequestStatus = {
   reviewed: 'reviewed',
   approved: 'approved',
   rejected: 'rejected',
+  cancelled: 'cancelled',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ShiftRequestCancellationOutcome = typeof ShiftRequestCancellationOutcome[keyof typeof ShiftRequestCancellationOutcome] | null;
+
+
+export const ShiftRequestCancellationOutcome = {
+  removed: 'removed',
+  preserved_started: 'preserved_started',
+  preserved_changed: 'preserved_changed',
+  not_linked: 'not_linked',
 } as const;
 
 export interface ShiftRequest {
@@ -311,6 +351,11 @@ export interface ShiftRequest {
   submittedAt: string;
   /** @nullable */
   reviewedAt: string | null;
+  /** @nullable */
+  cancelledAt: string | null;
+  scheduleApplied: boolean;
+  /** @nullable */
+  cancellationOutcome: ShiftRequestCancellationOutcome;
   version: number;
 }
 
@@ -1518,6 +1563,7 @@ export const GetShiftRequestsStatus = {
   reviewed: 'reviewed',
   approved: 'approved',
   rejected: 'rejected',
+  cancelled: 'cancelled',
 } as const;
 
 export type GetHrSheetsMetadataParams = {

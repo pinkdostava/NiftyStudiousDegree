@@ -13,4 +13,5 @@ export const GetShiftRequestsStatus = {
   reviewed: 'reviewed',
   approved: 'approved',
   rejected: 'rejected',
+  cancelled: 'cancelled',
 } as const;

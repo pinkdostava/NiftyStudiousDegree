@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, ClipboardList, Search, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { getGetShiftRequestsQueryKey, useGetShiftRequests, useReviewShiftRequest } from '@workspace/api-client-react';
+import { getGetScheduleQueryKey, getGetShiftRequestsQueryKey, useGetShiftRequests, useReviewShiftRequest } from '@workspace/api-client-react';
 import type { GetShiftRequestsParams, ShiftRequest } from '@workspace/api-client-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, Panel } from '@/compo
 import { useWs } from '@/components/app-shell';
 import { errorMessage, fmtDate } from '@/lib/hr';
 
-type StatusFilter = 'all' | 'new' | 'reviewed' | 'approved' | 'rejected';
+type StatusFilter = 'all' | 'new' | 'reviewed' | 'approved' | 'rejected' | 'cancelled';
 type Decision = 'approved' | 'rejected';
 
 const requestTypeLabels = {
@@ -42,12 +42,16 @@ function RequestItem({ request, onReview, busy }: {
   const preference = request.requestType === 'shift'
     ? `${request.shiftCode ? `${request.shiftCode} · ` : ''}${request.shiftName ?? 'Smena'}`
     : requestTypeLabels[request.requestType];
-  const statusLabel = request.status === 'approved'
+  const statusLabel = request.status === 'cancelled'
+    ? 'Otkazano'
+    : request.status === 'approved'
     ? 'Odobreno'
     : request.status === 'rejected'
       ? 'Odbijeno'
       : request.status === 'reviewed' ? 'Pregledano' : 'Novo';
-  const statusClass = request.status === 'approved'
+  const statusClass = request.status === 'cancelled'
+    ? 'bg-slate-100 text-slate-700'
+    : request.status === 'approved'
     ? 'bg-emerald-100 text-emerald-900'
     : request.status === 'rejected'
       ? 'bg-rose-100 text-rose-900'
@@ -101,6 +105,22 @@ function RequestItem({ request, onReview, busy }: {
           {request.reviewedAt && (
             <div className="mt-2 text-xs text-muted-foreground" data-testid={`text-shift-request-reviewed-at-${request.id}`}>
               Odluka uneta {submittedAtLabel(request.reviewedAt)}
+            </div>
+          )}
+          {request.scheduleApplied && (
+            <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900"
+              data-testid={`status-shift-request-schedule-${request.id}`}>
+              Odobrena želja je upisana u raspored.
+            </div>
+          )}
+          {request.status === 'cancelled' && request.cancellationOutcome && (
+            <div className="mt-3 rounded-lg border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+              data-testid={`status-shift-request-cancel-${request.id}`}>
+              {request.cancellationOutcome === 'removed' ? 'Povezani neodrađeni unos uklonjen je iz rasporeda.'
+                : request.cancellationOutcome === 'preserved_started' ? 'Unos je ostao u rasporedu jer je čekiranje već započeto.'
+                  : request.cancellationOutcome === 'preserved_changed' ? 'Unos je ostao u rasporedu jer je u međuvremenu ručno izmenjen.'
+                    : 'Nije pronađen povezani unos rasporeda.'}
+              {' '}Zaposleni je otkazao želju.
             </div>
           )}
         </div>
@@ -168,6 +188,9 @@ export default function ShiftRequestsPage() {
       onSuccess: () => {
         setNotice(`Želja zaposlenog ${selectedDecision.request.employeeName} je ${selectedDecision.decision === 'approved' ? 'odobrena' : 'odbijena'}.`);
         void queryClient.invalidateQueries({ queryKey: getGetShiftRequestsQueryKey() });
+        if (selectedDecision.decision === 'approved') {
+          void queryClient.invalidateQueries({ queryKey: getGetScheduleQueryKey() });
+        }
         setSelectedDecision(null);
         setDecisionNote('');
       },
@@ -194,7 +217,7 @@ export default function ShiftRequestsPage() {
       />
       <div className="mb-4 flex items-start gap-3 rounded-xl border border-primary/20 bg-accent/60 px-4 py-3 text-sm text-accent-foreground" data-testid="text-shift-request-disclaimer">
         <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />
-        <p><strong>Važno:</strong> Zaposleni vide da li je želja odobrena ili odbijena, zajedno sa napomenom. Odluka je informativna i ne upisuje ništa u raspored automatski.</p>
+        <p><strong>Važno:</strong> Odobrena smena, slobodan dan ili godišnji odmor odmah se upisuje u raspored. Zaposleni može da otkaže želju, a vlasnik dobija email obaveštenje; neodrađeni povezani unos se tada uklanja.</p>
       </div>
 
       <Panel className="mb-4" bodyClass="p-3">
@@ -223,6 +246,7 @@ export default function ShiftRequestsPage() {
                 <SelectItem value="reviewed">Pregledano</SelectItem>
                 <SelectItem value="approved">Odobreno</SelectItem>
                 <SelectItem value="rejected">Odbijeno</SelectItem>
+                <SelectItem value="cancelled">Otkazano</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -261,7 +285,9 @@ export default function ShiftRequestsPage() {
             <DialogTitle>{selectedDecision?.decision === 'approved' ? 'Odobri želju' : 'Odbij želju'}</DialogTitle>
             <DialogDescription>
               {selectedDecision && `${selectedDecision.request.employeeName} · ${requestDateLabel(selectedDecision.request.date, selectedDecision.request.endDate)} · ${selectedDecision.request.requestType === 'shift' ? `${selectedDecision.request.shiftCode ?? ''} ${selectedDecision.request.shiftName ?? ''}` : requestTypeLabels[selectedDecision.request.requestType]}`}
-              {' '}Odluka ne menja raspored automatski.
+              {' '}{selectedDecision?.decision === 'approved'
+                ? 'Odobrenje će odmah uneti ovu želju u raspored.'
+                : 'Odbijanje neće menjati raspored.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">

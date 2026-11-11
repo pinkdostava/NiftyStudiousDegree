@@ -4,6 +4,7 @@
  * Api
  * OpenAPI spec version: 1.0.0
  */
+import type { ShiftRequestCancellationOutcome } from './shiftRequestCancellationOutcome';
 import type { ShiftRequestRequestType } from './shiftRequestRequestType';
 import type { ShiftRequestStatus } from './shiftRequestStatus';
 
@@ -38,5 +39,10 @@ export interface ShiftRequest {
   submittedAt: Date;
   /** @nullable */
   reviewedAt: Date | null;
+  /** @nullable */
+  cancelledAt: Date | null;
+  scheduleApplied: boolean;
+  /** @nullable */
+  cancellationOutcome: ShiftRequestCancellationOutcome;
   version: number;
 }

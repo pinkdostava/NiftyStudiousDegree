@@ -13,21 +13,24 @@ import {
   ConfirmUnplannedAttendanceResponse,
   CreateKioskShiftRequestBody,
   CreateKioskShiftRequestResponse,
+  CancelKioskShiftRequestParams,
+  CancelKioskShiftRequestBody,
+  CancelKioskShiftRequestResponse,
   SetEmployeeAttendancePinParams,
   SetEmployeeAttendancePinBody,
   SetEmployeeAttendancePinResponse,
 } from "@workspace/api-zod";
-import { atomic, records, entries, putRecord, audit, seal, HrError, dateValid, type Data } from "../lib/hr-store";
+import { atomic, records, entries, putRecord, audit, seal, settings, HrError, dateValid, type Data } from "../lib/hr-store";
 import { createAttendancePinCredential, findAttendancePinMatches, matchesAttendancePin } from "../lib/hr-kiosk-pin";
 import { owner } from "../middlewares/hr-auth";
-import { saveCell } from "../lib/hr-schedule";
+import { saveCell, applyLeave } from "../lib/hr-schedule";
 import { actualPunchDurationMinutes, canAddAdditionalWorkEntry, canPunchEntryToday, canStartUnplannedAttendance, suggestedShiftForPunch } from "../lib/hr-unplanned-attendance";
 import { employeeHasSlavaOn } from "../lib/hr-slava";
 import { actualPunchIntervals, appendPunchEnd, appendPunchStart, hasOpenPunch, mergePunchIntervals, punchSummaryFields } from "../lib/hr-attendance-intervals";
 import { privateObjectFile } from "../lib/hr-object-storage";
 import { createKioskPhotoToken, verifyKioskPhotoToken } from "../lib/hr-kiosk-photo";
-import { sendAttendanceNotifications, sendShiftRequestNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
-import { assertShiftRequestRangeAllowed, kioskShiftRequestView, kioskTeamWishes } from "../lib/hr-shift-requests";
+import { sendAttendanceNotifications, sendShiftRequestNotifications, sendShiftRequestCancellationNotifications, type AttendanceEmailEvent, GmailNotificationError } from "../lib/hr-email-notifications";
+import { assertShiftRequestRangeAllowed, kioskShiftRequestView, kioskTeamWishes, shiftRequestScheduleCancellationOutcome } from "../lib/hr-shift-requests";
 
 const router: IRouter = Router();
 const PIN_WINDOW_MS = 15 * 60 * 1000;
@@ -280,6 +283,8 @@ router.post("/kiosk/shift-requests", async (req, res): Promise<void> => {
       submittedAt: new Date().toISOString(),
       reviewedAt: null,
       reviewedBy: null,
+      cancelledAt: null,
+      cancellationOutcome: null,
     });
     await audit(c, req.hr.userId, "Poslata želja za raspored", "shiftRequests", request.id, null, {
       employeeId: employee.id, date: request.date, requestType: request.requestType,
@@ -307,6 +312,90 @@ router.post("/kiosk/shift-requests", async (req, res): Promise<void> => {
   }
   res.setHeader("Cache-Control", "no-store, private");
   res.json(CreateKioskShiftRequestResponse.parse(result.response));
+});
+
+router.post("/kiosk/shift-requests/:id/cancel", async (req, res): Promise<void> => {
+  if (req.hr.role !== "kiosk") throw new HrError(403, "Samo nalog za čekiranje može da otkaže želju za raspored.");
+  const { id } = CancelKioskShiftRequestParams.parse(req.params);
+  const input = CancelKioskShiftRequestBody.parse(req.body);
+  const result = await atomic(async c => {
+    const employee = await verifyEmployee(req.hr.userId, input.employeeId, input.pin, c);
+    const all = await records(c);
+    const request = all.find(record =>
+      record.kind === "shiftRequests" && record.id === id && record.employeeId === employee.id);
+    if (!request) throw new HrError(404, "Vaša želja nije pronađena.");
+    if (request.status === "cancelled") throw new HrError(409, "Ova želja je već otkazana.");
+
+    let outcome: "removed" | "preserved_started" | "preserved_changed" | "not_linked" = "not_linked";
+    if (request.status === "approved" && request.linkedScheduleId) {
+      const linked = (await entries(c)).find(entry => entry.id === request.linkedScheduleId);
+      outcome = shiftRequestScheduleCancellationOutcome(request.id, linked);
+      if (linked && outcome === "removed") {
+        await c.query("DELETE FROM hr_schedule WHERE id=$1", [linked.id]);
+        await audit(c, req.hr.userId, "Uklanjanje otkazane želje iz rasporeda", "schedule", linked.id, linked, null);
+      }
+    } else if (request.status === "approved" && request.linkedLeaveId) {
+      const leave = all.find(record =>
+        record.kind === "leaves" && record.id === request.linkedLeaveId);
+      if (leave && leave.sourceShiftRequestId === request.id) {
+        const leaveCells = (await entries(c)).filter(entry => entry.sourceLeaveId === leave.id);
+        const changedCell = leaveCells.some(entry => entry.sourceShiftRequestId !== request.id);
+        const startedCell = leaveCells.some(entry =>
+          entry.actualStart || entry.actualEnd ||
+          (Array.isArray(entry.actualIntervals) && entry.actualIntervals.length > 0));
+        if (changedCell) {
+          outcome = "preserved_changed";
+        } else if (startedCell) {
+          outcome = "preserved_started";
+        } else {
+          const rules = await settings(c);
+          await applyLeave(c, { ...leave, status: "cancelled" }, req.hr.userId, all, rules, {
+            shiftRequestId: request.id,
+          });
+          await c.query("DELETE FROM hr_records WHERE id=$1 AND kind='leaves'", [leave.id]);
+          await audit(c, req.hr.userId, "Uklanjanje otkazanog odmora", "leaves", leave.id, leave, null);
+          outcome = "removed";
+        }
+      } else if (leave) {
+        outcome = "preserved_changed";
+      }
+    }
+
+    const cancelled = await putRecord(c, "shiftRequests", {
+      ...request,
+      status: "cancelled",
+      cancelledAt: new Date().toISOString(),
+      cancelledBy: req.hr.userId,
+      cancellationOutcome: outcome,
+    });
+    await audit(c, req.hr.userId, "Zaposleni otkazao želju za raspored", "shiftRequests", cancelled.id,
+      { status: request.status, linkedScheduleId: request.linkedScheduleId ?? null, linkedLeaveId: request.linkedLeaveId ?? null },
+      { status: cancelled.status, cancelledAt: cancelled.cancelledAt, cancellationOutcome: outcome });
+    return {
+      response: kioskShiftRequestView(cancelled),
+      notification: {
+        recipients: all
+          .filter(record => record.kind === "members" && record.role === "owner" && typeof record.email === "string")
+          .map(record => record.email as string),
+        employeeName: `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim() || employee.nickname || "Zaposleni",
+        requestType: request.requestType,
+        date: String(request.date),
+        endDate: typeof request.endDate === "string" ? request.endDate : null,
+        shiftName: request.shiftName ?? null,
+        shiftCode: request.shiftCode ?? null,
+        cancellationOutcome: outcome,
+      },
+    };
+  });
+  let ownerNotified = false;
+  try {
+    ownerNotified = await sendShiftRequestCancellationNotifications(result.notification);
+  } catch (error) {
+    req.log.warn({ status: error instanceof GmailNotificationError ? error.status : undefined },
+      "Could not send Gmail shift request cancellation notification");
+  }
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(CancelKioskShiftRequestResponse.parse({ ...result.response, ownerNotified }));
 });
 
 router.get("/kiosk/photo/:employeeId/:token", async (req, res) => {

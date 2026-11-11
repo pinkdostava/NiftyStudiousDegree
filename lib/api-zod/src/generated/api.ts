@@ -575,10 +575,14 @@ export const VerifyKioskEmployeeResponse = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected', 'cancelled']),
   "reviewNote": zod.string().max(verifyKioskEmployeeResponseShiftRequestsItemReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
-  "reviewedAt": zod.coerce.date().nullable()
+  "reviewedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "scheduleApplied": zod.boolean(),
+  "cancellationOutcome": zod.union([zod.literal('removed'),zod.literal('preserved_started'),zod.literal('preserved_changed'),zod.literal('not_linked'),zod.literal(null)]).nullable(),
+  "ownerNotified": zod.boolean().optional()
 })),
   "teamWishes": zod.array(zod.object({
   "date": zod.string().regex(verifyKioskEmployeeResponseTeamWishesItemDateRegExp),
@@ -622,10 +626,52 @@ export const CreateKioskShiftRequestResponse = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected', 'cancelled']),
   "reviewNote": zod.string().max(createKioskShiftRequestResponseReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
-  "reviewedAt": zod.coerce.date().nullable()
+  "reviewedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "scheduleApplied": zod.boolean(),
+  "cancellationOutcome": zod.union([zod.literal('removed'),zod.literal('preserved_started'),zod.literal('preserved_changed'),zod.literal('not_linked'),zod.literal(null)]).nullable(),
+  "ownerNotified": zod.boolean().optional()
+})
+
+
+export const CancelKioskShiftRequestParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const cancelKioskShiftRequestBodyPinRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const CancelKioskShiftRequestBody = zod.object({
+  "employeeId": zod.string(),
+  "pin": zod.string().regex(cancelKioskShiftRequestBodyPinRegExp)
+})
+
+export const cancelKioskShiftRequestResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const cancelKioskShiftRequestResponseEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const cancelKioskShiftRequestResponseReviewNoteMax = 500;
+
+
+
+export const CancelKioskShiftRequestResponse = zod.object({
+  "id": zod.string(),
+  "date": zod.string().regex(cancelKioskShiftRequestResponseDateRegExp),
+  "endDate": zod.string().regex(cancelKioskShiftRequestResponseEndDateRegExp).nullable(),
+  "requestType": zod.enum(['shift', 'off_day', 'vacation']),
+  "shiftTypeId": zod.string().nullable(),
+  "shiftName": zod.string().nullable(),
+  "shiftCode": zod.string().nullable(),
+  "note": zod.string(),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected', 'cancelled']),
+  "reviewNote": zod.string().max(cancelKioskShiftRequestResponseReviewNoteMax).nullable(),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "scheduleApplied": zod.boolean(),
+  "cancellationOutcome": zod.union([zod.literal('removed'),zod.literal('preserved_started'),zod.literal('preserved_changed'),zod.literal('not_linked'),zod.literal(null)]).nullable(),
+  "ownerNotified": zod.boolean().optional()
 })
 
 
@@ -634,7 +680,7 @@ export const getShiftRequestsQueryMonthRegExp = new RegExp('^\\d{4}-(0[1-9]|1[0-
 
 export const GetShiftRequestsQueryParams = zod.object({
   "month": zod.coerce.string().regex(getShiftRequestsQueryMonthRegExp).optional(),
-  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']).optional()
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected', 'cancelled']).optional()
 })
 
 export const getShiftRequestsResponseDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
@@ -656,10 +702,13 @@ export const GetShiftRequestsResponseItem = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected', 'cancelled']),
   "reviewNote": zod.string().max(getShiftRequestsResponseReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "scheduleApplied": zod.boolean(),
+  "cancellationOutcome": zod.union([zod.literal('removed'),zod.literal('preserved_started'),zod.literal('preserved_changed'),zod.literal('not_linked'),zod.literal(null)]).nullable(),
   "version": zod.number().int()
 })
 export const GetShiftRequestsResponse = zod.array(GetShiftRequestsResponseItem)
@@ -697,10 +746,13 @@ export const ReviewShiftRequestResponse = zod.object({
   "shiftName": zod.string().nullable(),
   "shiftCode": zod.string().nullable(),
   "note": zod.string(),
-  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected']),
+  "status": zod.enum(['new', 'reviewed', 'approved', 'rejected', 'cancelled']),
   "reviewNote": zod.string().max(reviewShiftRequestResponseReviewNoteMax).nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "scheduleApplied": zod.boolean(),
+  "cancellationOutcome": zod.union([zod.literal('removed'),zod.literal('preserved_started'),zod.literal('preserved_changed'),zod.literal('not_linked'),zod.literal(null)]).nullable(),
   "version": zod.number().int()
 })
 

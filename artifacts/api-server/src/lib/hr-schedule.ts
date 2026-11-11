@@ -13,7 +13,7 @@ function belgradeDate() {
 }
 
 export async function saveCell(c: Client, input: Data, actor: string, opts: {
-  leaveId?: string; importOnly?: boolean; allowHistoricalBeforeHireDate?: boolean; importBatchId?: string;
+  leaveId?: string; shiftRequestId?: string; importOnly?: boolean; allowHistoricalBeforeHireDate?: boolean; importBatchId?: string;
 } = {}) {
   const parsed = SaveScheduleBody.safeParse(input);
   if (!parsed.success) throw new HrError(400, "Neispravni podaci smene.");
@@ -84,7 +84,8 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
     ...(actualIntervals !== undefined ? { actualIntervals } : {}),
     note: values.note || "",
     ...(opts.importBatchId ? { sourceImportBatchId: opts.importBatchId } : {}),
-    ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}) };
+    ...(opts.leaveId ? { sourceLeaveId: opts.leaveId } : {}),
+    ...(opts.shiftRequestId ? { sourceShiftRequestId: opts.shiftRequestId } : {}) };
   for (const k of ["plannedStart", "plannedEnd", "actualStart", "actualEnd"]) if (data[k] && !time.safeParse(data[k]).success) throw new HrError(400, "Vreme mora biti HH:mm.");
   if (data.actualEnd && !data.actualStart) throw new HrError(400, "Stvarni kraj ne može biti unet bez stvarnog početka.");
   if (shift.category === "work") {
@@ -127,7 +128,9 @@ export async function saveCell(c: Client, input: Data, actor: string, opts: {
   return result;
 }
 
-export async function applyLeave(c: Client, leave: Data, actor: string, all: Data[], rules: Data) {
+export async function applyLeave(c: Client, leave: Data, actor: string, all: Data[], rules: Data, opts: {
+  shiftRequestId?: string;
+} = {}) {
   const schedule = await entries(c);
   const previous = schedule.filter(s => s.sourceLeaveId === leave.id);
   for (const s of previous) {
@@ -150,5 +153,9 @@ export async function applyLeave(c: Client, leave: Data, actor: string, all: Dat
   }
   const shift = all.find(r => r.kind === "shiftTypes" && r.category === leave.type);
   if (!shift) throw new HrError(409, "Podesite šifru za ovu kategoriju odsustva.");
-  for (const date of days) await saveCell(c, { employeeId: e.id, date, shiftTypeId: shift.id }, actor, { leaveId: leave.id, importOnly: true });
+  for (const date of days) await saveCell(c, { employeeId: e.id, date, shiftTypeId: shift.id }, actor, {
+    leaveId: leave.id,
+    importOnly: true,
+    ...(opts.shiftRequestId ? { shiftRequestId: opts.shiftRequestId } : {}),
+  });
 }

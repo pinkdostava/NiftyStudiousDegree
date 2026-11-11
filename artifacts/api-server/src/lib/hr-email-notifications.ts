@@ -23,6 +23,10 @@ export type ShiftRequestEmailEvent = {
   shiftCode?: string | null;
 };
 
+export type ShiftRequestCancellationEmailEvent = ShiftRequestEmailEvent & {
+  cancellationOutcome: "removed" | "preserved_started" | "preserved_changed" | "not_linked";
+};
+
 export class GmailNotificationError extends Error {
   constructor(public readonly status?: number) {
     super("Gmail notification failed");
@@ -101,6 +105,35 @@ export function buildShiftRequestEmailRaw(event: ShiftRequestEmailEvent, recipie
   return buildRawMessage(recipient, subject, body);
 }
 
+export function buildShiftRequestCancellationEmailRaw(event: ShiftRequestCancellationEmailEvent, recipient: string) {
+  const employeeName = safeLine(event.employeeName) || "Zaposleni";
+  const typeLabel = event.requestType === "shift"
+    ? "Željena smena"
+    : event.requestType === "off_day" ? "Slobodan dan" : "Godišnji odmor";
+  const date = displayDate(event.date);
+  const endDate = event.endDate ? displayDate(event.endDate) : null;
+  const period = endDate && endDate !== date ? `${date}–${endDate}` : date;
+  const outcomeLabel = {
+    removed: "Neodrađeni unos koji je ova želja napravila uklonjen je iz rasporeda.",
+    preserved_started: "Unos je ostao u rasporedu jer je čekiranje već započeto.",
+    preserved_changed: "Unos je ostao u rasporedu jer je u međuvremenu izmenjen ručno.",
+    not_linked: "Ova želja nije imala povezanu smenu u rasporedu.",
+  }[event.cancellationOutcome];
+  const subject = `Zaposleni je otkazao želju: ${employeeName} · ${period}`;
+  const body = [
+    `Zaposleni: ${employeeName}`,
+    "Događaj: Otkazivanje želje za raspored",
+    `Vrsta želje: ${typeLabel}`,
+    `Datum: ${period}`,
+    ...(event.requestType === "shift" && event.shiftName
+      ? [`Željena smena: ${event.shiftCode ? `${safeLine(event.shiftCode)} · ` : ""}${safeLine(event.shiftName)}`]
+      : []),
+    outcomeLabel,
+    "Detalji su dostupni u aplikaciji, u odeljku Želje za smene.",
+  ].join("\r\n");
+  return buildRawMessage(recipient, subject, body);
+}
+
 let connectors: ReplitConnectors | undefined;
 
 export async function sendAttendanceNotifications(event: AttendanceEmailEvent) {
@@ -147,4 +180,28 @@ export async function sendShiftRequestNotifications(event: ShiftRequestEmailEven
       ? reason
       : new GmailNotificationError();
   }
+}
+
+export async function sendShiftRequestCancellationNotifications(event: ShiftRequestCancellationEmailEvent) {
+  const recipients = [...new Set(event.recipients.map(value => value.trim().toLowerCase()).filter(Boolean))];
+  if (!recipients.length) return false;
+  connectors ??= new ReplitConnectors();
+
+  const results = await Promise.allSettled(recipients.map(async recipient => {
+    const raw = buildShiftRequestCancellationEmailRaw(event, recipient);
+    const response = await connectors!.proxy("google-mail", "/gmail/v1/users/me/messages/send", {
+      method: "POST",
+      body: { raw: Buffer.from(raw, "utf8").toString("base64url") },
+    });
+    if (!response.ok) throw new GmailNotificationError(response.status);
+  }));
+
+  const failure = results.find(result => result.status === "rejected");
+  if (failure?.status === "rejected") {
+    const reason = failure.reason;
+    throw reason instanceof GmailNotificationError
+      ? reason
+      : new GmailNotificationError();
+  }
+  return true;
 }

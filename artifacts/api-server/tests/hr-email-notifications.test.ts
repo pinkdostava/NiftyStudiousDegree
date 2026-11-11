@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAttendanceEmailRaw, buildShiftRequestEmailRaw, GmailNotificationError } from "../src/lib/hr-email-notifications";
+import { buildAttendanceEmailRaw, buildShiftRequestEmailRaw, buildShiftRequestCancellationEmailRaw, sendShiftRequestCancellationNotifications, GmailNotificationError } from "../src/lib/hr-email-notifications";
 
 test("attendance email includes only the event details and Serbian date format", () => {
   const raw = buildAttendanceEmailRaw({
@@ -67,4 +67,35 @@ test("shift request email includes the requested period and shift, without payro
   assert.match(body, /Željena smena: II · Druga smena/);
   assert.match(body, /20\.11\.2026\./);
   assert.doesNotMatch(body, /plata|račun|napomena privatna/i);
+});
+
+test("shift cancellation email explains schedule handling without exposing employee PIN", () => {
+  const raw = buildShiftRequestCancellationEmailRaw({
+    recipients: ["owner@example.com"],
+    employeeName: "Test Employee",
+    requestType: "shift",
+    date: "2026-11-20",
+    endDate: null,
+    shiftCode: "II",
+    shiftName: "Druga smena",
+    cancellationOutcome: "preserved_started",
+  }, "owner@example.com");
+  const body = Buffer.from(raw.split("\r\n").at(-1) ?? "", "base64").toString("utf8");
+
+  assert.match(raw, /Subject:/);
+  assert.match(body, /Otkazivanje želje za raspored/);
+  assert.match(body, /čekiranje već započeto/);
+  assert.doesNotMatch(body, /123456|PIN|plata|račun/i);
+});
+
+test("cancellation notification reports when no owner email is configured", async () => {
+  const notified = await sendShiftRequestCancellationNotifications({
+    recipients: [],
+    employeeName: "Test Employee",
+    requestType: "off_day",
+    date: "2026-11-20",
+    endDate: null,
+    cancellationOutcome: "not_linked",
+  });
+  assert.equal(notified, false);
 });

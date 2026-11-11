@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse, GetShiftRequestsQueryParams, GetShiftRequestsResponse, ReviewShiftRequestParams, ReviewShiftRequestBody, ReviewShiftRequestResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
@@ -9,7 +10,7 @@ import { calculateShortageDistribution, shortageDistributionSignature } from "..
 import { attendanceAlerts } from "../lib/hr-attendance-alerts";
 import { buildAttendanceHistory } from "../lib/hr-attendance-history";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
-import { saveCell } from "../lib/hr-schedule";
+import { saveCell, applyLeave } from "../lib/hr-schedule";
 import { SLAVA_SHIFT_ID, withSlavaSchedule } from "../lib/hr-slava";
 import { ownerShiftRequestView } from "../lib/hr-shift-requests";
 import recordRoutes from "./hr-records";
@@ -108,8 +109,51 @@ router.post("/shift-requests/:id/review", async (req, res): Promise<void> => {
     const all = await records(c);
     const request = all.find(record => record.kind === "shiftRequests" && record.id === id);
     if (!request) throw new HrError(404, "Želja za raspored nije pronađena.");
-    if (request.status === "approved" || request.status === "rejected") {
+    if (request.status === "approved" || request.status === "rejected" || request.status === "cancelled") {
       throw new HrError(409, "Za ovu želju je odluka već doneta.");
+    }
+    const employee = all.find(record => record.kind === "employees" && record.id === request.employeeId);
+    if (!employee) throw new HrError(409, "Zaposleni povezan sa željom nije pronađen.");
+    let linkedScheduleId: string | null = null;
+    let linkedLeaveId: string | null = null;
+    if (input.status === "approved") {
+      if (request.requestType === "shift") {
+        if (!request.shiftTypeId) throw new HrError(409, "Želji nedostaje izabrana smena.");
+        const savedCell = await saveCell(c, {
+          employeeId: employee.id,
+          date: request.date,
+          shiftTypeId: request.shiftTypeId,
+          departmentId: employee.departmentId,
+        }, req.hr.userId, { shiftRequestId: request.id });
+        linkedScheduleId = savedCell.id;
+      } else if (request.requestType === "off_day") {
+        const offShift = all.find(record => record.kind === "shiftTypes" && record.category === "off");
+        if (!offShift) throw new HrError(409, "Podesite tip smene za slobodan dan pre odobravanja želje.");
+        const savedCell = await saveCell(c, {
+          employeeId: employee.id,
+          date: request.date,
+          shiftTypeId: offShift.id,
+          departmentId: employee.departmentId,
+        }, req.hr.userId, { shiftRequestId: request.id });
+        linkedScheduleId = savedCell.id;
+      } else if (request.requestType === "vacation") {
+        const leave = await putRecord(c, "leaves", {
+          id: randomUUID(),
+          employeeId: employee.id,
+          type: "vacation",
+          startDate: request.date,
+          endDate: request.endDate,
+          status: "approved",
+          note: request.note ?? "",
+          sourceShiftRequestId: request.id,
+        });
+        await applyLeave(c, leave, req.hr.userId, [...all, { ...leave, kind: "leaves" }], await settings(c), {
+          shiftRequestId: request.id,
+        });
+        linkedLeaveId = leave.id;
+      } else {
+        throw new HrError(400, "Nepoznata vrsta želje.");
+      }
     }
     let saved = request;
     saved = await putRecord(c, "shiftRequests", {
@@ -118,11 +162,13 @@ router.post("/shift-requests/:id/review", async (req, res): Promise<void> => {
       reviewNote,
       reviewedAt: new Date().toISOString(),
       reviewedBy: req.hr.userId,
+      ...(input.status === "approved" ? { linkedScheduleId, linkedLeaveId } : {}),
     });
     await audit(c, req.hr.userId, input.status === "approved" ? "Odobrena želja za raspored" : "Odbijena želja za raspored",
       "shiftRequests", saved.id,
       { status: request.status, reviewNote: request.reviewNote ?? null },
-      { status: saved.status, reviewNote: saved.reviewNote, reviewedAt: saved.reviewedAt });
+      { status: saved.status, reviewNote: saved.reviewNote, reviewedAt: saved.reviewedAt,
+        linkedScheduleId: saved.linkedScheduleId ?? null, linkedLeaveId: saved.linkedLeaveId ?? null });
     const employees = new Map(all.filter(record => record.kind === "employees").map(employee => [employee.id, employee]));
     const departments = new Map(all.filter(record => record.kind === "departments").map(department => [department.id, department]));
     return ownerShiftRequestView(saved, employees, departments);

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useClerk } from '@clerk/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCreateKioskShiftRequest, usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
+import { useCancelKioskShiftRequest, useCreateKioskShiftRequest, usePunchKioskShift, usePunchKioskUnplannedAttendance, useVerifyKioskEmployee } from '@workspace/api-client-react';
 import type { KioskEmployee, KioskShift, KioskShiftRequest, KioskShiftRequestInputRequestType, KioskTeamWish, KioskVerifyResult } from '@workspace/api-client-react';
 import { CalendarDays, KeyRound, LogOut, RefreshCw, ShieldCheck, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { errorMessage, fmtDate } from '@/lib/hr';
+import { ConfirmButton } from '@/components/common';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -46,15 +47,23 @@ const requestTypeLabel: Record<KioskShiftRequestInputRequestType, string> = {
   vacation: 'Želim godišnji odmor',
 };
 
-function RequestCard({ request }: { request: KioskShiftRequest }) {
-  const statusLabel = request.status === 'approved'
+function RequestCard({ request, onCancel, busy }: {
+  request: KioskShiftRequest;
+  onCancel: (request: KioskShiftRequest) => void;
+  busy: boolean;
+}) {
+  const statusLabel = request.status === 'cancelled'
+    ? 'Otkazano'
+    : request.status === 'approved'
     ? 'Vlasnik je odobrio'
     : request.status === 'rejected'
       ? 'Vlasnik je odbio'
       : request.status === 'reviewed'
         ? 'Vlasnik je pregledao'
         : 'Čeka odluku vlasnika';
-  const statusClass = request.status === 'approved'
+  const statusClass = request.status === 'cancelled'
+    ? 'bg-slate-100 text-slate-700'
+    : request.status === 'approved'
     ? 'bg-emerald-100 text-emerald-900'
     : request.status === 'rejected'
       ? 'bg-rose-100 text-rose-900'
@@ -75,10 +84,34 @@ function RequestCard({ request }: { request: KioskShiftRequest }) {
         </span>
       </div>
       {request.note && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/80">{request.note}</p>}
+      {request.scheduleApplied && <p className="mt-2 text-xs font-medium text-emerald-800">Odobrena želja je uneta u raspored.</p>}
+      {request.status === 'cancelled' && request.cancellationOutcome && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {request.cancellationOutcome === 'removed' ? 'Povezani neodrađeni unos je uklonjen iz rasporeda.'
+            : request.cancellationOutcome === 'preserved_started' ? 'Smena je ostala u rasporedu jer je čekiranje već započeto.'
+              : request.cancellationOutcome === 'preserved_changed' ? 'Unos je ostao u rasporedu jer je ručno izmenjen.'
+                : 'Nije bilo povezanog unosa u rasporedu.'}
+        </p>
+      )}
       {request.reviewNote && (
         <div className="mt-2 rounded-lg bg-muted/70 px-3 py-2" data-testid={`text-kiosk-request-review-note-${request.id}`}>
           <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Napomena vlasnika</div>
           <p className="mt-1 whitespace-pre-wrap text-sm">{request.reviewNote}</p>
+        </div>
+      )}
+      {request.status !== 'cancelled' && (
+        <div className="mt-3 border-t pt-3">
+          <ConfirmButton
+            title="Otkazati ovu želju?"
+            description={request.status === 'approved'
+              ? 'Želja će biti otkazana, a vlasnik obavešten. Povezani unos koji nije počeo niti je ručno menjan biće uklonjen iz rasporeda; započet ili izmenjen unos ostaje.'
+              : 'Želja će biti otkazana i vlasnik će dobiti obaveštenje.'}
+            confirmLabel={busy ? 'Otkazivanje…' : 'Otkazati želju'}
+            destructive={false}
+            onConfirm={() => onCancel(request)}
+            trigger={open => <Button type="button" variant="outline" size="sm" disabled={busy} onClick={open}
+              data-testid={`button-cancel-kiosk-request-${request.id}`}>{busy ? 'Otkazivanje…' : 'Otkaži želju'}</Button>}
+          />
         </div>
       )}
     </article>
@@ -179,6 +212,7 @@ export default function KioskPage() {
   const queryClient = useQueryClient();
   const verify = useVerifyKioskEmployee();
   const createRequest = useCreateKioskShiftRequest();
+  const cancelRequest = useCancelKioskShiftRequest();
   const punch = usePunchKioskShift();
   const unplannedPunch = usePunchKioskUnplannedAttendance();
   const [pin, setPin] = useState('');
@@ -283,6 +317,26 @@ export default function KioskPage() {
         setSuccess('Vaša želja je poslata vlasniku. Ovo je informativni zahtev i ne menja raspored.');
       },
       onError: (reason) => setError(errorMessage(reason)),
+    });
+  };
+  const withdrawRequest = (request: KioskShiftRequest) => {
+    if (!verified || pin.length !== 6) return;
+    setError('');
+    setSuccess('');
+    cancelRequest.mutate({
+      id: request.id,
+      data: { employeeId: verified.employee.id, pin },
+    }, {
+      onSuccess: cancelled => {
+        setVerified(current => current ? {
+          ...current,
+          shiftRequests: current.shiftRequests.map(item => item.id === cancelled.id ? cancelled : item),
+        } : current);
+        setSuccess(cancelled.ownerNotified
+          ? 'Želja je otkazana, a vlasnik je obavešten emailom.'
+          : 'Želja je otkazana, ali email nije poslat. Obavestite vlasnika direktno.');
+      },
+      onError: reason => setError(errorMessage(reason)),
     });
   };
   const exitKiosk = () => {
@@ -393,7 +447,7 @@ export default function KioskPage() {
                 <div>
                   <h3 className="font-display text-lg font-semibold">Želja za budući raspored</h3>
                   <p className="mt-1 text-sm text-muted-foreground" data-testid="text-kiosk-request-disclaimer">
-                    Ovo je samo informativna želja. Ne menja niti odobrava stvarni raspored i ne utiče na obračun zarade.
+                    Vlasnik pregleda želju. Kada je odobri, smena ili odsustvo se unosi u raspored; želju možete otkazati i vlasnik će biti obavešten.
                   </p>
                 </div>
               </div>
@@ -471,7 +525,8 @@ export default function KioskPage() {
                 </div>
                 {verified.shiftRequests.length ? (
                   <div className="space-y-2" data-testid="list-kiosk-requests">
-                    {verified.shiftRequests.map(request => <RequestCard key={request.id} request={request} />)}
+                    {verified.shiftRequests.map(request => <RequestCard key={request.id} request={request}
+                      onCancel={withdrawRequest} busy={cancelRequest.isPending} />)}
                   </div>
                 ) : (
                   <div className="rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground" data-testid="empty-kiosk-requests">Još niste poslali želju za raspored.</div>

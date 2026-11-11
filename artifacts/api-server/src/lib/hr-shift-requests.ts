@@ -1,7 +1,25 @@
 import { dateValid, HrError, type Data } from "./hr-store";
 
 export type ShiftRequestType = "shift" | "off_day" | "vacation";
-export type ShiftRequestStatus = "new" | "reviewed" | "approved" | "rejected";
+export type ShiftRequestStatus = "new" | "reviewed" | "approved" | "rejected" | "cancelled";
+export type ShiftRequestCancellationOutcome =
+  | "removed"
+  | "preserved_started"
+  | "preserved_changed"
+  | "not_linked";
+
+export function shiftRequestScheduleCancellationOutcome(
+  requestId: string,
+  entry?: Data,
+): ShiftRequestCancellationOutcome {
+  if (!entry) return "not_linked";
+  if (entry.sourceShiftRequestId !== requestId) return "preserved_changed";
+  if (entry.actualStart || entry.actualEnd ||
+    (Array.isArray(entry.actualIntervals) && entry.actualIntervals.length > 0)) {
+    return "preserved_started";
+  }
+  return "removed";
+}
 
 export function nextMonthLastDay(today: string): string {
   const [year, month] = today.split("-").map(Number);
@@ -38,7 +56,7 @@ export function kioskTeamWishes(requests: Data[], employeeId: string, today: str
   return requests
     .filter(request => request.kind === "shiftRequests" &&
       String(request.employeeId) !== employeeId &&
-      request.status !== "rejected")
+      request.status !== "rejected" && request.status !== "cancelled")
     .filter(request => String(request.date) <= lastAllowedDay && String(request.endDate ?? request.date) >= today)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)))
     .flatMap(request => {
@@ -63,12 +81,15 @@ export function kioskShiftRequestView(request: Data) {
     shiftName: request.shiftName ? String(request.shiftName) : null,
     shiftCode: request.shiftCode ? String(request.shiftCode) : null,
     note: String(request.note ?? ""),
-    status: (["new", "reviewed", "approved", "rejected"].includes(String(request.status))
+    status: (["new", "reviewed", "approved", "rejected", "cancelled"].includes(String(request.status))
       ? request.status
       : "new") as ShiftRequestStatus,
     reviewNote: typeof request.reviewNote === "string" ? request.reviewNote : null,
     submittedAt: String(request.submittedAt),
     reviewedAt: typeof request.reviewedAt === "string" ? request.reviewedAt : null,
+    cancelledAt: typeof request.cancelledAt === "string" ? request.cancelledAt : null,
+    scheduleApplied: request.status === "approved" && Boolean(request.linkedScheduleId || request.linkedLeaveId),
+    cancellationOutcome: request.cancellationOutcome ?? null,
   };
 }
 
