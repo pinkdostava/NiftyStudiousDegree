@@ -1645,7 +1645,9 @@ export const ExportHrQueryParams = zod.object({
   "format": zod.enum(['json', 'csv', 'xlsx']).optional(),
   "month": zod.coerce.string().optional(),
   "fromDate": zod.coerce.string().regex(exportHrQueryFromDateRegExp).optional(),
-  "toDate": zod.coerce.string().regex(exportHrQueryToDateRegExp).optional()
+  "toDate": zod.coerce.string().regex(exportHrQueryToDateRegExp).optional(),
+  "departmentId": zod.coerce.string().optional(),
+  "employeeId": zod.coerce.string().optional()
 })
 
 export const ExportHrResponse = zod.unknown()

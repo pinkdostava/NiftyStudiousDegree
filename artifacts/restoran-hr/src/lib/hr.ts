@@ -175,11 +175,20 @@ export function str(v: unknown): string {
   return v === null || v === undefined ? '' : String(v);
 }
 
-export function exportUrl(format: 'csv' | 'xlsx' | 'json', month: string, fromDate?: string, toDate?: string): string {
+export function exportUrl(
+  format: 'csv' | 'xlsx' | 'json',
+  month: string,
+  fromDate?: string,
+  toDate?: string,
+  departmentId?: string,
+  employeeId?: string,
+): string {
   const params = new URLSearchParams({ format, month });
   if (fromDate && toDate) {
     params.set('fromDate', fromDate);
     params.set('toDate', toDate);
   }
+  if (departmentId) params.set('departmentId', departmentId);
+  if (employeeId) params.set('employeeId', employeeId);
   return `/api/hr/export?${params.toString()}`;
 }

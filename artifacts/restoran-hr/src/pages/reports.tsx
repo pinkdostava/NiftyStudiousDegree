@@ -79,7 +79,14 @@ export default function ReportsPage() {
   }, [an.data?.rows, ws.settings.currency]);
   const download = (f: 'csv' | 'xlsx' | 'json') => {
     if (!validPeriod) return;
-    window.location.href = exportUrl(f, month, f === 'json' ? undefined : fromDate, f === 'json' ? undefined : toDate);
+    window.location.href = exportUrl(
+      f,
+      month,
+      f === 'json' ? undefined : fromDate,
+      f === 'json' ? undefined : toDate,
+      f === 'json' || dep === 'all' ? undefined : dep,
+      f === 'json' || emp === 'all' ? undefined : emp,
+    );
   };
 
   return (

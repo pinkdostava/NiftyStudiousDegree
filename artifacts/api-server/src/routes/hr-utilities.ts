@@ -6,6 +6,7 @@ import { ManageDemoBody, ExportHrQueryParams } from "@workspace/api-zod";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, audit, entries, records, settings, putRecord, monthValid, dateValid, HrError, unseal, type Data } from "../lib/hr-store";
 import { analytics, analyticsDateRange, formatHourMentions, hours, hoursToMinutes } from "../lib/hr-hours";
+import { filterExportSchedule } from "../lib/hr-export-filters";
 import { saveCell } from "../lib/hr-schedule";
 import { withSlavaSchedule } from "../lib/hr-slava";
 
@@ -61,7 +62,7 @@ const cleanText = (value: unknown) => {
   return /^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text) ? `'${text}` : text;
 };
 router.get("/export", async (req, res) => {
-  const { format = "csv", month = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit" }).format(new Date()), fromDate, toDate } = ExportHrQueryParams.parse(req.query);
+  const { format = "csv", month = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit" }).format(new Date()), fromDate, toDate, departmentId, employeeId } = ExportHrQueryParams.parse(req.query);
   const hasDateRange = Boolean(fromDate || toDate);
   if (hasDateRange && (!fromDate || !toDate || !dateValid(fromDate) || !dateValid(toDate) || fromDate > toDate)) {
     throw new HrError(400, "Izaberite ispravan period od–do.");
@@ -69,21 +70,40 @@ router.get("/export", async (req, res) => {
   if (!monthValid(month)) throw new HrError(400, "Neispravan mesec.");
   if (format === "json") owner(req);
   const all = await records(), storedSchedule = await entries(), rules = await settings();
+  if (format !== "json" && departmentId && !all.some(record => record.kind === "departments" && record.id === departmentId)) {
+    throw new HrError(400, "Izabrani sektor ne postoji.");
+  }
+  if (format !== "json" && employeeId && !all.some(record => record.kind === "employees" && record.id === employeeId)) {
+    throw new HrError(400, "Izabrani zaposleni ne postoji.");
+  }
+  const selectedDepartmentId = format === "json" ? undefined : departmentId;
+  const selectedEmployeeId = format === "json" ? undefined : employeeId;
   const [year, monthNumber] = month.split("-").map(Number);
   const endDate = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
   const periodStart = fromDate ?? `${month}-01`;
   const periodEnd = toDate ?? endDate;
-  const schedule = withSlavaSchedule(all, storedSchedule, periodStart, periodEnd, req.hr.role)
-    .filter(entry => entry.date >= periodStart && entry.date <= periodEnd);
+  const selectedSchedule = filterExportSchedule(
+    withSlavaSchedule(all, storedSchedule, periodStart, periodEnd, req.hr.role),
+    all,
+    { fromDate: periodStart, toDate: periodEnd, departmentId: selectedDepartmentId, employeeId: selectedEmployeeId },
+  );
   const report = hasDateRange
-    ? analyticsDateRange(fromDate!, toDate!, all, storedSchedule, rules, req.hr.role)
-    : analytics(month, all, storedSchedule, rules, req.hr.role);
+    ? analyticsDateRange(fromDate!, toDate!, all, storedSchedule, rules, req.hr.role, selectedDepartmentId, selectedEmployeeId)
+    : analytics(month, all, storedSchedule, rules, req.hr.role, selectedDepartmentId, selectedEmployeeId);
+  const reportEmployeeIds = new Set(report.rows.map(row => String(row.employeeId)));
+  const schedule = format === "json"
+    ? selectedSchedule
+    : selectedSchedule.filter(entry => reportEmployeeIds.has(String(entry.employeeId)));
   const filename = hasDateRange
     ? `restoran-hr-${fromDate}-do-${toDate}.${format}`
     : `restoran-hr-${month}.${format}`;
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.setHeader("Cache-Control", "no-store, private");
-  await atomic(c => audit(c, req.hr.userId, "Izvoz", "export", randomUUID(), null, { format, month, ...(hasDateRange ? { fromDate, toDate } : {}) }));
+  await atomic(c => audit(c, req.hr.userId, "Izvoz", "export", randomUUID(), null, {
+    format, month, ...(hasDateRange ? { fromDate, toDate } : {}),
+    ...(selectedDepartmentId ? { departmentId: selectedDepartmentId } : {}),
+    ...(selectedEmployeeId ? { employeeId: selectedEmployeeId } : {}),
+  }));
   if (format === "json") {
     const a = await pool.query("SELECT * FROM hr_audit ORDER BY created_at");
     res.type("application/json").send(JSON.stringify({ schemaVersion: 1, exportedAt: new Date().toISOString(),
@@ -92,7 +112,7 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Odrađeno sati", "Odrađeno minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
+  const headers = ["Zaposleni", "Sektor u izveštaju", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Odrađeno sati", "Odrađeno minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
   if (req.hr.role === "owner") headers.push("Slava dani");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
@@ -152,7 +172,7 @@ router.get("/export", async (req, res) => {
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
    detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Prekovremeni minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Stvarni početak", "Stvarni kraj", "Svi stvarni intervali", "Obračun od", "Obračun do", "Izvor obračuna", "Odrađeno sati", "Odrađeno minuti", "Noćni sati", "Noćni minuti"]);
-  schedule.filter(s => s.date.startsWith(month)).forEach(s => {
+   schedule.forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
     const calculated = shift?.category === "work" ? hours(s, shift, rules) : null;

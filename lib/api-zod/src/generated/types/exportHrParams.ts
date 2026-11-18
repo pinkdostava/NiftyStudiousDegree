@@ -17,4 +17,6 @@ fromDate?: string;
  * @pattern ^\d{4}-\d{2}-\d{2}$
  */
 toDate?: string;
+departmentId?: string;
+employeeId?: string;
 };
