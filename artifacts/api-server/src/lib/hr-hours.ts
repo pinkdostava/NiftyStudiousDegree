@@ -530,7 +530,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
           ? `Korekcija mesečne plate prema primenjenom fondu: ${round(hoursAdjustment)} ${rules.currency}${rawHoursAdjustment < -Math.max(0, salaryAmount) ? " (odbitak je ograničen na visinu mesečne osnovice)" : ""}.`
             : `Satni obračun prema unetoj satnici: ${round(base)} ${rules.currency}; za bolovanje i druga odsustva nema satnice.`,
        role === "owner" && fixedMonthly ? `Naknada za bolovanje se obračunava odvojeno od korekcije sati: ${sickPaidDays} dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} = ${sickPaidAmount} ${rules.currency}.` : "",
-      `Prekovremeni dodatak: ${round(payOvertimeHours)} h × ${round(rate)} ${rules.currency}/h × ${rules.overtimePremiumPercent}% = ${round(overtimeExtra)} ${rules.currency}; osnovna vrednost tih sati obračunata je kroz satnu korekciju ili satni model.`,
+      `Prekovremeni rad ukupno: osnovna vrednost ${round(payOvertimeHours * rate)} ${rules.currency} + dodatak ${round(overtimeExtra)} ${rules.currency} = ${round(payOvertimeHours * rate + overtimeExtra)} ${rules.currency}. Osnovna vrednost je već uračunata u zaradu; kao posebna stavka dodaje se samo dodatak.`,
        `Slobodni dani: ${row.offDays} evidentirano; osnovna kvota ${baseOffDayQuota}, primenjena kvota za ${month} ${effectiveQuota}; preko kvote ${row.offDayExcess}.`,
         role === "owner" && offDayPayoutDays > 0
           ? `Isplata za ${offDayPayoutDays} neiskorišćenih slobodnih dana: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayPayoutDays} = ${offDayPayout} ${rules.currency}.`

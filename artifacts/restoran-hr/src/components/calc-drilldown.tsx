@@ -95,6 +95,8 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const executor = Math.abs(numeric(b.executorDeduction));
   const otherAdjustments = numeric(b.adjustments) - (bonus - fine - shortage - executor);
   const cashCarryIn = numeric(b.cashCarryIn);
+  const overtimeBasePay = Math.max(0, row.overtimeHours) * numeric(b.hourlyRate);
+  const overtimeTotalPay = overtimeBasePay + overtimePay;
 
   addPlus('Osnovica', b.basePay);
   addPlus('Prekovremeni dodatak', overtimePay);
@@ -150,6 +152,12 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
 
   return (
     <div className="space-y-3">
+      {row.overtimeHours > 0 && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
+          <div className="font-semibold">Prekovremeni rad ukupno: {fmtMoney(overtimeTotalPay, currency)}</div>
+          <div className="mt-0.5">Osnovni deo {fmtMoney(overtimeBasePay, currency)} + dodatak {fmtMoney(overtimePay, currency)}. Osnovni deo je već uračunat u zaradu; u plusevima se dodatno sabira samo dodatak.</div>
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {sideTable('Plusevi', pluses, plusTotal, '+')}
         {sideTable('Minusi', minuses, minusTotal, '−')}

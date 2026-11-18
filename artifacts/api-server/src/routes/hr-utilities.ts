@@ -98,7 +98,8 @@ router.get("/export", async (req, res) => {
   if (req.hr.role === "owner") headers.push(
     "Model zarade", "Plaćeno bolovanje (dani)", `Naknada bolovanja (${rules.currency})`,
     `Osnovica (${rules.currency})`, `Korekcija sati prema fondu (${rules.currency})`, `Satnica (${rules.currency})`,
-    `Noćni dodatak (${rules.currency})`, `Dodatak za prekovremene (${rules.currency})`,
+    `Noćni dodatak (${rules.currency})`, `Osnovni deo prekovremenog (informativno) (${rules.currency})`,
+    `Dodatak za prekovremene (${rules.currency})`, `Prekovremeni ukupno (informativno) (${rules.currency})`,
     `Nagrada (${rules.currency})`, `Kazna (${rules.currency})`, `Manjak (${rules.currency})`,
     "Dnevnički dani po sektorima", "Dnevnice po sektorima", `Dnevnice ukupno (${rules.currency})`,
     `Odbitak rate pozajmice (${rules.currency})`, `Neto zarada posle rate (${rules.currency})`, "Pozajmice po planu",
@@ -121,9 +122,11 @@ router.get("/export", async (req, res) => {
     row.push(r.leaveRemaining ?? "Nije podešeno");
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
+      const overtimeBasePay = Number(r.overtimeHours ?? 0) * Number(pay?.hourlyRate ?? 0);
       row.push(pay?.payMode ?? "", pay?.sickPaidDays ?? 0, pay?.sickPaidAmount ?? 0,
         pay?.basePay ?? "", pay?.hoursAdjustment ?? 0, pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
-        pay?.overtimePay ?? "", pay?.bonus ?? "", pay?.fine ?? "", pay?.shortage ?? "",
+        overtimeBasePay, pay?.overtimePay ?? 0, overtimeBasePay + Number(pay?.overtimePay ?? 0),
+        pay?.bonus ?? "", pay?.fine ?? "", pay?.shortage ?? "",
           (pay?.dailySectorWages ?? []).reduce((sum: number, item: Data) => sum + Number(item.days ?? 0), 0),
           (pay?.dailySectorWages ?? []).map((item: Data) => `${item.departmentName}: ${item.days} dana × ${item.dailyRate} ${rules.currency} = ${item.amount} ${rules.currency}`).join(" | "),
           pay?.dailySectorWageTotal ?? 0,
