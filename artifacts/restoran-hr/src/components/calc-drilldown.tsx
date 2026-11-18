@@ -8,7 +8,7 @@ import { fmtNum, fmtHours, fmtHoursText, fmtMoney, fmtDate, monthLabel } from '@
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
-  actual: 'Odrađeno h', actualHours: 'Odrađeno h', paidHours: 'Plaćeno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
+  actual: 'Odrađeno h', actualHours: 'Odrađeno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
   shortfallHours: 'Manjak do 8,5 h',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
   countedStart: 'Obračun od', countedEnd: 'Obračun do',
@@ -27,20 +27,19 @@ function cell(k: string, v: unknown, currency: string, showMoney: boolean): stri
   return String(v);
 }
 
-export function CalcTable({ row, currency, showMoney, showPaidHours = true }: {
+export function CalcTable({ row, currency, showMoney }: {
   row: HourRow;
   currency: string;
   showMoney: boolean;
-  showPaidHours?: boolean;
 }) {
   const keys = useMemo(() => {
     const set = new Set<string>();
     row.days.forEach((d) => Object.keys(d).forEach((k) => set.add(k)));
     const arr = Array.from(set).filter((k) => !/id$/i.test(k) &&
-      (showPaidHours || k !== 'paidHours') &&
-      (showMoney || (!/pay|amount|rate/i.test(k) && k !== 'paidHours')));
+      k !== 'paidHours' &&
+      (showMoney || !/pay|amount|rate/i.test(k)));
     return arr.sort((a, b) => (a === 'date' ? -1 : b === 'date' ? 1 : 0));
-  }, [row.days, showMoney, showPaidHours]);
+  }, [row.days, showMoney]);
   return (
     <div className="space-y-3">
       <pre className="whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-[11.5px] leading-relaxed tnum" data-testid="text-calculation">{fmtHoursText(showMoney ? row.calculation : row.calculation.replace(/\d[\d.,\s]*\s*(RSD|EUR|din)/gi, '••• $1'))}</pre>
@@ -174,12 +173,11 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   );
 }
 
-export function CalcDialog({ row, onClose, currency, showMoney, period, employee, monthlyOffDayQuota = 4, adjustments = [], showPaidHours = true }: {
+export function CalcDialog({ row, onClose, currency, showMoney, period, employee, monthlyOffDayQuota = 4, adjustments = [] }: {
   row: HourRow | null;
   onClose: () => void;
   currency: string;
   showMoney: boolean;
-  showPaidHours?: boolean;
   period?: string;
   employee?: EmployeeStatementInfo;
   monthlyOffDayQuota?: number;
@@ -205,14 +203,11 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       <div className="payslip-metrics">
         {[
           ['Planirano sati', fmtHours(row.plannedHours)], ['Odrađeno sati', fmtHours(row.actualHours)],
-          ...(showMoney && showPaidHours ? ([['Plaćeni sati', fmtHours(row.paidHours)]] as [string, string][]) : []),
           ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
           ['Prekovremeni sati', fmtHours(row.overtimeHours)], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
-          ...(showMoney ? ([['Slava', showPaidHours
-            ? `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana · ${fmtHours(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)}`
-            : `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana`]] as [string, string][]) : []),
+          ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana`]] as [string, string][]) : []),
           ['Druga odsustva', row.otherDays], ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
         ].map(([label, value]) => <div key={String(label)}><span>{label}</span><b>{typeof value === 'number' ? fmtNum(value, 2) : value}</b></div>)}
       </div>
@@ -239,12 +234,10 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
             <>
               <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {[
-                  ['Plan', fmtHours(row.plannedHours)], ['Odrađeno', fmtHours(row.actualHours)], ...(showMoney && showPaidHours ? ([['Plaćeno', fmtHours(row.paidHours)]] as [string, string][]) : []), ['Noćno', fmtHours(row.nightHours)],
+                  ['Plan', fmtHours(row.plannedHours)], ['Odrađeno', fmtHours(row.actualHours)], ['Noćno', fmtHours(row.nightHours)],
                   ['Prekovremeno', fmtHours(row.overtimeHours)], ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
-                  ...(showMoney ? ([['Slava', showPaidHours
-                     ? `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d · ${fmtHours(row.payBreakdown?.slavaPaidHours ?? row.slavaPaidHours ?? 0)}`
-                    : `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d`]] as [string, string][]) : []),
+                  ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d`]] as [string, string][]) : []),
                   ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="rounded-lg border px-2.5 py-1.5"><div className="text-muted-foreground">{label}</div><div className="tnum text-sm font-semibold">{typeof value === 'number' ? fmtNum(value, 2) : value}</div></div>
@@ -258,9 +251,9 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
               {showMoney ? (
                 <details className="rounded-lg border px-3 py-2">
                   <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Prikaži detaljnu računicu i pregled po danima</summary>
-                  <div className="pt-3"><CalcTable row={row} currency={currency} showMoney={showMoney} showPaidHours={showPaidHours} /></div>
+                  <div className="pt-3"><CalcTable row={row} currency={currency} showMoney={showMoney} /></div>
                 </details>
-              ) : <CalcTable row={row} currency={currency} showMoney={showMoney} showPaidHours={showPaidHours} />}
+              ) : <CalcTable row={row} currency={currency} showMoney={showMoney} />}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-muted-foreground">{showMoney ? 'Detaljna računica je dostupna na zahtev.' : 'Prikazana je računica po danima.'}</p>
                 <Button variant="outline" onClick={print}><Printer className="mr-1.5 h-4 w-4" />Štampaj {showMoney ? 'obračunski list' : 'pregled'}</Button>

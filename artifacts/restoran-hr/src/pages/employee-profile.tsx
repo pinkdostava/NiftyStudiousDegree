@@ -233,7 +233,7 @@ export default function EmployeeProfile() {
                 <Stat label="Noćni rad · interno" value={fmtHours(row?.nightHours ?? 0)} hint={<span className="inline-flex items-center gap-1"><Moon className="h-3 w-3" />referentno {fmtHours(row?.legalNightHours ?? 0)} ({ws.settings.legalNightStart}–{ws.settings.legalNightEnd})</span>} />
                 <Stat label="Prekovremeno" value={fmtHours(row?.overtimeHours ?? 0)} hint={<span className="inline-flex items-center gap-1"><Timer className="h-3 w-3" />preko {fmtHours(ws.settings.dailyOvertimeHours)} dnevno</span>} />
                 <Stat label="Manjak do 8,5 h" value={fmtHours(row?.shortfallHours ?? 0)} hint="Zbir sati ispod dnevnog praga na odrađenim danima" />
-                <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0) + (money ? (row?.slavaDays ?? 0) : 0)} d · GO plaćeno ${fmtHours(row?.vacationPaidHours ?? 0)}${money && row?.slavaDays ? ` · slava ${row.slavaDays} d, plaćeno ${fmtHours(row.slavaPaidHours)}` : ''}`} />
+                <Stat label={money ? 'Procena' : 'Radnih dana'} value={money ? fmtMoney(row?.estimatedPay, ws.settings.currency) : String(row?.workDays ?? 0)} hint={`odsustva ${(row?.vacationDays ?? 0) + (row?.sickDays ?? 0) + (row?.otherDays ?? 0) + (money ? (row?.slavaDays ?? 0) : 0)} d`} />
               </div>
               <Panel title="Računica po danima">
                 {row ? <CalcTable row={row} currency={ws.settings.currency} showMoney={money} /> : <p className="text-xs text-muted-foreground">Nema podataka za ovaj mesec.</p>}

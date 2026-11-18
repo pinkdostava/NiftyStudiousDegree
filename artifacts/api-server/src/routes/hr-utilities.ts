@@ -92,8 +92,8 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Obračunato sati", "Obračunato minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Plaćeni sati godišnjeg", "Plaćeni sati godišnjeg (min)", "Bolovanje dani", "Druga odsustva"];
-  if (req.hr.role === "owner") headers.push("Slava dani", "Plaćeni sati slave", "Plaćeni sati slave (min)");
+  const headers = ["Zaposleni", "Osnovni sektor", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Odrađeno sati", "Odrađeno minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
+  if (req.hr.role === "owner") headers.push("Slava dani");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
     "Model zarade", "Plaćeno bolovanje (dani)", `Naknada bolovanja (${rules.currency})`,
@@ -116,9 +116,8 @@ router.get("/export", async (req, res) => {
       r.actualHours, hoursToMinutes(r.actualHours),
       r.nightHours, hoursToMinutes(r.nightHours),
       r.overtimeHours, hoursToMinutes(r.overtimeHours),
-      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays,
-      r.vacationPaidHours, hoursToMinutes(r.vacationPaidHours), r.sickDays, r.otherDays];
-    if (req.hr.role === "owner") row.push(r.slavaDays, r.slavaPaidHours, hoursToMinutes(r.slavaPaidHours));
+      r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays];
+    if (req.hr.role === "owner") row.push(r.slavaDays);
     row.push(r.leaveRemaining ?? "Nije podešeno");
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
@@ -149,7 +148,7 @@ router.get("/export", async (req, res) => {
   summary.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2563EB" } };
   summary.columns.forEach(c => { c.width = 23; });
   const detail = workbook.addWorksheet("Raspored i stvarna vremena");
-   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Prekovremeni minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Stvarni početak", "Stvarni kraj", "Svi stvarni intervali", "Obračun od", "Obračun do", "Izvor obračuna", "Odrađeno sati", "Odrađeno minuti", "Plaćeno sati", "Plaćeno minuti", "Noćni sati", "Noćni minuti"]);
+   detail.addRow(["Zaposleni", "Datum", "Sektor smene", "Šifra", "Plan početak", "Plan kraj", "Prekovremeni sati", "Prekovremeni minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Stvarni početak", "Stvarni kraj", "Svi stvarni intervali", "Obračun od", "Obračun do", "Izvor obračuna", "Odrađeno sati", "Odrađeno minuti", "Noćni sati", "Noćni minuti"]);
   schedule.filter(s => s.date.startsWith(month)).forEach(s => {
     const e = all.find(e => e.id === s.employeeId), shift = all.find(t => t.id === s.shiftTypeId);
     const department = all.find(d => d.id === (s.departmentId ?? e?.departmentId));
@@ -167,8 +166,7 @@ router.get("/export", async (req, res) => {
         dailyShortfall, hoursToMinutes(dailyShortfall),
        s.actualStart ?? "", s.actualEnd ?? "", actualIntervalsText,
       calculated?.countedStart ?? "", calculated?.countedEnd ?? "", calculated?.hoursSource ?? "",
-        Number(detailDay?.actualHours ?? calculated?.actual ?? 0), hoursToMinutes(detailDay?.actualHours ?? calculated?.actual ?? 0),
-        Number(detailDay?.paidHours ?? 0), hoursToMinutes(detailDay?.paidHours ?? 0),
+         Number(detailDay?.actualHours ?? calculated?.actual ?? 0), hoursToMinutes(detailDay?.actualHours ?? calculated?.actual ?? 0),
         Number(detailDay?.nightHours ?? calculated?.night ?? 0), hoursToMinutes(detailDay?.nightHours ?? calculated?.night ?? 0)]
        .map(v => typeof v === "number" ? v : cleanText(v)));
   });

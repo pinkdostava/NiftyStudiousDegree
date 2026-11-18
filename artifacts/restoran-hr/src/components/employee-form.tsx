@@ -269,7 +269,7 @@ export function EmployeeForm({ open, onOpenChange, onStatusSaved, employee }: {
             </Field>
             <Field label="Datum zaposlenja"><DateInput value={f.hiredAt} onChange={(value) => set('hiredAt', value)} data-testid="input-hired-at" /></Field>
             <Field label="Datum poslednjeg radnog dana"><DateInput value={f.leftAt} onChange={(value) => set('leftAt', value)} data-testid="input-left-at" /></Field>
-            <Field label="Mesečni fond sati" hint="Podrazumevano 240 h (30 dana × 8 plaćenih sati)."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
+            <Field label="Mesečni fond sati" hint="Podrazumevano 240 h (30 dana × 8 sati)."><Input type="number" min={0} value={f.monthlyHours} onChange={(e) => set('monthlyHours', e.target.value)} data-testid="input-monthly-hours" /></Field>
           </div>
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Dani godišnjeg" hint="Prazno = nije definisano" className="sm:col-span-2"><Input type="number" min={0} value={f.annualLeaveDays} onChange={(e) => set('annualLeaveDays', e.target.value)} placeholder="Nije uneto" data-testid="input-annual-leave" /></Field>

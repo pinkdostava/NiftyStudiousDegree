@@ -89,7 +89,7 @@ function SalaryChangeDialog({ open, onOpenChange, change, month }: {
         </Field>
         <Field label="Napomena (opciono)"><Input value={note} maxLength={20000} onChange={e => setNote(e.target.value)} placeholder="Razlog ili interna napomena" /></Field>
         <p className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-900">{fmtHoursText(`${payMode === 'fixed_monthly'
-          ? 'Mesečna plata se preračunava po osnovi od 30 dana × 8 plaćenih sati = 240 sati. Standardna smena od 8,5 sati nosi 8 plaćenih sati.'
+          ? 'Mesečna plata se preračunava po osnovi od 30 dana × 8 sati = 240 sati. Standardna smena traje 8,5 sati.'
           : 'Unosi se direktna satnica po satu; mesečna osnovica se ne koristi.'} Iznos važi od izabranog meseca i prenosi se dalje dok ne unesete novu promenu.`)}</p>
         {error && <div className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}
         <DialogFooter><Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Otkaži</Button><Button type="submit" disabled={saveRecord.isPending}>Sačuvaj promenu</Button></DialogFooter>
@@ -784,7 +784,7 @@ export default function PayrollPage() {
     <div>
       <PageHeader eyebrow="Plate" title="Procena zarada" subtitle={`${monthLabel(month)}. Interna procena na osnovu ostvarenih sati i pravila; ne predstavlja zvanični obračun zarade niti poreski dokument.`}
         actions={<><MonthPicker value={month} onChange={setMonth} /><Button variant="outline" onClick={() => setShortageDistributionOpen(true)} data-testid="button-distribute-shortage">Raspodeli robni manjak</Button><Button variant="outline" onClick={() => void openPayrollRunReview()} disabled={savePayrollRun.isPending || payrollReviewLoading || an.isLoading || an.isFetching || !an.data} data-testid="button-save-payroll-run"><Calculator className="h-4 w-4 mr-1.5" />{payrollReviewLoading ? 'Osvežavam…' : 'Pregled i nova verzija'}</Button><Button onClick={() => openNewAdjustment()} data-testid="button-add-adjustment"><Plus className="h-4 w-4 mr-1.5" />Dodaj stavku obračuna</Button></>} />
-        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">{fmtHoursText('Satnica za mesečnu platu = osnovna plata ÷ 30 dana ÷ 8 sati (240 sati). Smena od 8,5 sati obračunava se kao 8 plaćenih sati. Fond plaćenih sati mesečne plate je 240, uz 8 plaćenih sati za svaki evidentirani slobodan dan i plaćeno odsustvo. Prekovremeni i manjak ispod 8,5 sati prebijaju se u neto iznos.')}</div>
+        <div className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">{fmtHoursText('Mesečna osnovica se preračunava prema obračunskom fondu od 240 sati. Prekovremeni rad i manjak ispod 8,5 sati prebijaju se u neto iznos.')}</div>
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><Info className="h-4 w-4 shrink-0" />Za zvaničan obračun plata i doprinosa konsultujte knjigovođu. Ovde su prikazane samo orijentacione vrednosti radi planiranja.</div>
       {an.isLoading ? <LoadingBlock /> : an.isError ? <ErrorBlock error={an.error} onRetry={() => an.refetch()} /> : (
         <>
@@ -1045,7 +1045,6 @@ export default function PayrollPage() {
         onClose={() => setCalc(null)}
         currency={cur}
         showMoney
-        showPaidHours={false}
         period={month}
         monthlyOffDayQuota={ws.settings.monthlyOffDayQuota}
         employee={calc ? (() => {
