@@ -869,7 +869,7 @@ components:
         month: {type: string}
         label: {type: string}
         amount: {type: number}
-        adjustmentType: {type: string, enum: [bonus, fine, shortage, executor, other]}
+        adjustmentType: {type: string, enum: [bonus, fine, shortage, executor, recka, other]}
         distributionId: {type: string, format: uuid}
         distributionHours: {type: number, minimum: 0}
         distributionSignature: {type: string, minLength: 64, maxLength: 64}
@@ -1229,7 +1229,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, advancePayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, reckaDeduction, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, advancePayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -1242,6 +1242,7 @@ components:
             bonus: {type: number}
             fine: {type: number}
             shortage: {type: number}
+            reckaDeduction: {type: number}
             executorDeduction: {type: number}
             offDayPayout: {type: number}
             offDayDeduction: {type: number}

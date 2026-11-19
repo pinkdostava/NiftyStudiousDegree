@@ -69,14 +69,14 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
     status: z.enum(["pending", "approved", "rejected"]), note: z.string().max(20000).default("") }),
   adjustments: z.object({ ...base, employeeId: name, month, label: name,
     amount: z.coerce.number().finite().min(-1e10).max(1e10),
-    adjustmentType: z.enum(["bonus", "fine", "shortage", "executor", "other"]).default("other"),
+    adjustmentType: z.enum(["bonus", "fine", "shortage", "executor", "recka", "other"]).default("other"),
     distributionId: z.string().uuid().optional(),
     distributionHours: z.coerce.number().finite().min(0).optional(),
     distributionSignature: z.string().length(64).optional(),
   }).transform(r => ({
     ...r,
     amount: r.adjustmentType === "bonus" ? Math.abs(r.amount)
-      : r.adjustmentType === "fine" || r.adjustmentType === "shortage" || r.adjustmentType === "executor" ? -Math.abs(r.amount) : r.amount,
+      : r.adjustmentType === "fine" || r.adjustmentType === "shortage" || r.adjustmentType === "executor" || r.adjustmentType === "recka" ? -Math.abs(r.amount) : r.amount,
   })),
   offDayResolutions: z.object({ ...base, employeeId: name, month,
     policy: z.enum(["pending", "carry_unused", "pay_unused", "deduct_excess", "reduce_next_month"]),

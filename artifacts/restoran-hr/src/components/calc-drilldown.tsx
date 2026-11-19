@@ -92,8 +92,9 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const bonus = Math.max(0, numeric(b.bonus));
   const fine = Math.abs(numeric(b.fine));
   const shortage = Math.abs(numeric(b.shortage));
+  const reckaDeduction = Math.abs(numeric(b.reckaDeduction));
   const executor = Math.abs(numeric(b.executorDeduction));
-  const otherAdjustments = numeric(b.adjustments) - (bonus - fine - shortage - executor);
+  const otherAdjustments = numeric(b.adjustments) - (bonus - fine - shortage - reckaDeduction - executor);
   const cashCarryIn = numeric(b.cashCarryIn);
   const overtimeBasePay = Math.max(0, row.overtimeHours) * numeric(b.hourlyRate);
   const overtimeTotalPay = overtimeBasePay + overtimePay;
@@ -113,6 +114,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   if (hoursAdjustment < 0) addMinus('Korekcija sati prema fondu', hoursAdjustment);
   addMinus('Bolovanje · umanjenje redovne dnevne vrednosti', b.sickDayDeduction);
   addMinus('Manjak', shortage);
+  addMinus('Recka', reckaDeduction);
   addMinus('Kazna', fine);
   addMinus('Rate pozajmice', b.loanDeduction);
   addMinus('Izvršitelj', executor);
@@ -254,7 +256,7 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
               {showMoney && row.payBreakdown && <div className="rounded-lg border bg-muted/30 p-3 text-xs">
                 <div className="mb-2 font-semibold">Procena zarade · {row.payBreakdown.payMode}</div>
                 <MoneyBreakdown row={row} currency={currency} monthlyOffDayQuota={monthlyOffDayQuota} />
-                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
+                {adjustments.length > 0 && <ul className="mt-2 border-t pt-2">{adjustments.map((a) => <li key={a.id} className="flex justify-between gap-2"><span>{({ bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', recka: 'Recka', other: 'Ostalo' } as Record<string, string>)[a.adjustmentType ?? 'other']} · {a.label}</span><span className="tnum">{fmtMoney(a.amount, currency)}</span></li>)}</ul>}
               </div>}
               {showMoney ? (
                 <details className="rounded-lg border px-3 py-2">

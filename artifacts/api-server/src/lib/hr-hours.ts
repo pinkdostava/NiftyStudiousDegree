@@ -473,6 +473,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const fine = employeeAdjustments.filter(r => r.adjustmentType === "fine").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const shortage = employeeAdjustments.filter(r => r.adjustmentType === "shortage").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const executorDeduction = employeeAdjustments.filter(r => r.adjustmentType === "executor").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
+    const reckaDeduction = employeeAdjustments.filter(r => r.adjustmentType === "recka").reduce((a, r) => a + Math.abs(Number(r.amount ?? 0)), 0);
     const loanDetails = role === "owner" ? loanScheduleForMonth(all, e.id, month) : [];
     const loanDeduction = round(loanDetails.reduce((total, loan) => total + loan.scheduledInstallment, 0));
     const payment = all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month);
@@ -497,7 +498,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
        sickPaidDays, sickDailyRate: FIXED_MONTHLY_SICK_DAY_PAY, sickPaidAmount, sickDayDeduction,
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
        offDayPayout, offDayDeduction,
-      bonus: round(bonus), fine: round(fine), shortage: round(shortage), executorDeduction: round(executorDeduction),
+        bonus: round(bonus), fine: round(fine), shortage: round(shortage), reckaDeduction: round(reckaDeduction), executorDeduction: round(executorDeduction),
       dailySectorWageTotal, dailySectorWages,
       loanDeduction, loanDetails, netPay,
        bankPayment: round(bankPayment), accountDate: payment?.accountDate ?? null,
@@ -551,7 +552,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         : "",
       role === "owner" ? `Pozajmice: planirani odbitak za ${month} je ${loanDeduction} ${rules.currency}; neto zarada nakon rata je ${netPay} ${rules.currency}. Preostali dug prikazan je po ugovorenom planu otplate.` : "",
        role === "owner" ? `Gotovina: osnovni iznos ${cashBaseDue} ${rules.currency} (neto posle rate − uplata preko računa − akontacija + prevoz) + prenos iz prethodnog meseca ${cashCarryIn} ${rules.currency} = za isplatu ${cashPayment} ${rules.currency}. Obrok korišćen od firme (${mealDays} dana; informativna vrednost ${mealAllowance} ${rules.currency}) nije deo isplate. Stvarno dato na ruke: ${actualCashPaid == null ? "nije uneto" : `${actualCashPaid} ${rules.currency}`}; prenos za sledeći mesec: ${cashCarryOut == null ? "čeka unos stvarne gotovine" : `${cashCarryOut} ${rules.currency}`} (pozitivno = dug zaposlenom, negativno = preplata).` : "",
-       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + neto korekcija sati ${round(netHoursAdjustment)} + naknada bolovanja ${sickPaidAmount} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + neto korekcija sati ${round(netHoursAdjustment)} + naknada bolovanja ${sickPaidAmount} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, Recka ${round(reckaDeduction)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
@@ -682,7 +683,7 @@ export function analyticsDateRange(
     }
     let basePay = 0, hoursAdjustment = 0, sickPaidAmount = 0, sickDayDeduction = 0;
     let nightPremium = 0, transportAllowance = 0, mealAllowance = 0, dailySectorWageTotal = 0;
-    let adjustments = 0, bonus = 0, fine = 0, shortage = 0, executorDeduction = 0;
+    let adjustments = 0, bonus = 0, fine = 0, shortage = 0, reckaDeduction = 0, executorDeduction = 0;
     let offDayPayout = 0, offDayDeduction = 0, loanDeduction = 0, bankPayment = 0, advancePayment = 0;
     let cashCarryIn = 0, actualCashPaid = 0, hasActualCashPaid = false;
     let transportEligibleDays = 0, mealDays = 0, slavaPaidAmount = 0, sickPaidDays = 0;
@@ -747,6 +748,7 @@ export function analyticsDateRange(
         bonus += Number(b.bonus ?? 0);
         fine += Number(b.fine ?? 0);
         shortage += Number(b.shortage ?? 0);
+        reckaDeduction += Number(b.reckaDeduction ?? 0);
         executorDeduction += Number(b.executorDeduction ?? 0);
         offDayPayout += Number(b.offDayPayout ?? 0);
         offDayDeduction += Number(b.offDayDeduction ?? 0);
@@ -795,6 +797,7 @@ export function analyticsDateRange(
       bonus: round(bonus),
       fine: round(fine),
       shortage: round(shortage),
+      reckaDeduction: round(reckaDeduction),
       executorDeduction: round(executorDeduction),
       offDayPayout: round(offDayPayout),
       offDayDeduction: round(offDayDeduction),

@@ -3,6 +3,7 @@
 - [Sanitary renewal cycle](sanitary-renewal-cycle.md) — advance the next reminder every six months after it becomes due, without implying a completed exam.
 - [Schedule hours rule](schedule-hours-rule.md) — every saved work shift counts in calculations; use actual times when entered, otherwise the planned shift.
 - [Salary split and adjustments](salary-split-and-adjustments.md) — baseline pay is 65,000 RSD; bank payment is entered, cash is the remainder, and bonuses/fines/shortages stay distinct.
+- [Recka payroll deduction](recka-deduction.md) — use the exact spelling “Recka” without a diacritic; it is a negative payroll adjustment.
 - [Inventory shortage allocation](inventory-shortage-allocation.md) — monthly stock shortages can be scoped to selected sectors and employees, then allocated by worked hours as editable deductions.
 - [Payroll advances](payroll-advances.md) — record employee advances separately from bank transfers and deduct them from the remaining payout.
 - [Net hours adjustment display](net-hours-adjustment-display.md) — show overtime premium and the monthly hours correction as one signed net amount on the payslip.

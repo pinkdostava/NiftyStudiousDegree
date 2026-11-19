@@ -770,6 +770,7 @@ export const AdjustmentAdjustmentType = {
   fine: 'fine',
   shortage: 'shortage',
   executor: 'executor',
+  recka: 'recka',
   other: 'other',
 } as const;
 
@@ -1189,6 +1190,7 @@ export type HourRowPayBreakdown = {
   bonus: number;
   fine: number;
   shortage: number;
+  reckaDeduction: number;
   executorDeduction?: number;
   offDayPayout?: number;
   offDayDeduction?: number;

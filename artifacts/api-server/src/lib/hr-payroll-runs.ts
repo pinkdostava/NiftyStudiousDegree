@@ -38,9 +38,10 @@ export async function savePayrollRun(
     sum.bonus += pay.bonus;
     sum.fine += pay.fine;
     sum.shortage += pay.shortage;
+    sum.reckaDeduction += pay.reckaDeduction ?? 0;
     return sum;
   }, { bankPayment: 0, advancePayment: 0, cashPayment: 0, cashCarryIn: 0, actualCashPaid: 0, cashCarryOut: 0,
-    cashReconciledEmployees: 0, transportAllowance: 0, mealAllowance: 0, loanDeduction: 0, netPay: 0, bonus: 0, fine: 0, shortage: 0 });
+    cashReconciledEmployees: 0, transportAllowance: 0, mealAllowance: 0, loanDeduction: 0, netPay: 0, bonus: 0, fine: 0, shortage: 0, reckaDeduction: 0 });
 
   const run = await putRecord(c, "payrollRuns", {
     month, createdAt: new Date().toISOString(), currency: (await settings(c)).currency,

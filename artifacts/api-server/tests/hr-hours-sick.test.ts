@@ -7,6 +7,7 @@ process.env.DATABASE_URL ??= "postgresql://test:test@127.0.0.1:5432/test";
 
 const { analytics, analyticsDateRange } = await import("../src/lib/hr-hours.ts");
 const { matchingShiftType } = await import("../src/lib/hr-shift-matching.ts");
+const { recordSchemas } = await import("../src/lib/hr-validation.ts");
 
 const month = "2026-10";
 const workShift = {
@@ -166,6 +167,38 @@ function payrollFor({
   assert.ok(row.payBreakdown, "expected owner payroll breakdown");
   return { row, pay: row.payBreakdown, all, schedule, rules };
 }
+
+test("Recka se čuva kao odbitak i umanjuje mesečnu procenu zarade", () => {
+  const { row: baseline, all, schedule, rules } = payrollFor({ workedDays: 26, sickDays: 0 });
+  const recka = recordSchemas.adjustments.parse({
+    employeeId: "employee-1",
+    month,
+    label: "Recka za mesec",
+    amount: 1_250,
+    adjustmentType: "recka",
+  });
+  assert.equal(recka.amount, -1_250);
+
+  const report = analytics(month, [...all, { ...recka, id: "recka-1", kind: "adjustments" }], schedule, rules, "owner", undefined, "employee-1");
+  const row = report.rows[0];
+  assert.ok(row);
+  assert.equal(row.estimatedPay, baseline.estimatedPay - 1_250);
+  assert.equal(row.payBreakdown?.adjustments, -1_250);
+  assert.equal(row.payBreakdown?.reckaDeduction, 1_250);
+
+  const rangeReport = analyticsDateRange(
+    "2026-10-01",
+    "2026-10-31",
+    [...all, { ...recka, id: "recka-1", kind: "adjustments" }],
+    schedule,
+    rules,
+    "owner",
+    undefined,
+    "employee-1",
+  );
+  assert.equal(rangeReport.rows[0]?.estimatedPay, baseline.estimatedPay - 1_250);
+  assert.equal(rangeReport.rows[0]?.payBreakdown?.reckaDeduction, 1_250);
+});
 
 test("izveštaj po intervalu uključuje samo izabrane datume i srazmernu mesečnu osnovicu", () => {
   const { all, schedule, rules } = payrollFor({ workedDays: 26, sickDays: 1 });

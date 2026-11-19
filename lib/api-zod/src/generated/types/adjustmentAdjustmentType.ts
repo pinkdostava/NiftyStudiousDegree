@@ -13,5 +13,6 @@ export const AdjustmentAdjustmentType = {
   fine: 'fine',
   shortage: 'shortage',
   executor: 'executor',
+  recka: 'recka',
   other: 'other',
 } as const;

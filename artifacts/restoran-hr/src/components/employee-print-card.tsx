@@ -17,7 +17,7 @@ const documentCategoryLabels: Record<string, string> = {
   sanitary: 'Sanitarna knjižica', certificate: 'Uverenje / potvrda', vacation_decision: 'Rešenje o godišnjem odmoru',
   medical: 'Lekarsko uverenje', training: 'Obuka', other: 'Druga dokumentacija',
 };
-const adjustmentLabels: Record<string, string> = { bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', other: 'Ostalo' };
+const adjustmentLabels: Record<string, string> = { bonus: 'Nagrada', fine: 'Kazna', shortage: 'Manjak', executor: 'Izvršitelj', recka: 'Recka', other: 'Ostalo' };
 const offDayLabels: Record<string, string> = {
   pending: 'Nije rešeno', carry_unused: 'Prenos neiskorišćenih', pay_unused: 'Isplata neiskorišćenih',
   deduct_excess: 'Odbitak viška', reduce_next_month: 'Manja kvota sledećeg meseca',
