@@ -249,10 +249,26 @@ export default function Dashboard() {
               <ul className="divide-y max-h-72 overflow-y-auto">
                 {coverageAlerts.data.map(alert => (
                   <li key={alert.employeeId} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
-                    <Link href={`/employees/${alert.employeeId}`} className="min-w-0 flex-1 hover:text-primary">
-                      <span className="block truncate font-medium">{alert.employeeName} · {alert.departmentName}</span>
-                      <span className="text-muted-foreground">Bez čekiranja ili unosa rasporeda: {alert.missingDates.map(fmtDate).join(', ')}</span>
-                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/schedule?assignEmployeeId=${encodeURIComponent(alert.employeeId)}&assignDate=${alert.missingDates[0]}`}
+                        className="block truncate font-medium hover:text-primary"
+                      >
+                        {alert.employeeName} · {alert.departmentName}
+                      </Link>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                        <span>Bez rasporeda ili čekiranja:</span>
+                        {alert.missingDates.map(date => (
+                          <Link
+                            key={date}
+                            href={`/schedule?assignEmployeeId=${encodeURIComponent(alert.employeeId)}&assignDate=${date}`}
+                            className="rounded border bg-background px-1.5 py-0.5 text-foreground hover:border-primary hover:text-primary"
+                          >
+                            {fmtDate(date)}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                     <Badge variant="destructive">{alert.missingDates.length} {alert.missingDates.length === 1 ? 'dan' : 'dana'}</Badge>
                   </li>
                 ))}

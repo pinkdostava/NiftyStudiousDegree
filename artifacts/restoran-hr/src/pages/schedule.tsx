@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Search, Copy, CalendarRange, Download, Printer } from 'lucide-react';
 import type { ScheduleEntry, ActionResult } from '@workspace/api-client-react';
 import { Input } from '@/components/ui/input';
@@ -123,13 +123,20 @@ function YearView({ month, onPick }: { month: string; onPick: (m: string) => voi
 
 export default function SchedulePage() {
   const ws = useWs();
-  const [month, setMonth] = useState(currentMonth());
+  const [assignmentLink] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const employeeId = params.get('assignEmployeeId');
+    const date = params.get('assignDate');
+    return employeeId && date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { employeeId, date } : null;
+  });
+  const [month, setMonth] = useState(() => assignmentLink?.date.slice(0, 7) ?? currentMonth());
   const [view, setView] = useState<'month' | 'year'>('month');
   const [layout, setLayout] = useState<'sector' | 'employee'>('sector');
   const [q, setQ] = useState('');
   const [dep, setDep] = useState('all');
   const [target, setTarget] = useState<CellTarget | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
+  const handledAssignmentLink = useRef(false);
   const sched = useSchedule(month);
   const an = useAnalytics({ month, ...(dep !== 'all' ? { departmentId: dep } : {}) });
   const editable = can.edit(ws.role);
@@ -139,6 +146,31 @@ export default function SchedulePage() {
   const orderedShiftTypes = useMemo(() => orderShiftTypes(ws.shiftTypes), [ws.shiftTypes]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
   const employeeMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
+  useEffect(() => {
+    if (handledAssignmentLink.current || !assignmentLink || sched.isLoading || !sched.data || ws.employees.length === 0) return;
+    handledAssignmentLink.current = true;
+    const employee = employeeMap.get(assignmentLink.employeeId);
+    if (!employee) return;
+    const entriesForDay = sched.data.filter(entry => entry.date.slice(0, 10) === assignmentLink.date);
+    const existingEntry = entriesForDay.find(entry => entry.employeeId === employee.id);
+    setView('month');
+    setLayout('employee');
+    setDep('all');
+    setQ('');
+    setTarget(existingEntry ? {
+      employee,
+      date: assignmentLink.date,
+      entry: existingEntry,
+      departmentId: existingEntry.departmentId ?? employee.departmentId,
+      entriesForDay,
+    } : {
+      employee,
+      date: assignmentLink.date,
+      departmentId: employee.departmentId,
+      entriesForDay,
+    });
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, [assignmentLink, sched.isLoading, sched.data, ws.employees.length, employeeMap]);
   const scheduleLines = useMemo(() => (sched.data ?? [])
     .filter((entry) => entry.date.startsWith(month))
     .filter((entry) => dep === 'all' || (entry.departmentId ?? employeeMap.get(entry.employeeId)?.departmentId) === dep)
