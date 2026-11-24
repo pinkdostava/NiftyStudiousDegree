@@ -207,7 +207,7 @@ function monthlyQuotaForEmployment(employee: Data, month: string, rules: Data) {
   const monthStart = `${month}-01`;
   const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
   const employedDays = employedDaysBetween(employee, monthStart, monthEnd);
-  return Math.floor(baseQuota * employedDays / daysInMonth(month));
+  return Math.round(baseQuota * employedDays / daysInMonth(month));
 }
 function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], employeeSchedule: Data[], shifts: Map<string, Data>, rules: Data, fixedMonthly: boolean) {
   const baseQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
@@ -234,13 +234,15 @@ function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], 
       if (difference > 0 && decision.policy === "carry_unused") carry = difference;
       else if (difference < 0 && decision.policy === "reduce_next_month") carry = difference;
       else if (decision.policy === "pending" && carryIn > 0) {
-        carry = Math.max(0, carryIn - Math.max(0, offDays - baseQuota));
+        const monthlyBase = monthlyQuotaForEmployment(employee, month, rules);
+        carry = Math.max(0, carryIn - Math.max(0, offDays - monthlyBase));
       } else carry = 0;
     } else if (rules.extraOffDayPolicy === "reduce_next_month" && difference < 0) {
       carry = difference;
     } else if (carryIn > 0) {
       // Previously carried days remain available until used; baseline unused days expire unless carried explicitly.
-      carry = Math.max(0, carryIn - Math.max(0, offDays - baseQuota));
+      const monthlyBase = monthlyQuotaForEmployment(employee, month, rules);
+      carry = Math.max(0, carryIn - Math.max(0, offDays - monthlyBase));
     } else {
       carry = 0;
     }
@@ -523,7 +525,11 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     row.estimatedPay = role === "owner" && (!departmentId || departmentId === e.departmentId)
       ? salaryTotal : null;
     row.payBreakdown = row.estimatedPay == null ? null : {
-      payMode: fixedMonthly ? "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana" : "direktno uneta satnica",
+      payMode: fixedMonthly
+        ? employmentDaysInMonth < monthLength
+          ? "mesečna plata · srazmerno danima zaposlenja"
+          : "mesečna plata · 26 radnih dana + 4 plaćena slobodna dana"
+        : "direktno uneta satnica",
       basePay: round(base), monthlySalary: round(salaryAmount), employmentDaysInMonth, hoursAdjustment: round(hoursAdjustment), netHoursAdjustment: round(netHoursAdjustment), hourlyRate: round(rate), nightPremium: round(nightExtra),
        sickPaidDays, sickDailyRate: FIXED_MONTHLY_SICK_DAY_PAY, sickPaidAmount, sickDayDeduction,
       overtimePay: round(overtimeExtra), adjustments: round(adjustments),
@@ -702,7 +708,7 @@ export function analyticsDateRange(
       monthlyFundHours: round(monthRowsForEmployee.reduce((total, item) => {
         const b = item.row.payBreakdown as Data | null;
         if (!String(b?.payMode ?? "").startsWith("mesečna")) return total;
-        const fund = Number(employee?.monthlyHours) > 0 ? Number(employee.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
+        const fund = Number(employee?.monthlyHours) > 0 ? Number(employee?.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
         return total + fund * employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate) / daysInMonth(item.month);
       }, 0)),
       employmentDaysInMonth: monthRowsForEmployee.reduce(

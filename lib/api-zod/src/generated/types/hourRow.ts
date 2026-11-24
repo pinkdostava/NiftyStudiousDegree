@@ -23,6 +23,10 @@ export interface HourRow {
   offDays: number;
   offDayExcess: number;
   offDayQuota: number;
+  /** Expected monthly hours, prorated for fixed-monthly employees by the number of employment calendar days in the selected period. */
+  monthlyFundHours?: number;
+  /** Calendar days in the selected period during which the employee was employed. */
+  employmentDaysInMonth?: number;
   offDayPaymentEligible?: boolean;
   vacationDays: number;
   vacationPaidHours?: number;

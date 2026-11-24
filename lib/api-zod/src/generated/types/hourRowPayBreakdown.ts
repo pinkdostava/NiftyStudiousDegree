@@ -13,6 +13,9 @@ import type { HourRowPayBreakdownLoanDetailsItem } from './hourRowPayBreakdownLo
 export type HourRowPayBreakdown = {
   payMode: string;
   basePay: number;
+  /** Full monthly salary before prorating for dates employed. */
+  monthlySalary?: number;
+  employmentDaysInMonth?: number;
   hoursAdjustment?: number;
   /** Signed net payroll adjustment combining monthly hours difference and overtime premium; shown as a single positive or negative line. */
   netHoursAdjustment: number;

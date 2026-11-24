@@ -906,7 +906,9 @@ export default function PayrollPage() {
                               Korekcija prema fondu {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)}{r.overtimeHours > 0 ? ` · Prekovremeni ukupno (osnovica + dodatak) ${fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown.hourlyRate ?? 0) + Number(r.payBreakdown.overtimePay ?? 0), cur)}` : ''} · Neto korekcija sati {fmtMoney(r.payBreakdown.netHoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Recka {fmtMoney(r.payBreakdown.reckaDeduction ?? 0, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
                             </div>}
                           </td>
-                          <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(r.actualHours)}</td>
+                          <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(r.actualHours)}
+                            {monthlyPay && <div className="text-[10px] font-normal text-muted-foreground">fond {fmtHours(r.monthlyFundHours)}</div>}
+                          </td>
                           <td className="px-2 py-2 text-right tnum whitespace-nowrap" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtHours(r.nightHours)} / {fmtHours(r.legalNightHours)}</td>
                            <td className="px-2 py-2 text-right tnum" title="Dodatak je već uključen u neto korekciju sati i ne sabira se ponovo.">
                               {r.overtimeHours > 0 ? fmtHours(r.overtimeHours) : '—'}

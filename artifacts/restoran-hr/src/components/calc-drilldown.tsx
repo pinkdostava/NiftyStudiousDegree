@@ -216,6 +216,9 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
           ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
           ['Prekovremeni sati', fmtHours(row.overtimeHours)], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
+          ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
+            ? ([['Fond za mesec', fmtHours(row.monthlyFundHours)]] as [string, string][])
+            : []),
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
           ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana`]] as [string, string][]) : []),
           ['Druga odsustva', row.otherDays], ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
@@ -246,6 +249,9 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
                 {[
                   ['Plan', fmtHours(row.plannedHours)], ['Odrađeno', fmtHours(row.actualHours)], ['Noćno', fmtHours(row.nightHours)],
                   ['Prekovremeno', fmtHours(row.overtimeHours)], ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
+                  ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
+                    ? ([['Fond za mesec', fmtHours(row.monthlyFundHours)]] as [string, string][])
+                    : []),
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
                   ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d`]] as [string, string][]) : []),
                   ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],

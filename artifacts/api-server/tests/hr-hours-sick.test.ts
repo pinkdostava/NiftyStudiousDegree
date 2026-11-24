@@ -276,6 +276,84 @@ test("26 smena od 8,5 sati i četiri plaćena slobodna dana daju 240 plaćenih s
   assert.equal(row.estimatedPay, 65_000);
 });
 
+test("zaposlenje od 5. novembra srazmerno smanjuje kvotu, fond sati i osnovicu", () => {
+  const employee = {
+    id: "employee-midmonth",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Početak usred meseca",
+    departmentId: "department-1",
+    hiredAt: "2026-11-05",
+    leftAt: "",
+    status: "active",
+    payMode: "fixed_monthly",
+    salary: 65_000,
+    monthlyHours: 240,
+  };
+  const work = { ...workShift, kind: "shiftTypes" };
+  const off = { ...offShift, kind: "shiftTypes" };
+  const schedule = [
+    ...Array.from({ length: 23 }, (_, index) => ({
+      id: `midmonth-work-${index + 1}`,
+      employeeId: employee.id,
+      date: `2026-11-${String(index + 5).padStart(2, "0")}`,
+      shiftTypeId: work.id,
+      plannedStart: "08:00",
+      plannedEnd: "16:30",
+    })),
+    ...[28, 29, 30].map(day => ({
+      id: `midmonth-off-${day}`,
+      employeeId: employee.id,
+      date: `2026-11-${day}`,
+      shiftTypeId: off.id,
+      plannedStart: "00:00",
+      plannedEnd: "00:00",
+    })),
+  ];
+  const all = [employee, work, off];
+  const rules = {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  };
+
+  const report = analytics("2026-11", all, schedule, rules, "owner", undefined, employee.id);
+  const row = report.rows[0];
+
+  assert.ok(row);
+  assert.equal(row.employmentDaysInMonth, 26);
+  assert.equal(row.monthlyFundHours, 208);
+  assert.equal(row.offDayQuota, 3);
+  assert.equal(row.offDays, 3);
+  assert.equal(row.offDayExcess, 0);
+  assert.equal(row.paidHours, 208);
+  assert.equal(row.payBreakdown?.basePay, 56_333.33);
+  assert.equal(row.payBreakdown?.hoursAdjustment, 0);
+  assert.equal(row.estimatedPay, 56_333.33);
+
+  const partial = analyticsDateRange("2026-11-05", "2026-11-10", all, schedule, rules, "owner", undefined, employee.id).rows[0];
+  assert.ok(partial);
+  assert.equal(partial.employmentDaysInMonth, 6);
+  assert.equal(partial.monthlyFundHours, 48);
+  assert.equal(partial.estimatedPay, 13_000);
+
+  const nextMonth = analytics("2026-12", all, schedule, rules, "owner", undefined, employee.id).rows[0];
+  assert.ok(nextMonth);
+  assert.equal(nextMonth.monthlyFundHours, 240);
+  assert.equal(nextMonth.offDayQuota, 4);
+});
+
 test("datumi isplata se pojavljuju u obračunskom snimku", () => {
   const { pay } = payrollFor({
     workedDays: 0,

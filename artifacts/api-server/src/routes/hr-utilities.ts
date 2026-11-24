@@ -112,7 +112,7 @@ router.get("/export", async (req, res) => {
       audit: a.rows.map(r => ({ ...r, payload: unseal(r.payload) })) }, null, 2));
     return;
   }
-  const headers = ["Zaposleni", "Sektor u izveštaju", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Odrađeno sati", "Odrađeno minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
+  const headers = ["Zaposleni", "Sektor u izveštaju", "Planirano sati", "Planirano minuti", "Manjak do dnevnog praga 8,5 h", "Manjak do dnevnog praga 8,5 h (min)", "Odrađeno sati", "Odrađeno minuti", "Fond za period sati", "Fond za period minuti", "Noćni sati", "Noćni minuti", "Prekovremeni sati", "Prekovremeni minuti", "Radni dani", "Slobodni dani", "Kvota slobodnih dana", "Slobodni preko kvote", "Godišnji dani", "Bolovanje dani", "Druga odsustva"];
   if (req.hr.role === "owner") headers.push("Slava dani");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
@@ -135,6 +135,7 @@ router.get("/export", async (req, res) => {
       r.plannedHours, hoursToMinutes(r.plannedHours),
       r.shortfallHours, hoursToMinutes(r.shortfallHours),
       r.actualHours, hoursToMinutes(r.actualHours),
+      r.monthlyFundHours ?? "", hoursToMinutes(r.monthlyFundHours),
       r.nightHours, hoursToMinutes(r.nightHours),
       r.overtimeHours, hoursToMinutes(r.overtimeHours),
       r.workDays, r.offDays, r.offDayQuota, r.offDayExcess, r.vacationDays, r.sickDays, r.otherDays];
