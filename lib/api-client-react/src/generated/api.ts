@@ -27,6 +27,7 @@ import type {
   ActionResult,
   Analytics,
   AttendanceAlert,
+  AttendanceCoverageAlert,
   AttendanceHistoryPage,
   AttendancePinInput,
   AttendancePinResult,
@@ -37,6 +38,7 @@ import type {
   DocumentUploadTarget,
   ExportHrParams,
   GetAnalyticsParams,
+  GetAttendanceCoverageAlertsParams,
   GetAttendanceHistoryParams,
   GetHrSheetsMetadataParams,
   GetScheduleParams,
@@ -372,6 +374,108 @@ export function useGetAttendanceAlerts<TData = Awaited<ReturnType<typeof getAtte
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAttendanceAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAttendanceCoverageAlertsUrl = (params: GetAttendanceCoverageAlertsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/hr/attendance-coverage-alerts?${stringifiedParams}` : `/api/hr/attendance-coverage-alerts`
+}
+
+export const getAttendanceCoverageAlerts = async (params: GetAttendanceCoverageAlertsParams, options?: Parameters<typeof customFetch>[1]): Promise<AttendanceCoverageAlert[]> => {
+
+  return customFetch<AttendanceCoverageAlert[]>(getGetAttendanceCoverageAlertsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAttendanceCoverageAlertsQueryKey = (params?: GetAttendanceCoverageAlertsParams,) => {
+    return [
+    `/api/hr/attendance-coverage-alerts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAttendanceCoverageAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError = ErrorType<unknown>>(params: GetAttendanceCoverageAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttendanceCoverageAlertsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>> = ({ signal }) => getAttendanceCoverageAlerts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAttendanceCoverageAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>>
+export type GetAttendanceCoverageAlertsQueryError = ErrorType<unknown>
+
+
+export function useGetAttendanceCoverageAlerts<TData = Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError = ErrorType<unknown>>(
+ params: GetAttendanceCoverageAlertsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttendanceCoverageAlerts<TData = Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError = ErrorType<unknown>>(
+ params: GetAttendanceCoverageAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttendanceCoverageAlerts<TData = Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError = ErrorType<unknown>>(
+ params: GetAttendanceCoverageAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetAttendanceCoverageAlerts<TData = Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError = ErrorType<unknown>>(
+ params: GetAttendanceCoverageAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttendanceCoverageAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAttendanceCoverageAlertsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

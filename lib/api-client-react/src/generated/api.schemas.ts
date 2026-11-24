@@ -402,6 +402,14 @@ export interface AttendanceAlert {
   actualStart: string | null;
 }
 
+export interface AttendanceCoverageAlert {
+  employeeId: string;
+  employeeName: string;
+  departmentName: string;
+  /** @items.pattern ^\d{4}-\d{2}-\d{2}$ */
+  missingDates: string[];
+}
+
 export type AttendanceHistoryItemStatus = typeof AttendanceHistoryItemStatus[keyof typeof AttendanceHistoryItemStatus];
 
 
@@ -1517,6 +1525,17 @@ export const DemoInputAction = {
 export interface DemoInput {
   action: DemoInputAction;
 }
+
+export type GetAttendanceCoverageAlertsParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+fromDate: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+toDate: string;
+};
 
 export type GetAttendanceHistoryParams = {
 employeeId?: string;

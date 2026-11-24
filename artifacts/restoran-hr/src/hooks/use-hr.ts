@@ -9,6 +9,8 @@ import {
   getGetAnalyticsQueryKey,
   useGetAttendanceAlerts,
   getGetAttendanceAlertsQueryKey,
+  useGetAttendanceCoverageAlerts,
+  getGetAttendanceCoverageAlertsQueryKey,
   useGetUnplannedAttendance,
   getGetUnplannedAttendanceQueryKey,
   useGetAttendanceHistory,
@@ -48,6 +50,18 @@ export function useSchedule(month: string, enabled = true, refetchIntervalMs = 6
 export function useAttendanceAlerts() {
   return useGetAttendanceAlerts({
     query: { queryKey: getGetAttendanceAlertsQueryKey(), refetchOnWindowFocus: true, refetchInterval: 60_000 },
+  });
+}
+
+export function useAttendanceCoverageAlerts(fromDate: string, toDate: string) {
+  const params = { fromDate, toDate };
+  return useGetAttendanceCoverageAlerts(params, {
+    query: {
+      queryKey: getGetAttendanceCoverageAlertsQueryKey(params),
+      refetchOnWindowFocus: true,
+      refetchInterval: 60_000,
+      staleTime: 30_000,
+    },
   });
 }
 

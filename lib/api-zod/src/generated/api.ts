@@ -442,6 +442,27 @@ export const GetAttendanceAlertsResponseItem = zod.object({
 export const GetAttendanceAlertsResponse = zod.array(GetAttendanceAlertsResponseItem)
 
 
+export const getAttendanceCoverageAlertsQueryFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAttendanceCoverageAlertsQueryToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetAttendanceCoverageAlertsQueryParams = zod.object({
+  "fromDate": zod.coerce.string().regex(getAttendanceCoverageAlertsQueryFromDateRegExp),
+  "toDate": zod.coerce.string().regex(getAttendanceCoverageAlertsQueryToDateRegExp)
+})
+
+export const getAttendanceCoverageAlertsResponseMissingDatesItemRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetAttendanceCoverageAlertsResponseItem = zod.object({
+  "employeeId": zod.string(),
+  "employeeName": zod.string(),
+  "departmentName": zod.string(),
+  "missingDates": zod.array(zod.string().regex(getAttendanceCoverageAlertsResponseMissingDatesItemRegExp))
+})
+export const GetAttendanceCoverageAlertsResponse = zod.array(GetAttendanceCoverageAlertsResponseItem)
+
+
 export const getAttendanceHistoryQueryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getAttendanceHistoryQueryFromDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getAttendanceHistoryQueryToDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');

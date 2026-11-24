@@ -1,13 +1,14 @@
 import { Router, type IRouter } from "express";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
-import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse, GetShiftRequestsQueryParams, GetShiftRequestsResponse, ReviewShiftRequestParams, ReviewShiftRequestBody, ReviewShiftRequestResponse } from "@workspace/api-zod";
+import { GetScheduleQueryParams, GetScheduleResponse, GetWorkspaceResponse, GetAttendanceAlertsResponse, GetAttendanceCoverageAlertsQueryParams, GetAttendanceCoverageAlertsResponse, GetAttendanceHistoryQueryParams, GetAttendanceHistoryResponse, SaveScheduleBody, SaveScheduleResponse, CopyScheduleBody, GetAnalyticsQueryParams, GetAnalyticsResponse, SavePayrollRunBody, DistributeShortageBody, DistributeShortageResponse, GetShiftRequestsQueryParams, GetShiftRequestsResponse, ReviewShiftRequestParams, ReviewShiftRequestBody, ReviewShiftRequestResponse } from "@workspace/api-zod";
 import { hrAuth } from "../middlewares/hr-auth";
 import { owner } from "../middlewares/hr-auth";
 import { atomic, records, entries, settings, defaultSettings, monthValid, dateValid, HrError, audit, putRecord, type Data } from "../lib/hr-store";
 import { analytics, analyticsDateRange, round } from "../lib/hr-hours";
 import { calculateShortageDistribution, shortageDistributionSignature } from "../lib/hr-shortage-distribution";
 import { attendanceAlerts } from "../lib/hr-attendance-alerts";
+import { attendanceCoverageAlerts } from "../lib/hr-attendance-coverage";
 import { buildAttendanceHistory } from "../lib/hr-attendance-history";
 import { savePayrollRun } from "../lib/hr-payroll-runs";
 import { saveCell, applyLeave } from "../lib/hr-schedule";
@@ -50,6 +51,21 @@ router.get("/attendance-alerts", async (req, res): Promise<void> => {
   const result = attendanceAlerts(await records(), await entries());
   res.setHeader("Cache-Control", "no-store, private");
   res.json(GetAttendanceAlertsResponse.parse(result));
+});
+router.get("/attendance-coverage-alerts", async (req, res): Promise<void> => {
+  const filters = GetAttendanceCoverageAlertsQueryParams.parse(req.query);
+  if (!dateValid(filters.fromDate) || !dateValid(filters.toDate) || filters.fromDate > filters.toDate) {
+    throw new HrError(400, "Izaberite ispravan raspon datuma.");
+  }
+  const [all, storedSchedule, unplanned] = await Promise.all([
+    records(),
+    entries(),
+    records(undefined, "unplannedAttendance"),
+  ]);
+  const schedule = withSlavaSchedule(all, storedSchedule, filters.fromDate, filters.toDate, req.hr.role, true);
+  const result = attendanceCoverageAlerts(all, schedule, unplanned, filters.fromDate, filters.toDate);
+  res.setHeader("Cache-Control", "no-store, private");
+  res.json(GetAttendanceCoverageAlertsResponse.parse(result));
 });
 router.get("/attendance-history", async (req, res): Promise<void> => {
   const filters = GetAttendanceHistoryQueryParams.parse(req.query);

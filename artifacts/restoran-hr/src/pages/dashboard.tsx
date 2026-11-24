@@ -4,7 +4,7 @@ import { ArrowRight, Sun, Plane, ClipboardList, FileClock, AlertTriangle, Trash2
 import { useWs } from '@/components/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useAttendanceAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
+import { useAttendanceAlerts, useAttendanceCoverageAlerts, useSchedule, useHrMutations } from '@/hooks/use-hr';
 import { currentDate, currentMonth, employeeContractExpiry, fullName, fmtDate, leaveTypeLabel, fmtDateTime, can, fmtMoney, sanitaryRenewalDate } from '@/lib/hr';
 import { UnplannedAttendancePanel } from '@/components/unplanned-attendance-panel';
 import { PageHeader, Panel, LoadingBlock, ErrorBlock, Dot, ConfirmButton } from '@/components/common';
@@ -19,6 +19,12 @@ function previousDate(date: string) {
   const yesterday = new Date(`${date}T12:00:00Z`);
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   return yesterday.toISOString().slice(0, 10);
+}
+
+function dateOffset(date: string, days: number) {
+  const result = new Date(`${date}T12:00:00Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
 }
 
 function hasOpenAttendance(entry: { actualIntervals?: Array<{ end?: string | null }>; actualStart?: string | null; actualEnd?: string | null }) {
@@ -81,6 +87,7 @@ export default function Dashboard() {
   const sched = useSchedule(month, true, 5_000);
   const priorSchedule = useSchedule(previousMonth(month), isFirstDay, 5_000);
   const attendance = useAttendanceAlerts();
+  const coverageAlerts = useAttendanceCoverageAlerts(dateOffset(today, -7), previousDate(today));
   const typeMap = useMemo(() => new Map(ws.shiftTypes.map((s) => [s.id, s])), [ws.shiftTypes]);
   const empMap = useMemo(() => new Map(ws.employees.map((e) => [e.id, e])), [ws.employees]);
   const depMap = useMemo(() => new Map(ws.departments.map((d) => [d.id, d])), [ws.departments]);
@@ -229,6 +236,28 @@ export default function Dashboard() {
                 ))}
               </ul>
             ) : <p className="px-4 py-3 text-xs text-muted-foreground">Nema propuštenih dolazaka ni nezatvorenih odlazaka.</p>}
+      </Panel>
+
+      <Panel
+        title={<span className="inline-flex items-center gap-1.5"><AlertTriangle className="h-4 w-4 text-amber-600" />Nedostaje evidencija za prethodnih 7 dana{coverageAlerts.data?.length ? ` (${coverageAlerts.data.length})` : ''}</span>}
+        actions={<Link href="/attendance" className="text-xs text-primary inline-flex items-center gap-1">Čekiranja <ArrowRight className="h-3 w-3" /></Link>}
+        bodyClass="p-0"
+      >
+        {coverageAlerts.isLoading ? <div className="p-4"><LoadingBlock rows={2} /></div>
+          : coverageAlerts.isError ? <div className="p-4"><ErrorBlock error={coverageAlerts.error} onRetry={() => coverageAlerts.refetch()} /></div>
+            : coverageAlerts.data?.length ? (
+              <ul className="divide-y max-h-72 overflow-y-auto">
+                {coverageAlerts.data.map(alert => (
+                  <li key={alert.employeeId} className="flex flex-wrap items-center gap-2 px-4 py-3 text-xs">
+                    <Link href={`/employees/${alert.employeeId}`} className="min-w-0 flex-1 hover:text-primary">
+                      <span className="block truncate font-medium">{alert.employeeName} · {alert.departmentName}</span>
+                      <span className="text-muted-foreground">Bez čekiranja ili unosa rasporeda: {alert.missingDates.map(fmtDate).join(', ')}</span>
+                    </Link>
+                    <Badge variant="destructive">{alert.missingDates.length} {alert.missingDates.length === 1 ? 'dan' : 'dana'}</Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-4 py-3 text-xs text-muted-foreground">Nema prethodnih dana bez čekiranja, smene, slobodnog dana ili evidentiranog odsustva.</p>}
       </Panel>
 
       {ws.role === 'owner' && <UnplannedAttendancePanel />}
