@@ -113,8 +113,8 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
               {row.overtimeHours > 0 ? <>
                 {fmtHours(row.overtimeHours)}
-                <div className="text-[10px] font-normal text-muted-foreground">Dodatak +{fmtMoney(row.payBreakdown?.overtimePay ?? 0, run.currency)}</div>
-                <div className="text-[10px] font-normal text-muted-foreground">Ukupno {fmtMoney(Math.max(0, row.overtimeHours) * Number(row.payBreakdown?.hourlyRate ?? 0) + Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
+                <div className="text-[10px] font-normal text-muted-foreground">Ukupno sa satnicom i uvećanjem</div>
+                <div className="text-[10px] font-normal text-muted-foreground">{fmtMoney(Math.max(0, row.overtimeHours) * Number(row.payBreakdown?.hourlyRate ?? 0) + Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
               </> : '—'}
             </td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{row.shortfallHours > 0 ? fmtHours(row.shortfallHours) : '—'}</td>
@@ -916,11 +916,11 @@ export default function PayrollPage() {
                             {monthlyPay && <div className="text-[10px] font-normal text-muted-foreground">fond {fmtHours(r.monthlyFundHours)}</div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum whitespace-nowrap" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtHours(r.nightHours)} / {fmtHours(r.legalNightHours)}</td>
-                           <td className="px-2 py-2 text-right tnum" title="Dodatak je već uključen u neto korekciju sati i ne sabira se ponovo.">
+                           <td className="px-2 py-2 text-right tnum" title="Prikazan je pun iznos prekovremenog rada po satnici sa uvećanjem.">
                               {r.overtimeHours > 0 ? fmtHours(r.overtimeHours) : '—'}
                              {r.overtimeHours > 0 && <div className="text-[10px] font-normal text-muted-foreground">
-                               Dodatak +{fmtMoney(r.payBreakdown?.overtimePay ?? 0, cur)}
-                               <br />Ukupno {fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
+                               Ukupno sa satnicom i uvećanjem
+                               <br />{fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
                              </div>}
                           </td>
                            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{r.shortfallHours > 0 ? fmtHours(r.shortfallHours) : '—'}</td>
