@@ -113,7 +113,6 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
               {row.overtimeHours > 0 ? <>
                 {fmtHours(row.overtimeHours)}
-                <div className="text-[10px] font-normal text-muted-foreground">Ukupno sa satnicom i uvećanjem</div>
                 <div className="text-[10px] font-normal text-muted-foreground">{fmtMoney(Math.max(0, row.overtimeHours) * Number(row.payBreakdown?.hourlyRate ?? 0) + Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
               </> : '—'}
             </td>
@@ -909,18 +908,17 @@ export default function PayrollPage() {
                               <div><Button size="sm" variant="ghost" className="mt-1 h-6 px-1.5 text-[10px] text-primary" onClick={() => openNewAdjustment(r.employeeId)}
                                 data-testid={`button-add-employee-adjustment-${r.employeeId}`}><Plus className="mr-1 h-3 w-3" />Dodaj stavku obračuna</Button></div>
                             {r.payBreakdown && <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                              Korekcija prema fondu {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)}{r.overtimeHours > 0 ? ` · Prekovremeni ukupno (osnovica + dodatak) ${fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown.hourlyRate ?? 0) + Number(r.payBreakdown.overtimePay ?? 0), cur)}` : ''} · Neto korekcija sati {fmtMoney(r.payBreakdown.netHoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Recka {fmtMoney(r.payBreakdown.reckaDeduction ?? 0, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
+                              Korekcija prema fondu {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)}{r.overtimeHours > 0 ? ` · Prekovremeni rad ${fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown.hourlyRate ?? 0) + Number(r.payBreakdown.overtimePay ?? 0), cur)}` : ''} · Neto korekcija sati {fmtMoney(r.payBreakdown.netHoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Recka {fmtMoney(r.payBreakdown.reckaDeduction ?? 0, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(r.actualHours)}
                             {monthlyPay && <div className="text-[10px] font-normal text-muted-foreground">fond {fmtHours(r.monthlyFundHours)}</div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum whitespace-nowrap" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtHours(r.nightHours)} / {fmtHours(r.legalNightHours)}</td>
-                           <td className="px-2 py-2 text-right tnum" title="Prikazan je pun iznos prekovremenog rada po satnici sa uvećanjem.">
+                           <td className="px-2 py-2 text-right tnum">
                               {r.overtimeHours > 0 ? fmtHours(r.overtimeHours) : '—'}
                              {r.overtimeHours > 0 && <div className="text-[10px] font-normal text-muted-foreground">
-                               Ukupno sa satnicom i uvećanjem
-                               <br />{fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
+                               {fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
                              </div>}
                           </td>
                            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{r.shortfallHours > 0 ? fmtHours(r.shortfallHours) : '—'}</td>

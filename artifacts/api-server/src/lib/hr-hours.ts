@@ -570,7 +570,6 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         ? `Radni odnos traje ${employmentDaysInMonth}/${monthLength} kalendarskih dana; mesečni fond je srazmerno umanjen na ${row.monthlyFundHours} h, a osnovica na ${round(salaryAmount * employmentFraction)} ${rules.currency}.`
         : "",
        role === "owner" && fixedMonthly ? `Naknada za bolovanje se obračunava odvojeno od korekcije sati: ${sickPaidDays} dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} = ${sickPaidAmount} ${rules.currency}.` : "",
-      `Prekovremeni rad ukupno: osnovna vrednost ${round(payOvertimeHours * rate)} ${rules.currency} + dodatak ${round(overtimeExtra)} ${rules.currency} = ${round(payOvertimeHours * rate + overtimeExtra)} ${rules.currency}. Osnovna vrednost je već uračunata u zaradu; kao posebna stavka dodaje se samo dodatak.`,
        `Slobodni dani: ${row.offDays} evidentirano; osnovna kvota ${baseOffDayQuota}, primenjena kvota za ${month} ${effectiveQuota}; preko kvote ${row.offDayExcess}.`,
         role === "owner" && offDayPayoutDays > 0
           ? `Isplata za ${offDayPayoutDays} neiskorišćenih slobodnih dana: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayPayoutDays} = ${offDayPayout} ${rules.currency}.`

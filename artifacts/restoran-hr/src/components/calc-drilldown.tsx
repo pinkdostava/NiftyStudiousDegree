@@ -102,9 +102,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
 
   if (regularBasePay >= 0) addPlus('Osnovica bez prekovremenog rada', regularBasePay);
   else addMinus('Osnovica bez prekovremenog rada', regularBasePay);
-  addPlus('Prekovremeni rad', overtimeTotalPay, row.overtimeHours > 0
-    ? `${fmtHours(row.overtimeHours)} × ${fmtMoney(numeric(b.hourlyRate), currency)}/h, sa uračunatim uvećanjem ${fmtMoney(overtimePay, currency)}`
-    : undefined);
+  addPlus('Prekovremeni rad', overtimeTotalPay);
   if (hoursAdjustment > 0) addPlus('Korekcija sati prema fondu', hoursAdjustment);
   addPlus('Naknada bolovanja', b.sickPaidAmount);
   addPlus('Noćni rad', b.nightPremium);
@@ -160,8 +158,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
     <div className="space-y-3">
       {row.overtimeHours > 0 && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-          <div className="font-semibold">Prekovremeni rad: {fmtHours(row.overtimeHours)}</div>
-          <div className="mt-0.5">Ukupno po satnici sa uvećanjem: {fmtMoney(overtimeTotalPay, currency)}.</div>
+          <div className="font-semibold">Prekovremeni rad · {fmtHours(row.overtimeHours)} · {fmtMoney(overtimeTotalPay, currency)}</div>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
