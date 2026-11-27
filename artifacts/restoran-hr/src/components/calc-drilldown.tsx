@@ -84,7 +84,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
     const amount = Math.abs(numeric(value));
     if (amount > 0.009) lines.push({ label, amount, detail });
   };
-  const addPlus = (label: string, value: unknown) => add(pluses, label, value);
+  const addPlus = (label: string, value: unknown, detail?: string) => add(pluses, label, value, detail);
   const addMinus = (label: string, value: unknown, detail?: string) => add(minuses, label, value, detail);
 
   const hoursAdjustment = numeric(b.hoursAdjustment);
@@ -100,7 +100,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const overtimeTotalPay = overtimeBasePay + overtimePay;
 
   addPlus('Osnovica', b.basePay);
-  addPlus('Prekovremeni dodatak', overtimePay);
+  addPlus('Prekovremeni dodatak', overtimePay, row.overtimeHours > 0 ? fmtHours(row.overtimeHours) : undefined);
   if (hoursAdjustment > 0) addPlus('Korekcija sati prema fondu', hoursAdjustment);
   addPlus('Naknada bolovanja', b.sickPaidAmount);
   addPlus('Noćni rad', b.nightPremium);
@@ -156,8 +156,9 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
     <div className="space-y-3">
       {row.overtimeHours > 0 && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-          <div className="font-semibold">Prekovremeni rad ukupno: {fmtMoney(overtimeTotalPay, currency)}</div>
-          <div className="mt-0.5">Osnovni deo {fmtMoney(overtimeBasePay, currency)} + dodatak {fmtMoney(overtimePay, currency)}. Osnovni deo je već uračunat u zaradu; u plusevima se dodatno sabira samo dodatak.</div>
+          <div className="font-semibold">Prekovremeni rad: {fmtHours(row.overtimeHours)}</div>
+          <div className="mt-0.5">Dodatak: {fmtMoney(overtimePay, currency)} · ukupna vrednost sa osnovnim delom: {fmtMoney(overtimeTotalPay, currency)}.</div>
+          <div className="mt-0.5">Osnovni deo {fmtMoney(overtimeBasePay, currency)} je već uračunat u zaradu; u plusevima se dodatno sabira samo dodatak.</div>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

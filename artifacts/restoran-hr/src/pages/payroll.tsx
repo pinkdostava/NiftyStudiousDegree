@@ -110,7 +110,13 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.actualHours)}</td>
-            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">{row.overtimeHours > 0 ? fmtHours(row.overtimeHours) : '—'}</td>
+            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
+              {row.overtimeHours > 0 ? <>
+                {fmtHours(row.overtimeHours)}
+                <div className="text-[10px] font-normal text-muted-foreground">Dodatak +{fmtMoney(row.payBreakdown?.overtimePay ?? 0, run.currency)}</div>
+                <div className="text-[10px] font-normal text-muted-foreground">Ukupno {fmtMoney(Math.max(0, row.overtimeHours) * Number(row.payBreakdown?.hourlyRate ?? 0) + Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
+              </> : '—'}
+            </td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{row.shortfallHours > 0 ? fmtHours(row.shortfallHours) : '—'}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.hoursAdjustment ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
@@ -913,7 +919,8 @@ export default function PayrollPage() {
                            <td className="px-2 py-2 text-right tnum" title="Dodatak je već uključen u neto korekciju sati i ne sabira se ponovo.">
                               {r.overtimeHours > 0 ? fmtHours(r.overtimeHours) : '—'}
                              {r.overtimeHours > 0 && <div className="text-[10px] font-normal text-muted-foreground">
-                               ukupno {fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
+                               Dodatak +{fmtMoney(r.payBreakdown?.overtimePay ?? 0, cur)}
+                               <br />Ukupno {fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
                              </div>}
                           </td>
                            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{r.shortfallHours > 0 ? fmtHours(r.shortfallHours) : '—'}</td>
