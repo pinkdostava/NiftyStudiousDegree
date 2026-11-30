@@ -223,7 +223,7 @@ function monthlyQuotaForEmployment(employee: Data, month: string, schedule: Data
     if (category === "sick" || category === "vacation") nonWorkAbsenceDates.add(String(entry.date));
   }
   const eligibleWorkDays = [...workedDates].filter(date => !nonWorkAbsenceDates.has(date)).length;
-  const workBasedQuota = Math.round(baseQuota * eligibleWorkDays / FIXED_SALARY_WORK_DAYS);
+  const workBasedQuota = Math.floor(baseQuota * eligibleWorkDays / FIXED_SALARY_WORK_DAYS + Number.EPSILON);
   return Math.min(calendarQuota, workBasedQuota);
 }
 function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], employeeSchedule: Data[], shifts: Map<string, Data>, rules: Data, fixedMonthly: boolean) {

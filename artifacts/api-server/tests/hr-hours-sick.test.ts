@@ -278,20 +278,20 @@ test("26 smena od 8,5 sati i četiri plaćena slobodna dana daju 240 plaćenih s
 });
 
 test("bolovanje i godišnji odmor ne stvaraju pravo na slobodne dane", () => {
-  const { all, schedule, rules } = payrollFor({ workedDays: 22, sickDays: 1 });
+  const { all, schedule, rules } = payrollFor({ workedDays: 25, sickDays: 1 });
   const vacation = { id: "vacation-test", kind: "shiftTypes", category: "vacation", code: "GO" };
   all.push(vacation);
   schedule.push({
     id: "vacation-day",
     employeeId: "employee-1",
-    date: `${month}-28`,
+    date: `${month}-31`,
     shiftTypeId: vacation.id,
     plannedStart: "00:00",
     plannedEnd: "00:00",
   });
   const row = analytics(month, all, schedule, rules, "owner", undefined, "employee-1").rows[0];
 
-  assert.equal(row?.workDays, 22);
+  assert.equal(row?.workDays, 25);
   assert.equal(row?.sickDays, 1);
   assert.equal(row?.vacationDays, 1);
   assert.equal(row?.offDays, 4);
