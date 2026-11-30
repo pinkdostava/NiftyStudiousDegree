@@ -30,7 +30,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
   const { toast } = useToast();
   const [employeeId, setEmployeeId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
-  const [departmentSelectionExplicit, setDepartmentSelectionExplicit] = useState(false);
   const [shiftTypeId, setShiftTypeId] = useState('');
   const [ps, setPs] = useState('');
   const [pe, setPe] = useState('');
@@ -48,10 +47,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     const initialType = ws.shiftTypes.find((s) => s.id === initialTypeId);
     setEmployeeId(target.employee?.id ?? '');
     setDepartmentId(en?.departmentId ?? target.departmentId ?? target.employee?.departmentId ?? '');
-    setDepartmentSelectionExplicit(Boolean(
-      en?.departmentId && en.departmentId !== target.employee?.departmentId ||
-      !en && !target.employee && target.departmentId
-    ));
     setShiftTypeId(initialTypeId);
     setPs(en?.plannedStart ?? initialType?.start ?? '');
     setPe(en?.plannedStart && en?.plannedEnd
@@ -101,17 +96,22 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
     });
   };
   const dailyWageDepartmentForAssignment = (shift?: typeof st, departmentId?: string) =>
-    (isDailyWageSector(departmentId) ? ws.departments.find((department) => department.id === departmentId) : undefined)
-      ?? dailyWageDepartmentForShift(shift);
-  const dailyWageDepartment = isDailyWageSector(selectedDepartmentId)
-    ? ws.departments.find((department) => department.id === selectedDepartmentId)
-    : departmentSelectionExplicit ? undefined : dailyWageDepartmentForShift(st);
+    dailyWageDepartmentForShift(shift)
+      ?? (isDailyWageSector(departmentId) ? ws.departments.find((department) => department.id === departmentId) : undefined);
+  const dailyWageDepartment = dailyWageDepartmentForShift(st)
+    ?? (isDailyWageSector(selectedDepartmentId) ? ws.departments.find((department) => department.id === selectedDepartmentId) : undefined);
   const effectiveDepartmentId = dailyWageDepartment?.id ?? selectedDepartmentId ?? targetDepartment?.id ?? assignedEmployee?.departmentId;
   const pickType = (id: string) => {
     setConfirmMultiAssignment(false);
     setShiftTypeId(id);
     const t = ws.shiftTypes.find((s) => s.id === id);
-    if (t) { setPs(t.start || ''); setPe(t.end || ''); }
+    if (t) {
+      setPs(t.start || ''); setPe(t.end || '');
+      const inferredDailyDepartment = dailyWageDepartmentForShift(t);
+      if (inferredDailyDepartment) {
+        setDepartmentId(inferredDailyDepartment.id);
+      }
+    }
   };
   const currentEmployeeId = target?.employee?.id ?? employeeId;
   const otherSameDayEntries = (target?.entriesForDay ?? []).filter((entry) =>
@@ -241,7 +241,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                     setEmployeeId(value);
                     if (!target?.entry?.departmentId && !target?.departmentId) {
                       setDepartmentId(ws.employees.find((employee) => employee.id === value)?.departmentId ?? '');
-                      setDepartmentSelectionExplicit(false);
                     }
                     setConfirmMultiAssignment(false);
                   }}
@@ -286,7 +285,6 @@ export function ShiftEditor({ target, onClose, readOnly }: { target: CellTarget 
                 value={selectedDepartmentId}
                 onValueChange={(value) => {
                   setDepartmentId(value);
-                  setDepartmentSelectionExplicit(true);
                 }}
                 options={ws.departments.map((department) => ({
                   value: department.id,

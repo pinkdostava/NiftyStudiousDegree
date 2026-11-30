@@ -675,8 +675,10 @@ test("dve dnevničke smene u različitim sektorima na isti dan obračunavaju obe
   const lozaciShift = { id: "shift-lozaci", kind: "shiftTypes", category: "work", code: "L", name: "Loženje" };
   const cleaningShift = { id: "shift-cleaning-daily", kind: "shiftTypes", category: "work", code: "CL", name: "Čišćenje lokala" };
   const schedule = [
-    { id: "lozaci-same-day", employeeId: employee.id, date: `${month}-01`, shiftTypeId: lozaciShift.id, plannedStart: "03:00", plannedEnd: "07:00" },
-    { id: "cleaning-same-day", employeeId: employee.id, date: `${month}-01`, shiftTypeId: cleaningShift.id, plannedStart: "05:00", plannedEnd: "09:00" },
+    { id: "lozaci-same-day", employeeId: employee.id, date: `${month}-01`, shiftTypeId: lozaciShift.id, departmentId: "department-lozaci", plannedStart: "03:00", plannedEnd: "07:00" },
+    // Some existing rows preserve the employee's primary department here even
+    // when the named shift is for a different daily-wage sector.
+    { id: "cleaning-same-day", employeeId: employee.id, date: `${month}-01`, shiftTypeId: cleaningShift.id, departmentId: "department-lozaci", plannedStart: "05:00", plannedEnd: "09:00" },
   ];
   const report = analytics(month, [
     employee,

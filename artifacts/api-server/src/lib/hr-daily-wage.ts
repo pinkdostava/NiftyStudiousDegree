@@ -18,8 +18,9 @@ export function dailyWageDepartmentForEntry(
   const assignedDepartment = entryDepartmentId
     ? dailyWageDepartments.find(department => String(department.id) === entryDepartmentId)
     : null;
-  if (assignedDepartment) return assignedDepartment;
 
+  // A named daily-wage shift identifies the work being paid. This must win
+  // when an older assignment still carries the employee's primary department.
   const shiftName = normalizeName(shift?.name);
   const shiftLabel = `${shiftName} ${normalizeName(shift?.code)}`.trim();
   const shiftDepartment = dailyWageDepartments.find(department => {
@@ -30,6 +31,7 @@ export function dailyWageDepartmentForEntry(
     return directMatch || lozenjeAlias || cleaningAlias;
   });
   if (shiftDepartment) return shiftDepartment;
+  if (assignedDepartment) return assignedDepartment;
 
   // Old schedule entries may not store their assigned sector. In that case,
   // prefer the shift's explicit daily-wage purpose over the employee's primary
