@@ -20,6 +20,11 @@ const sickShift = {
   category: "sick",
   code: "B",
 };
+const vacationShift = {
+  id: "shift-vacation",
+  category: "vacation",
+  code: "GO",
+};
 const offShift = {
   id: "shift-off",
   category: "off",
@@ -55,6 +60,7 @@ test("uvoz daje prednost tačnom vremenu i pravilno poredi smene preko ponoći",
 function payrollFor({
   workedDays,
   sickDays = 1,
+  vacationDays = 0,
   payMode = "fixed_monthly",
   paymentDates,
   paymentAmounts,
@@ -64,6 +70,7 @@ function payrollFor({
 }: {
   workedDays: number;
   sickDays?: number;
+  vacationDays?: number;
   payMode?: "fixed_monthly" | "hourly";
   shiftTimes?: Record<number, { start: string; end: string }>;
   overtimePremiumPercent?: number;
@@ -97,6 +104,7 @@ function payrollFor({
     employee,
     { ...workShift, kind: "shiftTypes" },
     { ...sickShift, kind: "shiftTypes" },
+    { ...vacationShift, kind: "shiftTypes" },
     { ...offShift, kind: "shiftTypes" },
     ...(paymentDates || paymentAmounts ? [{
       kind: "payrollPayments",
@@ -135,10 +143,18 @@ function payrollFor({
       plannedStart: "00:00",
       plannedEnd: "00:00",
     })),
+    ...Array.from({ length: vacationDays }, (_, index) => ({
+      id: `vacation-${index + 1}`,
+      employeeId: employee.id,
+      date: `${month}-${String(workedDays + sickDays + index + 1).padStart(2, "0")}`,
+      shiftTypeId: vacationShift.id,
+      plannedStart: "00:00",
+      plannedEnd: "00:00",
+    })),
     ...Array.from({ length: 4 }, (_, index) => ({
       id: `off-${index + 1}`,
       employeeId: employee.id,
-      date: `${month}-${String(workedDays + sickDays + index + 1).padStart(2, "0")}`,
+      date: `${month}-${String(workedDays + sickDays + vacationDays + index + 1).padStart(2, "0")}`,
       shiftTypeId: offShift.id,
       plannedStart: "00:00",
       plannedEnd: "00:00",
@@ -167,6 +183,16 @@ function payrollFor({
   assert.ok(row.payBreakdown, "expected owner payroll breakdown");
   return { row, pay: row.payBreakdown, all, schedule, rules };
 }
+
+test("bolovanje i godišnji srazmerno smanjuju kvotu mesečnom zaposlenom, ali ne satničaru", () => {
+  const monthly = payrollFor({ workedDays: 20, sickDays: 1, vacationDays: 1 });
+  assert.equal(monthly.row.offDayQuota, 3);
+  assert.equal(monthly.row.sickDays, 1);
+  assert.equal(monthly.row.vacationDays, 1);
+
+  const hourly = payrollFor({ workedDays: 20, sickDays: 1, vacationDays: 1, payMode: "hourly" });
+  assert.equal(hourly.row.offDayQuota, 4);
+});
 
 test("Recka se čuva kao odbitak i umanjuje mesečnu procenu zarade", () => {
   const { row: baseline, all, schedule, rules } = payrollFor({ workedDays: 26, sickDays: 0 });
