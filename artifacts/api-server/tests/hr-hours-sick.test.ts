@@ -67,6 +67,7 @@ function payrollFor({
   adjustmentAmount,
   shiftTimes = {},
   overtimePremiumPercent = 0,
+  nightPremiumPercent = 0,
 }: {
   workedDays: number;
   sickDays?: number;
@@ -74,6 +75,7 @@ function payrollFor({
   payMode?: "fixed_monthly" | "hourly";
   shiftTimes?: Record<number, { start: string; end: string }>;
   overtimePremiumPercent?: number;
+  nightPremiumPercent?: number;
   paymentDates?: {
     accountDate?: string | null;
     advanceDate?: string | null;
@@ -168,7 +170,7 @@ function payrollFor({
     dailyOvertimeHours: 8.5,
     overtimeMode: "daily",
     overtimePremiumPercent,
-    nightPremiumPercent: 0,
+    nightPremiumPercent,
     applyLegalPremiumFloor: false,
     legalNightPremiumFloorPercent: 0,
     monthlyOffDayQuota: 4,
@@ -523,6 +525,43 @@ test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () 
   assert.equal(row.shortfallHours, 0);
   assert.equal(row.days.find(day => day.scheduleEntryId === "work-26")?.overtimeHours, 1);
   assert.ok(Math.abs(Number(pay.overtimePay) - (65_000 / 240 * 0.0989)) < 0.01);
+});
+
+test("satničarima se plaćaju sati, ali ne i dodaci za prekovremeni ili noćni rad", () => {
+  const hourly = payrollFor({
+    workedDays: 1,
+    sickDays: 0,
+    payMode: "hourly",
+    overtimePremiumPercent: 50,
+    nightPremiumPercent: 10,
+    shiftTimes: { 0: { start: "18:00", end: "04:00" } },
+  });
+
+  assert.equal(hourly.row.actualHours, 10);
+  assert.equal(hourly.row.overtimeHours, 1.5);
+  assert.equal(hourly.row.nightHours, 6);
+  assert.equal(hourly.pay.overtimePay, 0);
+  assert.equal(hourly.pay.nightPremium, 0);
+  assert.equal(hourly.row.estimatedPay, 3_800);
+
+  const range = analyticsDateRange(
+    `${month}-01`, `${month}-01`, hourly.all, hourly.schedule, hourly.rules, "owner", undefined, "employee-1",
+  ).rows[0];
+  assert.equal(range?.payBreakdown?.overtimePay, 0);
+  assert.equal(range?.payBreakdown?.nightPremium, 0);
+});
+
+test("mesečnim zaposlenima se i dalje obračunavaju dodaci za prekovremeni i noćni rad", () => {
+  const monthly = payrollFor({
+    workedDays: 1,
+    sickDays: 0,
+    overtimePremiumPercent: 50,
+    nightPremiumPercent: 10,
+    shiftTimes: { 0: { start: "18:00", end: "04:00" } },
+  });
+
+  assert.ok(Number(monthly.pay.overtimePay) > 0);
+  assert.ok(Number(monthly.pay.nightPremium) > 0);
 });
 
 test("sati ispod 8,5 računaju manjak i umanjuju mesečnu platu po satnici", () => {

@@ -499,13 +499,13 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const internalOnlyHours = Math.max(0, row.nightHours - internalLegalOverlapHours);
     const overlapPremium = rules.applyLegalPremiumFloor ? Math.max(internalPremium, legalFloor) : internalPremium;
     const legalOnlyPremium = rules.applyLegalPremiumFloor ? legalFloor : 0;
-    const nightExtra = contract?.nightPremiumIncludedInBase ? 0 : rate / 100 * (
+    const nightExtra = !fixedMonthly || contract?.nightPremiumIncludedInBase ? 0 : rate / 100 * (
       internalOnlyHours * internalPremium +
       internalLegalOverlapHours * overlapPremium +
       legalOnlyHours * legalOnlyPremium
     );
     // The base hours are already covered by the monthly-vs-plan adjustment or hourly total; overtime adds only the configured premium.
-    const overtimeExtra = payOvertimeHours * rate * (rules.overtimePremiumPercent / 100);
+    const overtimeExtra = fixedMonthly ? payOvertimeHours * rate * (rules.overtimePremiumPercent / 100) : 0;
     const netHoursAdjustment = hoursAdjustment + overtimeExtra;
     const employeeAdjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month);
     const adjustments = employeeAdjustments.reduce((a, r) => a + Number(r.amount ?? 0), 0);
@@ -746,7 +746,7 @@ export function analyticsDateRange(
       return row;
     }
     let basePay = 0, hoursAdjustment = 0, sickPaidAmount = 0, sickDayDeduction = 0;
-    let nightPremium = 0, transportAllowance = 0, mealAllowance = 0, dailySectorWageTotal = 0;
+    let nightPremium = 0, overtimePremium = 0, transportAllowance = 0, mealAllowance = 0, dailySectorWageTotal = 0;
     let adjustments = 0, bonus = 0, fine = 0, shortage = 0, reckaDeduction = 0, executorDeduction = 0;
     let offDayPayout = 0, offDayDeduction = 0, loanDeduction = 0, bankPayment = 0, advancePayment = 0;
     let cashCarryIn = 0, actualCashPaid = 0, hasActualCashPaid = false;
@@ -766,6 +766,13 @@ export function analyticsDateRange(
       const fixedMonthly = String(b.payMode ?? "").startsWith("mesečna");
       const monthlySalary = Number(b.monthlySalary ?? b.basePay ?? 0);
       const rate = fixedMonthly ? monthlySalary / FIXED_SALARY_HOUR_BASIS : Number(b.hourlyRate ?? 0);
+      if (fixedMonthly) {
+        const monthOvertimeHours = Math.max(0, round(
+          selectedDays.reduce((total: number, day: Data) => total + Number(day.overtimeHours ?? 0), 0) -
+          selectedDays.reduce((total: number, day: Data) => total + Number(day.shortfallHours ?? 0), 0),
+        ));
+        overtimePremium += round(monthOvertimeHours * rate * Number(rules.overtimePremiumPercent ?? 0) / 100);
+      }
       rateWeightedTotal += rate * selectedPaidHours;
       rateWeightHours += selectedPaidHours;
       if (fixedMonthly) {
@@ -789,7 +796,9 @@ export function analyticsDateRange(
       const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
       const overlapPremium = rules.applyLegalPremiumFloor ? Math.max(internalPremium, legalFloor) : internalPremium;
       const legalOnlyPremium = rules.applyLegalPremiumFloor ? legalFloor : 0;
-      nightPremium += round(rate / 100 * (internalOnly * internalPremium + overlapNight * overlapPremium + legalOnly * legalOnlyPremium));
+      if (fixedMonthly) {
+        nightPremium += round(rate / 100 * (internalOnly * internalPremium + overlapNight * overlapPremium + legalOnly * legalOnlyPremium));
+      }
       const selectedTaxiDates = new Set(selectedDays.filter((day: Data) => day.taxiRideEligible === true).map((day: Data) => day.date));
       transportEligibleDays += selectedTaxiDates.size;
       transportAllowance += round(selectedTaxiDates.size * Number(b.transportRate ?? 0));
@@ -842,7 +851,7 @@ export function analyticsDateRange(
     dailySectorWageTotal = round(dailySectorWages.reduce((total, sector) => total + Number(sector.amount ?? 0), 0));
     const periodRate = rateWeightHours > 0 ? rateWeightedTotal / rateWeightHours :
       Number((monthRowsForEmployee.at(-1)?.row.payBreakdown as Data | null)?.hourlyRate ?? 0);
-    const overtimePay = round(row.overtimeHours * periodRate * Number(rules.overtimePremiumPercent ?? 0) / 100);
+    const overtimePay = round(overtimePremium);
     const netHoursAdjustment = round(hoursAdjustment + overtimePay);
     const salaryTotal = round(basePay + netHoursAdjustment + sickPaidAmount - sickDayDeduction + nightPremium + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction);
     const netPay = round(Math.max(0, salaryTotal - loanDeduction));

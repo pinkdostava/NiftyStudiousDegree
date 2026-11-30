@@ -377,10 +377,12 @@ export function calculateLiveCost(input: LiveCostInput) {
 
       const overtimeMinutes = Math.max(0, elapsedMinutes + segmentMinutes - overtimeThreshold) -
         Math.max(0, elapsedMinutes - overtimeThreshold);
-      addEmployeeWage(segment.date, overtimeMinutes / 60 * rate * Number(input.settings.overtimePremiumPercent ?? 0) / 100, day.employeeId);
+      if (rateInfo?.fixedMonthly) {
+        addEmployeeWage(segment.date, overtimeMinutes / 60 * rate * Number(input.settings.overtimePremiumPercent ?? 0) / 100, day.employeeId);
+      }
       elapsedMinutes += segmentMinutes;
 
-      if (!nightIncludedInBase) {
+      if (rateInfo?.fixedMonthly && !nightIncludedInBase) {
         const night = hoursInWindow(segment.start, segment.end, input.settings.nightStart, input.settings.nightEnd);
         const legalNight = hoursInWindow(segment.start, segment.end, input.settings.legalNightStart, input.settings.legalNightEnd);
         const overlap = hoursInBothWindows(
