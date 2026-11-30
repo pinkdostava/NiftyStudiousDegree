@@ -201,17 +201,34 @@ function employedDaysBetween(employee: Data, fromDate: string, toDate: string) {
   if (start > end) return 0;
   return Math.floor((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000) + 1;
 }
-function monthlyQuotaForEmployment(employee: Data, month: string, rules: Data) {
+function monthlyQuotaForEmployment(employee: Data, month: string, schedule: Data[], shifts: Map<string, Data>, rules: Data) {
   const baseQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
   const [year, monthNumber] = month.split("-").map(Number);
   const monthStart = `${month}-01`;
   const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
   const employedDays = employedDaysBetween(employee, monthStart, monthEnd);
-  return Math.round(baseQuota * employedDays / daysInMonth(month));
+  const calendarQuota = Math.round(baseQuota * employedDays / daysInMonth(month));
+  const workedDates = new Set<string>();
+  const nonWorkAbsenceDates = new Set<string>();
+  const monthEntries = schedule.filter(entry => {
+    const date = String(entry.date ?? "");
+    return date.startsWith(month) &&
+      (!employee.hiredAt || date >= String(employee.hiredAt)) &&
+      (!employee.leftAt || date <= String(employee.leftAt));
+  });
+  if (monthEntries.length === 0) return calendarQuota;
+  for (const entry of monthEntries) {
+    const category = shifts.get(entry.shiftTypeId)?.category;
+    if (category === "work") workedDates.add(String(entry.date));
+    if (category === "sick" || category === "vacation") nonWorkAbsenceDates.add(String(entry.date));
+  }
+  const eligibleWorkDays = [...workedDates].filter(date => !nonWorkAbsenceDates.has(date)).length;
+  const workBasedQuota = Math.round(baseQuota * eligibleWorkDays / FIXED_SALARY_WORK_DAYS);
+  return Math.min(calendarQuota, workBasedQuota);
 }
 function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], employeeSchedule: Data[], shifts: Map<string, Data>, rules: Data, fixedMonthly: boolean) {
-  const baseQuota = Math.max(0, Math.round(Number(rules.monthlyOffDayQuota ?? 4)));
-  if (!fixedMonthly) return baseQuota;
+  const quotaForMonth = (month: string) => monthlyQuotaForEmployment(employee, month, employeeSchedule, shifts, rules);
+  if (!fixedMonthly) return quotaForMonth(targetMonth);
   const hireMonth = String(employee.hiredAt ?? "").slice(0, 7);
   const decisionByMonth = new Map(all
     .filter(r => r.kind === "offDayResolutions" && r.employeeId === employee.id)
@@ -226,7 +243,8 @@ function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], 
   let carry = 0;
   while (month < targetMonth) {
     const carryIn = carry;
-    const monthlyQuota = Math.max(0, monthlyQuotaForEmployment(employee, month, rules) + carryIn);
+    const monthlyBase = quotaForMonth(month);
+    const monthlyQuota = Math.max(0, monthlyBase + carryIn);
     const offDays = offDaysForMonth(employeeSchedule, shifts, month);
     const difference = monthlyQuota - offDays;
     const decision = decisionByMonth.get(month);
@@ -234,21 +252,19 @@ function effectiveOffDayQuota(employee: Data, targetMonth: string, all: Data[], 
       if (difference > 0 && decision.policy === "carry_unused") carry = difference;
       else if (difference < 0 && decision.policy === "reduce_next_month") carry = difference;
       else if (decision.policy === "pending" && carryIn > 0) {
-        const monthlyBase = monthlyQuotaForEmployment(employee, month, rules);
         carry = Math.max(0, carryIn - Math.max(0, offDays - monthlyBase));
       } else carry = 0;
     } else if (rules.extraOffDayPolicy === "reduce_next_month" && difference < 0) {
       carry = difference;
     } else if (carryIn > 0) {
       // Previously carried days remain available until used; baseline unused days expire unless carried explicitly.
-      const monthlyBase = monthlyQuotaForEmployment(employee, month, rules);
       carry = Math.max(0, carryIn - Math.max(0, offDays - monthlyBase));
     } else {
       carry = 0;
     }
     month = nextMonth(month);
   }
-  return Math.max(0, monthlyQuotaForEmployment(employee, targetMonth, rules) + carry);
+  return Math.max(0, quotaForMonth(targetMonth) + carry);
 }
 function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, role: string, departmentId?: string, employeeId?: string) {
   const [yearNumber, monthNumber] = month.split("-").map(Number);

@@ -270,10 +270,33 @@ test("26 smena od 8,5 sati i četiri plaćena slobodna dana daju 240 plaćenih s
   const { row, pay } = payrollFor({ workedDays: 26, sickDays: 0 });
 
   assert.equal(row.actualHours, 221);
+  assert.equal(row.offDayQuota, 4);
   assert.equal(row.paidHours, 240);
   assert.equal(pay.hourlyRate, 270.83);
   assert.equal(pay.hoursAdjustment, 0);
   assert.equal(row.estimatedPay, 65_000);
+});
+
+test("bolovanje i godišnji odmor ne stvaraju pravo na slobodne dane", () => {
+  const { all, schedule, rules } = payrollFor({ workedDays: 22, sickDays: 1 });
+  const vacation = { id: "vacation-test", kind: "shiftTypes", category: "vacation", code: "GO" };
+  all.push(vacation);
+  schedule.push({
+    id: "vacation-day",
+    employeeId: "employee-1",
+    date: `${month}-28`,
+    shiftTypeId: vacation.id,
+    plannedStart: "00:00",
+    plannedEnd: "00:00",
+  });
+  const row = analytics(month, all, schedule, rules, "owner", undefined, "employee-1").rows[0];
+
+  assert.equal(row?.workDays, 22);
+  assert.equal(row?.sickDays, 1);
+  assert.equal(row?.vacationDays, 1);
+  assert.equal(row?.offDays, 4);
+  assert.equal(row?.offDayQuota, 3);
+  assert.equal(row?.offDayExcess, 1);
 });
 
 test("zaposlenje od 5. novembra srazmerno smanjuje kvotu, fond sati i osnovicu", () => {
