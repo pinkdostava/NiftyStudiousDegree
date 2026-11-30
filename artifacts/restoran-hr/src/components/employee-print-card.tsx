@@ -162,6 +162,7 @@ export function EmployeePrintCard({ employee, includeHistory = false }: { employ
             lines: [
               `Preko računa: ${fmtMoney(item.accountAmount, ws.settings.currency)}${item.accountDate ? ` · ${fmtDate(item.accountDate)}` : ''}`,
               `Akontacija: ${fmtMoney(item.advanceAmount ?? 0, ws.settings.currency)}${item.advanceDate ? ` · ${fmtDate(item.advanceDate)}` : ''}`,
+              `Akontacija za taksi: ${fmtMoney(item.taxiAdvanceAmount ?? 0, ws.settings.currency)}${item.taxiAdvanceDate ? ` · ${fmtDate(item.taxiAdvanceDate)}` : ''}`,
               item.actualCashPaid == null ? 'Stvarno dato na ruke nije uneto.' : `Stvarno dato na ruke: ${fmtMoney(item.actualCashPaid, ws.settings.currency)}${item.actualCashPaidDate ? ` · ${fmtDate(item.actualCashPaidDate)}` : ''}`,
               item.note ? `Napomena: ${item.note}` : '',
             ],

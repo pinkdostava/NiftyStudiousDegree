@@ -53,6 +53,13 @@ export type HourRowPayBreakdown = {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   advanceDate?: string | null;
+  /** Taxi advance already paid; deducted from the remaining cash payout, separate from salary advances. */
+  taxiAdvancePayment: number;
+  /**
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  taxiAdvanceDate: string | null;
   transportRate?: number;
   transportEligibleDays?: number;
   transportAllowance?: number;

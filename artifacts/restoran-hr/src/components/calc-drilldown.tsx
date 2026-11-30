@@ -123,6 +123,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   addMinus('Slobodni dani preko kvote', b.offDayDeduction);
   addMinus('Isplaćeno preko računa', b.bankPayment, b.accountDate ? `Datum uplate: ${fmtDate(b.accountDate)}` : undefined);
   addMinus('Akontacija isplaćena tokom meseca', b.advancePayment, b.advanceDate ? `Datum akontacije: ${fmtDate(b.advanceDate)}` : undefined);
+  addMinus('Akontacija za taksi', b.taxiAdvancePayment, b.taxiAdvanceDate ? `Datum akontacije: ${fmtDate(b.taxiAdvanceDate)}` : undefined);
   if (otherAdjustments < 0) addMinus('Ostale stavke', otherAdjustments);
   if (cashCarryIn < 0) addMinus('Preplata preneta iz prethodnog meseca', cashCarryIn);
 

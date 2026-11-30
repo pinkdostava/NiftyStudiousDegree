@@ -30,6 +30,17 @@ export interface PayrollPayment {
      */
   advanceDate?: string | null;
   /**
+     * Taxi allowance advance, recorded separately and deducted from the remaining cash payout.
+     * @minimum 0
+     */
+  taxiAdvanceAmount?: number;
+  /**
+     * Date the taxi advance was paid.
+     * @nullable
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  taxiAdvanceDate?: string | null;
+  /**
      * @minimum 0
      * @nullable
      */

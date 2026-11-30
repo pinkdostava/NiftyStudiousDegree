@@ -107,7 +107,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
@@ -142,6 +142,9 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.advancePayment ?? 0, run.currency)}
               {row.payBreakdown?.advanceDate && <div className="text-[10px] text-muted-foreground">Datum: {paymentDateLabel(row.payBreakdown.advanceDate)}</div>}
             </td>
+            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.taxiAdvancePayment ?? 0, run.currency)}
+              {row.payBreakdown?.taxiAdvanceDate && <div className="text-[10px] text-muted-foreground">Datum: {paymentDateLabel(row.payBreakdown.taxiAdvanceDate)}</div>}
+            </td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.cashPayment ?? row.estimatedPay, run.currency)}
               <div className="text-[10px] text-muted-foreground">dato {row.payBreakdown?.actualCashPaid == null ? 'nije uneto' : fmtMoney(row.payBreakdown.actualCashPaid, run.currency)}</div>
               {row.payBreakdown?.actualCashPaidDate && <div className="text-[10px] text-muted-foreground">Datum: {paymentDateLabel(row.payBreakdown.actualCashPaidDate)}</div>}
@@ -173,6 +176,7 @@ const payrollComparisonMetrics = [
   { key: 'reckaDeduction', label: 'Recka', unit: 'money' },
   { key: 'bankPayment', label: 'Preko računa', unit: 'money' },
   { key: 'advancePayment', label: 'Akontacija', unit: 'money' },
+  { key: 'taxiAdvancePayment', label: 'Akontacija taksi', unit: 'money' },
   { key: 'actualCashPaid', label: 'Stvarno data gotovina', unit: 'money' },
 ] as const;
 
@@ -588,6 +592,7 @@ export default function PayrollPage() {
   const [calc, setCalc] = useState<HourRow | null>(null);
   const [bankAmounts, setBankAmounts] = useState<Record<string, string>>({});
   const [advanceAmounts, setAdvanceAmounts] = useState<Record<string, string>>({});
+  const [taxiAdvanceAmounts, setTaxiAdvanceAmounts] = useState<Record<string, string>>({});
   const [cashAmounts, setCashAmounts] = useState<Record<string, string>>({});
   const [paymentDates, setPaymentDates] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
@@ -633,8 +638,8 @@ export default function PayrollPage() {
   const paymentFor = (employeeId: string) => payments.find(p => p.employeeId === employeeId);
   const bankFieldKey = (employeeId: string) => `${month}:${employeeId}`;
   const cashFieldKey = (employeeId: string) => `${month}:${employeeId}`;
-  const paymentDateKey = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'actualCashPaidDate') => `${month}:${employeeId}:${field}`;
-  const paymentDateValue = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'actualCashPaidDate', saved?: string | null) =>
+  const paymentDateKey = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'taxiAdvanceDate' | 'actualCashPaidDate') => `${month}:${employeeId}:${field}`;
+  const paymentDateValue = (employeeId: string, field: 'accountDate' | 'advanceDate' | 'taxiAdvanceDate' | 'actualCashPaidDate', saved?: string | null) =>
     paymentDates[paymentDateKey(employeeId, field)] ?? saved?.slice(0, 10) ?? '';
 
   useEffect(() => {
@@ -711,6 +716,7 @@ export default function PayrollPage() {
   const totalBank = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.bankPayment ?? 0), 0) ?? 0;
   const totalCash = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.cashPayment ?? 0), 0) ?? 0;
   const totalAdvance = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.advancePayment ?? 0), 0) ?? 0;
+  const totalTaxiAdvance = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.taxiAdvancePayment ?? 0), 0) ?? 0;
   const totalTransport = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.transportAllowance ?? 0), 0) ?? 0;
   const totalMeal = an.data?.rows.reduce((s, r) => s + (r.payBreakdown?.mealAllowance ?? 0), 0) ?? 0;
   const dailyWageRows = (an.data?.rows ?? []).flatMap(row =>
@@ -739,12 +745,16 @@ export default function PayrollPage() {
     const amount = Number(raw);
     const advanceRaw = advanceAmounts[fieldKey] ?? String(existing?.advanceAmount ?? 0);
     const advanceAmount = Number(advanceRaw);
+    const taxiAdvanceRaw = taxiAdvanceAmounts[fieldKey] ?? String(existing?.taxiAdvanceAmount ?? 0);
+    const taxiAdvanceAmount = Number(taxiAdvanceRaw);
     const cashRaw = cashAmounts[cashFieldKey(row.employeeId)] ?? (existing?.actualCashPaid == null ? '' : String(existing.actualCashPaid));
     const actualCashPaid = cashRaw.trim() === '' ? null : Number(cashRaw);
     const accountDate = paymentDateValue(row.employeeId, 'accountDate', existing?.accountDate);
     const advanceDate = paymentDateValue(row.employeeId, 'advanceDate', existing?.advanceDate);
+    const taxiAdvanceDate = paymentDateValue(row.employeeId, 'taxiAdvanceDate', existing?.taxiAdvanceDate);
     const actualCashPaidDate = paymentDateValue(row.employeeId, 'actualCashPaidDate', existing?.actualCashPaidDate);
     const total = Number(row.payBreakdown?.netPay ?? row.estimatedPay ?? 0);
+    const transportAllowance = Number(row.payBreakdown?.transportAllowance ?? 0);
     if (!Number.isFinite(amount) || amount < 0) {
       toast({ title: 'Unesite važeći iznos isplate preko računa.', variant: 'destructive' });
       return;
@@ -753,8 +763,16 @@ export default function PayrollPage() {
       toast({ title: 'Unesite važeći iznos akontacije.', variant: 'destructive' });
       return;
     }
+    if (!Number.isFinite(taxiAdvanceAmount) || taxiAdvanceAmount < 0) {
+      toast({ title: 'Unesite važeći iznos akontacije za taksi.', variant: 'destructive' });
+      return;
+    }
     if (amount + advanceAmount > total) {
       toast({ title: 'Uplata preko računa i akontacija zajedno ne mogu biti veće od procene nakon odbitka rate pozajmice.', variant: 'destructive' });
+      return;
+    }
+    if (amount + advanceAmount + taxiAdvanceAmount > total + transportAllowance) {
+      toast({ title: 'Uplate i akontacije ne mogu biti veće od procene zarade i taksi prevoza.', variant: 'destructive' });
       return;
     }
     if (actualCashPaid !== null && (!Number.isFinite(actualCashPaid) || actualCashPaid < 0)) {
@@ -763,7 +781,7 @@ export default function PayrollPage() {
     }
     const data: Record<string, unknown> = {
       employeeId: row.employeeId, month, accountAmount: amount, accountDate: accountDate || null,
-      advanceAmount, advanceDate: advanceDate || null, actualCashPaid,
+      advanceAmount, advanceDate: advanceDate || null, taxiAdvanceAmount, taxiAdvanceDate: taxiAdvanceDate || null, actualCashPaid,
       actualCashPaidDate: actualCashPaidDate || null, note: '',
     };
     if (existing) { data.id = existing.id; data.version = existing.version; }
@@ -800,9 +818,10 @@ export default function PayrollPage() {
             <Stat label="Korekcije neto" value={fmtMoney(totalAdj, cur)} />
             <Stat label="Preko računa" value={fmtMoney(totalBank, cur)} />
             <Stat label="Akontacije" value={fmtMoney(totalAdvance, cur)} hint="Isplaćeno tokom meseca; odbija se od preostale isplate." />
+            <Stat label="Akontacije za taksi" value={fmtMoney(totalTaxiAdvance, cur)} hint="Odbijaju se od gotovine za isplatu." />
             <Stat label="Prevoz (odvojeno)" value={fmtMoney(totalTransport, cur)} hint="Podešava se u profilu zaposlenog." />
              <Stat label="Obrok korišćen od firme" value={fmtMoney(totalMeal, cur)} hint="Informativna vrednost, nije isplata." />
-             <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa − akontacija + prevoz + prethodni prenos" />
+              <Stat label="Gotovina za isplatu" value={fmtMoney(totalCash, cur)} hint="Zarada − preko računa − akontacije + prevoz + prethodni prenos" />
           </div>
         <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
           Prenos, isplata ili odbitak slobodnih dana podešava se samo za zaposlene na mesečnoj plati. Kod satnice se primenjuje osnovna mesečna kvota, bez prenosa, isplate ili odbitka.
@@ -815,7 +834,7 @@ export default function PayrollPage() {
             <Stat label="Rate pozajmica po planu" value={fmtMoney(totalLoanDeduction, cur)} />
               {hasMonthlyPayOffDayRows && <Stat label="Isplata neiskorišćenih slobodnih dana" value={fmtMoney(totalOffDayPayout, cur)} />}
               {hasMonthlyPayOffDayRows && <Stat label="Odbitak za višak slobodnih dana" value={fmtMoney(totalOffDayDeduction, cur)} />}
-              <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplate preko računa, akontacije i taksi prevoza" />
+              <Stat label="Neto posle rata" value={fmtMoney(totalNetPay, cur)} hint="Pre uplata, akontacija i taksi prevoza" />
           </div>
            {ws.settings.extraOffDayPolicy === 'unpaid' && hasUnpaidMonthlyOffDayExcess && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Dani preko kvote kod zaposlenih na mesečnoj plati su označeni kao neplaćeni, ali nisu automatski pretvoreni u novčani odbitak. Vlasnik treba da proveri iznos i unese ga kao korekciju.</div>}
            <div className="mb-4">
@@ -846,7 +865,7 @@ export default function PayrollPage() {
                   {payrollRows.length === 0 ? <p className="p-4 text-center text-xs text-muted-foreground">Nema zaposlenih koji odgovaraju pretrazi.</p> : <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
+                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {payrollRows.map((r) => {
@@ -854,16 +873,19 @@ export default function PayrollPage() {
                         const fieldKey = bankFieldKey(r.employeeId);
                         const value = bankAmounts[fieldKey] ?? String(savedPayment?.accountAmount ?? 0);
                         const advanceValue = advanceAmounts[fieldKey] ?? String(savedPayment?.advanceAmount ?? 0);
+                        const taxiAdvanceValue = taxiAdvanceAmounts[fieldKey] ?? String(savedPayment?.taxiAdvanceAmount ?? 0);
                         const cashKey = cashFieldKey(r.employeeId);
                         const cashValue = cashAmounts[cashKey] ?? (savedPayment?.actualCashPaid == null ? '' : String(savedPayment.actualCashPaid));
                         const accountDate = paymentDateValue(r.employeeId, 'accountDate', savedPayment?.accountDate);
                         const advanceDate = paymentDateValue(r.employeeId, 'advanceDate', savedPayment?.advanceDate);
+                        const taxiAdvanceDate = paymentDateValue(r.employeeId, 'taxiAdvanceDate', savedPayment?.taxiAdvanceDate);
                         const actualCashPaidDate = paymentDateValue(r.employeeId, 'actualCashPaidDate', savedPayment?.actualCashPaidDate);
                         const bank = Number(value);
                         const advance = Number(advanceValue);
+                        const taxiAdvance = Number(taxiAdvanceValue);
                         const transport = Number(r.payBreakdown?.transportAllowance ?? 0);
                         const carryIn = Number(r.payBreakdown?.cashCarryIn ?? 0);
-                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) - (Number.isFinite(advance) ? advance : 0) + transport;
+                        const currentBaseCash = Number(r.payBreakdown?.netPay ?? r.estimatedPay ?? 0) - (Number.isFinite(bank) ? bank : 0) - (Number.isFinite(advance) ? advance : 0) + transport - (Number.isFinite(taxiAdvance) ? taxiAdvance : 0);
                         const cashBeforeFloor = currentBaseCash + carryIn;
                         const cashDue = Math.max(0, cashBeforeFloor);
                         const parsedCash = cashValue.trim() === '' ? null : Number(cashValue);
@@ -976,6 +998,16 @@ export default function PayrollPage() {
                                </label>
                              </div>
                           </td>
+                           <td className="px-2 py-2 text-right">
+                              <div className="ml-auto flex min-w-36 flex-col items-end gap-1">
+                                <Input aria-label={`Akontacija za taksi za ${r.name}`} className="h-8 w-32 text-right tnum" type="number" min={0} step="0.01" value={taxiAdvanceValue}
+                                  onChange={e => setTaxiAdvanceAmounts(prev => ({ ...prev, [fieldKey]: e.target.value }))} />
+                                <label className="flex w-32 flex-col gap-0.5 text-left text-[10px] text-muted-foreground">Datum akontacije taksi
+                                  <DateInput aria-label={`Datum akontacije za taksi za ${r.name}`} className="h-8 w-32 px-1.5 text-xs" value={taxiAdvanceDate}
+                                     onChange={value => setPaymentDates(prev => ({ ...prev, [paymentDateKey(r.employeeId, 'taxiAdvanceDate')]: value }))} data-testid={`input-taxi-advance-payment-date-${r.employeeId}`} />
+                                </label>
+                              </div>
+                           </td>
                           <td className="px-2 py-2 text-right tnum font-semibold">
                             {fmtMoney(cashDue, cur)}
                             <div className="text-[10px] font-normal text-muted-foreground">prenos {fmtMoney(carryIn, cur)}</div>

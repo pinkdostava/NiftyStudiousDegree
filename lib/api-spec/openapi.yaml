@@ -922,6 +922,8 @@ components:
         accountDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Date the bank transfer was made."}
         advanceAmount: {type: number, minimum: 0, default: 0, description: "Advance paid during the month, separate from the bank transfer and deducted from the remaining payout."}
         advanceDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Date the advance was paid."}
+        taxiAdvanceAmount: {type: number, minimum: 0, default: 0, description: "Taxi allowance advance, recorded separately and deducted from the remaining cash payout."}
+        taxiAdvanceDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Date the taxi advance was paid."}
         actualCashPaid: {type: ["number", "null"], minimum: 0}
         actualCashPaidDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "Date the actual cash payout was handed over."}
         note: {type: string}
@@ -1251,7 +1253,7 @@ components:
         estimatedPay: {type: ["number", "null"]}
         payBreakdown:
           type: ["object", "null"]
-          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, reckaDeduction, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, advancePayment, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
+          required: [payMode, basePay, hourlyRate, nightPremium, overtimePay, netHoursAdjustment, adjustments, bonus, fine, shortage, reckaDeduction, dailySectorWageTotal, dailySectorWages, loanDeduction, loanDetails, netPay, bankPayment, advancePayment, taxiAdvancePayment, taxiAdvanceDate, cashBaseDue, cashCarryIn, actualCashPaid, cashCarryOut, cashPayment, total]
           properties:
             payMode: {type: string}
             basePay: {type: number}
@@ -1307,6 +1309,8 @@ components:
             accountDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
             advancePayment: {type: number, description: "Advance already paid during the month, separately deducted from the remaining cash payout."}
             advanceDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
+            taxiAdvancePayment: {type: number, description: "Taxi advance already paid; deducted from the remaining cash payout, separate from salary advances."}
+            taxiAdvanceDate: {type: ["string", "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$"}
             transportRate: {type: number}
             transportEligibleDays: {type: integer}
             transportAllowance: {type: number}

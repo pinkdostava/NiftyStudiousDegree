@@ -519,9 +519,10 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const payment = all.find(r => r.kind === "payrollPayments" && r.employeeId === e.id && r.month === month);
     const bankPayment = Number(payment?.accountAmount ?? 0);
     const advancePayment = Number(payment?.advanceAmount ?? 0);
+    const taxiAdvancePayment = Number(payment?.taxiAdvanceAmount ?? 0);
     const salaryTotal = round(base + netHoursAdjustment + sickPaidAmount + nightExtra + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction - sickDayDeduction);
     const netPay = round(Math.max(0, salaryTotal - loanDeduction));
-    const currentCashBaseDue = round(netPay - bankPayment - advancePayment + transportAllowance);
+    const currentCashBaseDue = round(netPay - bankPayment - advancePayment + transportAllowance - taxiAdvancePayment);
     const cashCarryIn = cashCarryForMonth(all, e.id, month);
     const actualCashPaid = payment?.actualCashPaid == null ? null : Number(payment.actualCashPaid);
     // Recompute the current month's payout from current salary, deductions, and transport.
@@ -547,6 +548,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       loanDeduction, loanDetails, netPay,
        bankPayment: round(bankPayment), accountDate: payment?.accountDate ?? null,
        advancePayment: round(advancePayment), advanceDate: payment?.advanceDate ?? null,
+        taxiAdvancePayment: round(taxiAdvancePayment), taxiAdvanceDate: payment?.taxiAdvanceDate ?? null,
        actualCashPaidDate: payment?.actualCashPaidDate ?? null, transportRate: round(transportRate),
       transportEligibleDays, transportAllowance: round(transportAllowance),
       transportEffectiveMonth: transportChange?.effectiveMonth ?? null,
@@ -597,7 +599,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         ? `Dnevnice sektora: ${dailySectorWages.map(item => `${item.departmentName}: ${item.days} dana × ${item.dailyRate} ${rules.currency} = ${item.amount} ${rules.currency} (${item.dates.join(", ")})`).join("; ")}. Dodato uz redovnu zaradu: ${dailySectorWageTotal} ${rules.currency}.`
         : "",
       role === "owner" ? `Pozajmice: planirani odbitak za ${month} je ${loanDeduction} ${rules.currency}; neto zarada nakon rata je ${netPay} ${rules.currency}. Preostali dug prikazan je po ugovorenom planu otplate.` : "",
-       role === "owner" ? `Gotovina: osnovni iznos ${cashBaseDue} ${rules.currency} (neto posle rate − uplata preko računa − akontacija + prevoz) + prenos iz prethodnog meseca ${cashCarryIn} ${rules.currency} = za isplatu ${cashPayment} ${rules.currency}. Obrok korišćen od firme (${mealDays} dana; informativna vrednost ${mealAllowance} ${rules.currency}) nije deo isplate. Stvarno dato na ruke: ${actualCashPaid == null ? "nije uneto" : `${actualCashPaid} ${rules.currency}`}; prenos za sledeći mesec: ${cashCarryOut == null ? "čeka unos stvarne gotovine" : `${cashCarryOut} ${rules.currency}`} (pozitivno = dug zaposlenom, negativno = preplata).` : "",
+       role === "owner" ? `Gotovina: osnovni iznos ${cashBaseDue} ${rules.currency} (neto posle rate − uplata preko računa − obična akontacija + prevoz − akontacija za taksi) + prenos iz prethodnog meseca ${cashCarryIn} ${rules.currency} = za isplatu ${cashPayment} ${rules.currency}. Obrok korišćen od firme (${mealDays} dana; informativna vrednost ${mealAllowance} ${rules.currency}) nije deo isplate. Stvarno dato na ruke: ${actualCashPaid == null ? "nije uneto" : `${actualCashPaid} ${rules.currency}`}; prenos za sledeći mesec: ${cashCarryOut == null ? "čeka unos stvarne gotovine" : `${cashCarryOut} ${rules.currency}`} (pozitivno = dug zaposlenom, negativno = preplata).` : "",
        role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + neto korekcija sati ${round(netHoursAdjustment)} + naknada bolovanja ${sickPaidAmount} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, Recka ${round(reckaDeduction)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
@@ -748,13 +750,13 @@ export function analyticsDateRange(
     let basePay = 0, hoursAdjustment = 0, sickPaidAmount = 0, sickDayDeduction = 0;
     let nightPremium = 0, overtimePremium = 0, transportAllowance = 0, mealAllowance = 0, dailySectorWageTotal = 0;
     let adjustments = 0, bonus = 0, fine = 0, shortage = 0, reckaDeduction = 0, executorDeduction = 0;
-    let offDayPayout = 0, offDayDeduction = 0, loanDeduction = 0, bankPayment = 0, advancePayment = 0;
+    let offDayPayout = 0, offDayDeduction = 0, loanDeduction = 0, bankPayment = 0, advancePayment = 0, taxiAdvancePayment = 0;
     let cashCarryIn = 0, actualCashPaid = 0, hasActualCashPaid = false;
     let transportEligibleDays = 0, mealDays = 0, slavaPaidAmount = 0, sickPaidDays = 0;
     let rateWeightedTotal = 0, rateWeightHours = 0;
     const dailyWageGroups = new Map<string, Data>();
     const loanDetails: Data[] = [];
-    const selectedAccountDates: string[] = [], selectedAdvanceDates: string[] = [], selectedCashDates: string[] = [];
+    const selectedAccountDates: string[] = [], selectedAdvanceDates: string[] = [], selectedTaxiAdvanceDates: string[] = [], selectedCashDates: string[] = [];
     for (const item of monthRowsForEmployee) {
       const b = item.row.payBreakdown as Data | null;
       if (!b) continue;
@@ -839,6 +841,10 @@ export function analyticsDateRange(
         advancePayment += Number(b.advancePayment ?? 0);
         if (dateInPeriod(b.advanceDate)) selectedAdvanceDates.push(String(b.advanceDate));
       }
+      if (dateInPeriod(b.taxiAdvanceDate) || monthIsComplete && !b.taxiAdvanceDate) {
+        taxiAdvancePayment += Number(b.taxiAdvancePayment ?? 0);
+        if (dateInPeriod(b.taxiAdvanceDate)) selectedTaxiAdvanceDates.push(String(b.taxiAdvanceDate));
+      }
       if (b.actualCashPaid != null && (dateInPeriod(b.actualCashPaidDate) || monthIsComplete && !b.actualCashPaidDate)) {
         actualCashPaid += Number(b.actualCashPaid);
         hasActualCashPaid = true;
@@ -855,7 +861,7 @@ export function analyticsDateRange(
     const netHoursAdjustment = round(hoursAdjustment + overtimePay);
     const salaryTotal = round(basePay + netHoursAdjustment + sickPaidAmount - sickDayDeduction + nightPremium + adjustments + dailySectorWageTotal + offDayPayout - offDayDeduction);
     const netPay = round(Math.max(0, salaryTotal - loanDeduction));
-    const cashBaseDue = round(netPay - bankPayment - advancePayment + transportAllowance);
+    const cashBaseDue = round(netPay - bankPayment - advancePayment + transportAllowance - taxiAdvancePayment);
     const cashCarryOutValue = hasActualCashPaid ? round(cashBaseDue + cashCarryIn - actualCashPaid) : null;
     row.estimatedPay = round(salaryTotal);
     row.dailySectorWageTotal = dailySectorWageTotal;
@@ -896,6 +902,8 @@ export function analyticsDateRange(
       accountDate: selectedAccountDates.length === 1 ? selectedAccountDates[0] : null,
       advancePayment: round(advancePayment),
       advanceDate: selectedAdvanceDates.length === 1 ? selectedAdvanceDates[0] : null,
+      taxiAdvancePayment: round(taxiAdvancePayment),
+      taxiAdvanceDate: selectedTaxiAdvanceDates.length === 1 ? selectedTaxiAdvanceDates[0] : null,
       actualCashPaid: hasActualCashPaid ? round(actualCashPaid) : null,
       actualCashPaidDate: selectedCashDates.length === 1 ? selectedCashDates[0] : null,
       cashBaseDue,

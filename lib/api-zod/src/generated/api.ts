@@ -51,6 +51,10 @@ export const getWorkspaceResponsePayrollPaymentsItemAdvanceAmountDefault = 0;
 export const getWorkspaceResponsePayrollPaymentsItemAdvanceAmountMin = 0;
 
 export const getWorkspaceResponsePayrollPaymentsItemAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getWorkspaceResponsePayrollPaymentsItemTaxiAdvanceAmountDefault = 0;
+export const getWorkspaceResponsePayrollPaymentsItemTaxiAdvanceAmountMin = 0;
+
+export const getWorkspaceResponsePayrollPaymentsItemTaxiAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin = 0;
 
 export const getWorkspaceResponsePayrollPaymentsItemActualCashPaidDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
@@ -72,6 +76,7 @@ export const getWorkspaceResponseTransportChangesItemAmountMin = 0;
 
 export const getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownAccountDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownTaxiAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownActualCashPaidDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
@@ -188,6 +193,8 @@ export const GetWorkspaceResponse = zod.object({
   "accountDate": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemAccountDateRegExp).nullish().describe('Date the bank transfer was made.'),
   "advanceAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemAdvanceAmountMin).default(getWorkspaceResponsePayrollPaymentsItemAdvanceAmountDefault).describe('Advance paid during the month, separate from the bank transfer and deducted from the remaining payout.'),
   "advanceDate": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemAdvanceDateRegExp).nullish().describe('Date the advance was paid.'),
+  "taxiAdvanceAmount": zod.number().min(getWorkspaceResponsePayrollPaymentsItemTaxiAdvanceAmountMin).default(getWorkspaceResponsePayrollPaymentsItemTaxiAdvanceAmountDefault).describe('Taxi allowance advance, recorded separately and deducted from the remaining cash payout.'),
+  "taxiAdvanceDate": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemTaxiAdvanceDateRegExp).nullish().describe('Date the taxi advance was paid.'),
   "actualCashPaid": zod.number().min(getWorkspaceResponsePayrollPaymentsItemActualCashPaidMin).nullish(),
   "actualCashPaidDate": zod.string().regex(getWorkspaceResponsePayrollPaymentsItemActualCashPaidDateRegExp).nullish().describe('Date the actual cash payout was handed over.'),
   "note": zod.string(),
@@ -382,6 +389,8 @@ export const GetWorkspaceResponse = zod.object({
   "accountDate": zod.string().regex(getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownAccountDateRegExp).nullish(),
   "advancePayment": zod.number().describe('Advance already paid during the month, separately deducted from the remaining cash payout.'),
   "advanceDate": zod.string().regex(getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownAdvanceDateRegExp).nullish(),
+  "taxiAdvancePayment": zod.number().describe('Taxi advance already paid; deducted from the remaining cash payout, separate from salary advances.'),
+  "taxiAdvanceDate": zod.string().regex(getWorkspaceResponsePayrollRunsItemRowsItemPayBreakdownTaxiAdvanceDateRegExp).nullable(),
   "transportRate": zod.number().optional(),
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
@@ -1385,6 +1394,7 @@ export const GetAnalyticsQueryParams = zod.object({
 
 export const getAnalyticsResponseRowsItemPayBreakdownAccountDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getAnalyticsResponseRowsItemPayBreakdownAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getAnalyticsResponseRowsItemPayBreakdownTaxiAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const getAnalyticsResponseRowsItemPayBreakdownActualCashPaidDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
@@ -1464,6 +1474,8 @@ export const GetAnalyticsResponse = zod.object({
   "accountDate": zod.string().regex(getAnalyticsResponseRowsItemPayBreakdownAccountDateRegExp).nullish(),
   "advancePayment": zod.number().describe('Advance already paid during the month, separately deducted from the remaining cash payout.'),
   "advanceDate": zod.string().regex(getAnalyticsResponseRowsItemPayBreakdownAdvanceDateRegExp).nullish(),
+  "taxiAdvancePayment": zod.number().describe('Taxi advance already paid; deducted from the remaining cash payout, separate from salary advances.'),
+  "taxiAdvanceDate": zod.string().regex(getAnalyticsResponseRowsItemPayBreakdownTaxiAdvanceDateRegExp).nullable(),
   "transportRate": zod.number().optional(),
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),
@@ -1548,6 +1560,7 @@ export const SavePayrollRunBody = zod.object({
 
 export const savePayrollRunResponseRowsItemPayBreakdownAccountDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const savePayrollRunResponseRowsItemPayBreakdownAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const savePayrollRunResponseRowsItemPayBreakdownTaxiAdvanceDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const savePayrollRunResponseRowsItemPayBreakdownActualCashPaidDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
 
@@ -1631,6 +1644,8 @@ export const SavePayrollRunResponse = zod.object({
   "accountDate": zod.string().regex(savePayrollRunResponseRowsItemPayBreakdownAccountDateRegExp).nullish(),
   "advancePayment": zod.number().describe('Advance already paid during the month, separately deducted from the remaining cash payout.'),
   "advanceDate": zod.string().regex(savePayrollRunResponseRowsItemPayBreakdownAdvanceDateRegExp).nullish(),
+  "taxiAdvancePayment": zod.number().describe('Taxi advance already paid; deducted from the remaining cash payout, separate from salary advances.'),
+  "taxiAdvanceDate": zod.string().regex(savePayrollRunResponseRowsItemPayBreakdownTaxiAdvanceDateRegExp).nullable(),
   "transportRate": zod.number().optional(),
   "transportEligibleDays": zod.number().int().optional(),
   "transportAllowance": zod.number().optional(),

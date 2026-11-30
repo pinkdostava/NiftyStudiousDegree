@@ -79,11 +79,13 @@ function payrollFor({
   paymentDates?: {
     accountDate?: string | null;
     advanceDate?: string | null;
+    taxiAdvanceDate?: string | null;
     actualCashPaidDate?: string | null;
   };
   paymentAmounts?: {
     accountAmount: number;
     advanceAmount: number;
+    taxiAdvanceAmount?: number;
     actualCashPaid: number | null;
   };
   adjustmentAmount?: number;
@@ -114,6 +116,7 @@ function payrollFor({
       month,
       accountAmount: paymentAmounts?.accountAmount ?? 0,
       advanceAmount: paymentAmounts?.advanceAmount ?? 0,
+      taxiAdvanceAmount: paymentAmounts?.taxiAdvanceAmount ?? 0,
       actualCashPaid: paymentAmounts?.actualCashPaid ?? null,
       ...paymentDates,
     }] : []),
@@ -389,12 +392,14 @@ test("datumi isplata se pojavljuju u obračunskom snimku", () => {
     paymentDates: {
       accountDate: "2026-10-05",
       advanceDate: "2026-10-15",
+      taxiAdvanceDate: "2026-10-20",
       actualCashPaidDate: "2026-10-31",
     },
   });
 
   assert.equal(pay.accountDate, "2026-10-05");
   assert.equal(pay.advanceDate, "2026-10-15");
+  assert.equal(pay.taxiAdvanceDate, "2026-10-20");
   assert.equal(pay.actualCashPaidDate, "2026-10-31");
 });
 
@@ -454,6 +459,8 @@ test("naknadno uneta cena taksija ulazi u gotovinu i prenos i kada je isplata ve
       month,
       accountAmount: 3_200,
       advanceAmount: 0,
+      taxiAdvanceAmount: 200,
+      taxiAdvanceDate: "2026-10-20",
       actualCashPaid: 0,
       cashBaseDue: 0,
     },
@@ -478,8 +485,30 @@ test("naknadno uneta cena taksija ulazi u gotovinu i prenos i kada je isplata ve
 
   assert.ok(pay);
   assert.equal(pay.transportAllowance, 500);
-  assert.equal(pay.cashPayment, 300);
-  assert.equal(pay.cashCarryOut, 300);
+  assert.equal(pay.taxiAdvancePayment, 200);
+  assert.equal(pay.taxiAdvanceDate, "2026-10-20");
+  assert.equal(pay.cashPayment, 100);
+  assert.equal(pay.cashCarryOut, 100);
+  const dateRangePay = analyticsDateRange(
+    "2026-10-20", "2026-10-20", all, schedule, {
+      nightStart: "22:00",
+      nightEnd: "04:00",
+      legalNightStart: "22:00",
+      legalNightEnd: "06:00",
+      dailyOvertimeHours: 8.5,
+      overtimeMode: "daily",
+      overtimePremiumPercent: 0,
+      nightPremiumPercent: 0,
+      applyLegalPremiumFloor: false,
+      legalNightPremiumFloorPercent: 0,
+      monthlyOffDayQuota: 4,
+      extraOffDayPolicy: "review",
+      mealRate: 0,
+      currency: "RSD",
+    }, "owner", undefined, employee.id,
+  ).rows[0]?.payBreakdown;
+  assert.equal(dateRangePay?.taxiAdvancePayment, 200);
+  assert.equal(dateRangePay?.taxiAdvanceDate, "2026-10-20");
 });
 
 test("mesečna plata: bolovanje ne pravi odbitak, ali se dodatni manjak sati i dalje odbija", () => {

@@ -85,6 +85,8 @@ export const recordSchemas: Record<string, z.ZodTypeAny> = {
   payrollPayments: z.object({ ...base, employeeId: name, month, accountAmount: money, advanceAmount: money.default(0),
     accountDate: z.preprocess(value => value === "" ? null : value, z.union([z.null(), day]).optional()),
     advanceDate: z.preprocess(value => value === "" ? null : value, z.union([z.null(), day]).optional()),
+    taxiAdvanceAmount: money.default(0),
+    taxiAdvanceDate: z.preprocess(value => value === "" ? null : value, z.union([z.null(), day]).optional()),
     actualCashPaid: z.preprocess(value => value === "" ? null : value, z.union([z.null(), money]).optional()),
     actualCashPaidDate: z.preprocess(value => value === "" ? null : value, z.union([z.null(), day]).optional()),
     note: z.string().max(20000).default("") }),

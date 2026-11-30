@@ -314,10 +314,13 @@ router.post("/records/:kind", async (req, res) => {
       if (!Object.hasOwn(req.body, "advanceAmount") && old?.advanceAmount != null) {
         input.advanceAmount = old.advanceAmount;
       }
+      if (!Object.hasOwn(req.body, "taxiAdvanceAmount") && old?.taxiAdvanceAmount != null) {
+        input.taxiAdvanceAmount = old.taxiAdvanceAmount;
+      }
       if (!Object.hasOwn(req.body, "actualCashPaid") && old?.actualCashPaid != null) {
         input.actualCashPaid = old.actualCashPaid;
       }
-      for (const field of ["accountDate", "advanceDate", "actualCashPaidDate"]) {
+      for (const field of ["accountDate", "advanceDate", "taxiAdvanceDate", "actualCashPaidDate"]) {
         if (!Object.hasOwn(req.body, field) && old?.[field] != null) input[field] = old[field];
       }
       const report = analytics(input.month, all, await entries(c), await settings(c), "owner");
@@ -325,11 +328,16 @@ router.post("/records/:kind", async (req, res) => {
       const employeePay = payRow?.estimatedPay ?? 0;
       const netPay = payRow?.payBreakdown?.netPay ?? employeePay;
       const advanceAmount = Number(input.advanceAmount ?? 0);
+      const taxiAdvanceAmount = Number(input.taxiAdvanceAmount ?? 0);
+      const transportAllowance = Number(payRow?.payBreakdown?.transportAllowance ?? 0);
       if (input.accountAmount + advanceAmount > netPay) throw new HrError(400, "Uplata preko računa i akontacija zajedno ne mogu biti veće od procene nakon odbitka rate pozajmice.");
+      if (input.accountAmount + advanceAmount + taxiAdvanceAmount > netPay + transportAllowance) {
+        throw new HrError(400, "Uplate, obična akontacija i akontacija za taksi ne mogu biti veće od ukupne procene zarade i taksi prevoza.");
+      }
       input.cashBaseDue = input.actualCashPaid == null
         ? null
         : Math.round((netPay - input.accountAmount - advanceAmount +
-          Number(payRow?.payBreakdown?.transportAllowance ?? 0) +
+          transportAllowance - taxiAdvanceAmount +
           Number.EPSILON) * 100) / 100;
     }
     if (kind === "documents" && old) input.objectPath = old.objectPath;
