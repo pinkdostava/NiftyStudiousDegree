@@ -592,6 +592,62 @@ test("sektor sa dnevnicom se plaća odvojeno i ne ulazi u sate, noćni rad ili m
   assert.equal(dailyDay?.shortfallHours, 0);
 });
 
+test("dve dnevničke smene u različitim sektorima na isti dan obračunavaju obe dnevnice", () => {
+  const employee = {
+    id: "employee-two-daily-wages",
+    kind: "employees",
+    firstName: "Test",
+    lastName: "Dve dnevnice",
+    departmentId: "department-lozaci",
+    positionId: "",
+    hiredAt: "2026-01-01",
+    status: "active",
+    payMode: "hourly",
+    salary: 0,
+    hourlyRate: 400,
+    monthlyHours: 240,
+  };
+  const lozaciShift = { id: "shift-lozaci", kind: "shiftTypes", category: "work", code: "L", name: "Loženje" };
+  const cleaningShift = { id: "shift-cleaning-daily", kind: "shiftTypes", category: "work", code: "CL", name: "Čišćenje lokala" };
+  const schedule = [
+    { id: "lozaci-same-day", employeeId: employee.id, date: `${month}-01`, shiftTypeId: lozaciShift.id, plannedStart: "03:00", plannedEnd: "07:00" },
+    { id: "cleaning-same-day", employeeId: employee.id, date: `${month}-01`, shiftTypeId: cleaningShift.id, plannedStart: "05:00", plannedEnd: "09:00" },
+  ];
+  const report = analytics(month, [
+    employee,
+    lozaciShift,
+    cleaningShift,
+    { id: "department-regular", kind: "departments", name: "Konobari" },
+    { id: "department-lozaci", kind: "departments", name: "Ložači", dailyRate: 3_500 },
+    { id: "department-cleaning", kind: "departments", name: "Čišćenje lokala", dailyRate: 2_500 },
+  ], schedule, {
+    nightStart: "22:00",
+    nightEnd: "04:00",
+    legalNightStart: "22:00",
+    legalNightEnd: "06:00",
+    dailyOvertimeHours: 8.5,
+    overtimeMode: "daily",
+    overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
+    applyLegalPremiumFloor: false,
+    legalNightPremiumFloorPercent: 0,
+    monthlyOffDayQuota: 4,
+    extraOffDayPolicy: "review",
+    mealRate: 0,
+    currency: "RSD",
+  }, "owner", undefined, employee.id);
+  const row = report.rows[0];
+
+  assert.equal(row?.payBreakdown?.dailySectorWageTotal, 6_000);
+  assert.deepEqual(
+    (row?.payBreakdown?.dailySectorWages ?? []).map(item => item.departmentId).sort(),
+    ["department-cleaning", "department-lozaci"],
+  );
+  assert.equal(row?.estimatedPay, 6_000);
+  assert.equal(row?.actualHours, 0);
+  assert.equal(row?.nightHours, 0);
+});
+
 test("smena nazvana Ložači koristi dnevnicu sektora i kada je uneta u drugi sektor", () => {
   const employee = {
     id: "employee-named-daily-shift",

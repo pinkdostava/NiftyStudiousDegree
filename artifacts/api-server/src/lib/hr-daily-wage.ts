@@ -12,19 +12,29 @@ export function dailyWageDepartmentForEntry(
   dailyWageDepartments: Data[],
   shift?: Data,
 ): Data | null {
-  const assignedDepartmentId = String(entry.departmentId ?? employee.departmentId ?? "");
-  const assignedDepartment = dailyWageDepartments.find(department => String(department.id) === assignedDepartmentId);
+  const entryDepartmentId = String(entry.departmentId ?? "");
+  const employeeDepartment = dailyWageDepartments.find(department =>
+    String(department.id) === String(employee.departmentId ?? ""));
+  const assignedDepartment = entryDepartmentId
+    ? dailyWageDepartments.find(department => String(department.id) === entryDepartmentId)
+    : null;
   if (assignedDepartment) return assignedDepartment;
 
   const shiftName = normalizeName(shift?.name);
   const shiftLabel = `${shiftName} ${normalizeName(shift?.code)}`.trim();
-  return dailyWageDepartments.find(department => {
+  const shiftDepartment = dailyWageDepartments.find(department => {
     const departmentName = normalizeName(department.name);
     const directMatch = shiftName === departmentName || shiftName.startsWith(`${departmentName} `);
     const lozenjeAlias = departmentName === "lozaci" && shiftLabel.includes("loz");
     const cleaningAlias = departmentName === "ciscenje lokala" && shiftLabel.includes("cisc");
     return directMatch || lozenjeAlias || cleaningAlias;
-  }) ?? null;
+  });
+  if (shiftDepartment) return shiftDepartment;
+
+  // Old schedule entries may not store their assigned sector. In that case,
+  // prefer the shift's explicit daily-wage purpose over the employee's primary
+  // sector so two daily-wage shifts on one date can map to different sectors.
+  return entryDepartmentId ? null : employeeDepartment ?? null;
 }
 
 export function dailyWageDepartmentsFrom(all: Data[]) {
