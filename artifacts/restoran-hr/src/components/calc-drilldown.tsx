@@ -89,6 +89,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
 
   const hoursAdjustment = numeric(b.hoursAdjustment);
   const overtimePay = numeric(b.overtimePay ?? (numeric(b.netHoursAdjustment) - hoursAdjustment));
+  const overtimeBasePay = numeric(b.overtimeBasePay);
   const fundDifference = b.payMode?.startsWith('mesečna plata')
     ? fundHoursDifference(row.paidHours, row.monthlyFundHours)
     : null;
@@ -106,7 +107,8 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
 
   if (regularBasePay >= 0) addPlus('Osnovica', regularBasePay);
   else addMinus('Osnovica', regularBasePay);
-  addPlus(`Dodatak za prekovremeni rad · ${fmtHours(row.overtimeHours)}`, overtimePay);
+  addPlus(`Prekovremeni rad · ${fmtHours(row.overtimeHours)}`, overtimeBasePay);
+  addPlus(`Bonus za prekovremeni rad · ${fmtHours(row.overtimeHours)}`, overtimePay);
   addPlus('Naknada bolovanja', b.sickPaidAmount);
   addPlus(`Dodatak za noćni rad · ${fmtHours(row.nightHours)}`, b.nightPremium);
   addPlus('Nagrada', bonus);
@@ -162,7 +164,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
     <div className="space-y-3">
       {row.overtimeHours > 0 && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-          <div className="font-semibold">Prekovremeni rad · {fmtHours(row.overtimeHours)} · dodatak {fmtMoney(overtimePay, currency)}</div>
+          <div className="font-semibold">Prekovremeni rad · {fmtHours(row.overtimeHours)} · ukupno {fmtMoney(overtimeBasePay + overtimePay, currency)}</div>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

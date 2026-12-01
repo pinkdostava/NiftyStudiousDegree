@@ -118,7 +118,7 @@ router.get("/export", async (req, res) => {
   if (req.hr.role === "owner") headers.push(
      "Model zarade", "Plaćeno bolovanje (dani)", `Naknada bolovanja (${rules.currency})`,
      `Osnovica (${rules.currency})`, "Manjak sati prema fondu (sati)", "Manjak sati prema fondu (minuti)", `Odbitak za manjak sati (${rules.currency})`, `Satnica (${rules.currency})`,
-     `Noćni dodatak (${rules.currency})`, `Dodatak za prekovremeni rad (${rules.currency})`,
+     `Noćni dodatak (${rules.currency})`, `Prekovremeni rad (${rules.currency})`, `Dodatak za prekovremeni rad (${rules.currency})`,
     `Nagrada (${rules.currency})`, `Kazna (${rules.currency})`, `Manjak (${rules.currency})`, `Recka (${rules.currency})`,
     "Dnevnički dani po sektorima", "Dnevnice po sektorima", `Dnevnice ukupno (${rules.currency})`,
     `Odbitak rate pozajmice (${rules.currency})`, `Neto zarada posle rate (${rules.currency})`, "Pozajmice po planu",
@@ -150,7 +150,7 @@ router.get("/export", async (req, res) => {
       const fundShortfallDeduction = Math.max(0, -Number(pay?.hoursAdjustment ?? 0));
       row.push(pay?.payMode ?? "", pay?.sickPaidDays ?? 0, pay?.sickPaidAmount ?? 0,
         pay?.basePay ?? "", fundShortfallHours ?? "", fundShortfallHours == null ? "" : hoursToMinutes(fundShortfallHours), fundShortfallDeduction, pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
-        pay?.overtimePay ?? 0,
+        pay?.overtimeBasePay ?? 0, pay?.overtimePay ?? 0,
         pay?.bonus ?? "", pay?.fine ?? "", pay?.shortage ?? "", pay?.reckaDeduction ?? 0,
           (pay?.dailySectorWages ?? []).reduce((sum: number, item: Data) => sum + Number(item.days ?? 0), 0),
           (pay?.dailySectorWages ?? []).map((item: Data) => `${item.departmentName}: ${item.days} dana × ${item.dailyRate} ${rules.currency} = ${item.amount} ${rules.currency}`).join(" | "),

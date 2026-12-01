@@ -1208,7 +1208,9 @@ export type HourRowPayBreakdown = {
   netHoursAdjustment: number;
   hourlyRate: number;
   nightPremium: number;
-  /** Overtime premium above the full monthly salary base; hourly-paid employees receive no overtime premium. */
+  /** Base hourly value of overtime hours added above the full monthly salary base for monthly-paid employees; zero for hourly-paid employees whose hours already include it. */
+  overtimeBasePay?: number;
+  /** Configured overtime bonus above the base hourly value; hourly-paid employees receive no overtime bonus. */
   overtimePay: number;
   adjustments: number;
   bonus: number;

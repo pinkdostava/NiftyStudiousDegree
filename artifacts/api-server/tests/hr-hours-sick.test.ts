@@ -554,6 +554,7 @@ test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () 
     workedDays: 26,
     sickDays: 0,
     overtimePremiumPercent: 9.89,
+    nightPremiumPercent: 10,
     shiftTimes: { 25: { start: "16:30", end: "02:00" } },
   });
 
@@ -561,9 +562,11 @@ test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () 
   assert.equal(row.nightHours, 4);
   assert.equal(row.shortfallHours, 0);
   assert.equal(row.days.find(day => day.scheduleEntryId === "work-26")?.overtimeHours, 1);
+  assert.ok(Math.abs(Number(pay.overtimeBasePay) - (65_000 / 240)) < 0.01);
   assert.ok(Math.abs(Number(pay.overtimePay) - (65_000 / 240 * 0.0989)) < 0.01);
+  assert.ok(Math.abs(Number(pay.nightPremium) - (65_000 / 240 * 4 * 0.10)) < 0.01);
   assert.equal(pay.hoursAdjustment, 0);
-  assert.ok(Math.abs(Number(row.estimatedPay) - (65_000 + 65_000 / 240 * 0.0989)) < 0.01);
+  assert.ok(Math.abs(Number(row.estimatedPay) - (65_000 + 65_000 / 240 * (1 + 0.0989 + 4 * 0.10))) < 0.01);
 });
 
 test("satničarima se plaćaju sati, ali ne i dodaci za prekovremeni ili noćni rad", () => {
@@ -580,6 +583,7 @@ test("satničarima se plaćaju sati, ali ne i dodaci za prekovremeni ili noćni 
   assert.equal(hourly.row.overtimeHours, 1.5);
   assert.equal(hourly.row.nightHours, 6);
   assert.equal(hourly.pay.overtimePay, 0);
+  assert.equal(hourly.pay.overtimeBasePay, 0);
   assert.equal(hourly.pay.nightPremium, 0);
   assert.equal(hourly.row.estimatedPay, 3_800);
 
@@ -600,6 +604,7 @@ test("mesečnim zaposlenima se i dalje obračunavaju dodaci za prekovremeni i no
   });
 
   assert.ok(Number(monthly.pay.overtimePay) > 0);
+  assert.ok(Number(monthly.pay.overtimeBasePay) > 0);
   assert.ok(Number(monthly.pay.nightPremium) > 0);
 });
 

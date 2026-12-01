@@ -126,7 +126,11 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             </td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
               {row.overtimeHours > 0 ? <>
                 {fmtHours(row.overtimeHours)}
-                <div className="text-[10px] font-normal text-muted-foreground">dodatak {fmtMoney(Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
+                <div className="text-[10px] font-normal text-muted-foreground">
+                  {row.payBreakdown?.overtimeBasePay == null
+                    ? `bonus ${fmtMoney(Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}`
+                    : `rad ${fmtMoney(Number(row.payBreakdown.overtimeBasePay), run.currency)} · bonus ${fmtMoney(Number(row.payBreakdown.overtimePay ?? 0), run.currency)}`}
+                </div>
               </> : '—'}
             </td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{payrollShortfallHours(row) > 0 ? fmtHours(payrollShortfallHours(row)) : '—'}</td>
@@ -954,8 +958,8 @@ export default function PayrollPage() {
                           </td>
                            <td className="px-2 py-2 text-right tnum">
                               {r.overtimeHours > 0 ? fmtHours(r.overtimeHours) : '—'}
-                              {r.overtimeHours > 0 && Number(r.payBreakdown?.overtimePay ?? 0) > 0 && <div className="text-[10px] font-normal text-muted-foreground">
-                                dodatak {fmtMoney(r.payBreakdown?.overtimePay, cur)}
+                              {r.overtimeHours > 0 && (Number(r.payBreakdown?.overtimeBasePay ?? 0) > 0 || Number(r.payBreakdown?.overtimePay ?? 0) > 0) && <div className="text-[10px] font-normal text-muted-foreground">
+                                rad {fmtMoney(r.payBreakdown?.overtimeBasePay ?? 0, cur)} · bonus {fmtMoney(r.payBreakdown?.overtimePay, cur)}
                              </div>}
                           </td>
                             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{payrollShortfallHours(r) > 0 ? fmtHours(payrollShortfallHours(r)) : '—'}

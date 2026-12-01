@@ -1264,7 +1264,8 @@ components:
             netHoursAdjustment: {type: number, description: "Internal total of a negative monthly-fund deduction and the overtime premium; displayed in separate plus/minus categories."}
             hourlyRate: {type: number}
             nightPremium: {type: number}
-            overtimePay: {type: number, description: "Overtime premium above the full monthly salary base; hourly-paid employees receive no overtime premium."}
+            overtimeBasePay: {type: number, description: "Base hourly value of overtime hours added above the full monthly salary base for monthly-paid employees; zero for hourly-paid employees whose hours already include it."}
+            overtimePay: {type: number, description: "Configured overtime bonus above the base hourly value; hourly-paid employees receive no overtime bonus."}
             adjustments: {type: number}
             bonus: {type: number}
             fine: {type: number}
