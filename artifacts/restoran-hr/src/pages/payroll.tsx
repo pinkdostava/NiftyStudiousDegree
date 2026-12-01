@@ -14,9 +14,20 @@ import { LoanManager } from '@/components/loan-manager';
 import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { useAnalytics, useHrMutations, useSchedule, useShortageDistribution } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtHours, fmtHoursText, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
+import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtHours, fmtHoursText, fmtMoney, fmtNum, fundHoursDifference, fundHoursDifferenceLabel, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
 
 type OffDayPolicy = 'pending' | 'carry_unused' | 'pay_unused' | 'deduct_excess' | 'reduce_next_month';
+
+function monthlyFundDifference(row: Pick<HourRow, 'paidHours' | 'monthlyFundHours' | 'payBreakdown'>): number | null {
+  if (!row.payBreakdown?.payMode?.startsWith('mesečna plata')) return null;
+  const difference = fundHoursDifference(row.paidHours, row.monthlyFundHours);
+  return difference < 0 ? difference : null;
+}
+
+function payrollShortfallHours(row: Pick<HourRow, 'paidHours' | 'monthlyFundHours' | 'shortfallHours' | 'fundShortfallHours' | 'payBreakdown'>): number {
+  if (!row.payBreakdown?.payMode?.startsWith('mesečna plata')) return Number(row.shortfallHours ?? 0);
+  return Number(row.fundShortfallHours ?? Math.max(0, -fundHoursDifference(row.paidHours, row.monthlyFundHours)));
+}
 
 function paymentDateLabel(date?: string | null) {
   return date ? `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}` : '';
@@ -110,13 +121,15 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
             <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak robe</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.actualHours)}</td>
-            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
+            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}
+              {Number(row.payBreakdown?.nightPremium ?? 0) > 0 && <div className="text-[10px] font-normal text-muted-foreground">dodatak {fmtMoney(Number(row.payBreakdown?.nightPremium ?? 0), run.currency)}</div>}
+            </td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
               {row.overtimeHours > 0 ? <>
                 {fmtHours(row.overtimeHours)}
                 <div className="text-[10px] font-normal text-muted-foreground">dodatak {fmtMoney(Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
               </> : '—'}
             </td>
-            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{row.shortfallHours > 0 ? fmtHours(row.shortfallHours) : '—'}</td>
+            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{payrollShortfallHours(row) > 0 ? fmtHours(payrollShortfallHours(row)) : '—'}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
@@ -180,7 +193,8 @@ const payrollComparisonMetrics = [
 
 function comparisonValue(row: HourRow | undefined, key: typeof payrollComparisonMetrics[number]['key']) {
   if (!row) return null;
-  if (key === 'actualHours' || key === 'overtimeHours' || key === 'shortfallHours' || key === 'estimatedPay') {
+  if (key === 'shortfallHours') return payrollShortfallHours(row);
+  if (key === 'actualHours' || key === 'overtimeHours' || key === 'estimatedPay') {
     return row[key] == null ? null : Number(row[key]);
   }
   const value = row.payBreakdown?.[key];
@@ -892,6 +906,7 @@ export default function PayrollPage() {
                           : Math.round((cashBeforeFloor - parsedCash + Number.EPSILON) * 100) / 100;
                         const offDayDifference = r.offDayQuota - r.offDays;
                         const monthlyPay = r.payBreakdown?.payMode?.startsWith('mesečna plata') === true;
+                        const fundDifference = monthlyFundDifference(r);
                         const employeeDepartmentId = empMap.get(r.employeeId)?.departmentId ?? r.departmentId;
                         const primaryDepartmentHasDailyRate = ws.departments.some(department =>
                           department.id === employeeDepartmentId && Number(department.dailyRate ?? 0) > 0,
@@ -927,21 +942,25 @@ export default function PayrollPage() {
                             <td className="px-4 py-2 font-medium">{r.name}
                               <div><Button size="sm" variant="ghost" className="mt-1 h-6 px-1.5 text-[10px] text-primary" onClick={() => openNewAdjustment(r.employeeId)}
                                 data-testid={`button-add-employee-adjustment-${r.employeeId}`}><Plus className="mr-1 h-3 w-3" />Dodaj stavku obračuna</Button></div>
-                            {r.payBreakdown && <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
+                            {r.payBreakdown && <div className="hidden">
                               {fundDifference != null && <>{fundHoursDifferenceLabel(fundDifference)}: {fmtHours(Math.abs(fundDifference))} · </>}{r.overtimeHours > 0 ? `Prekovremeni rad ${fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown.hourlyRate ?? 0) + Number(r.payBreakdown.overtimePay ?? 0), cur)} · ` : ''}Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Recka {fmtMoney(r.payBreakdown.reckaDeduction ?? 0, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(r.actualHours)}
                             {monthlyPay && <div className="text-[10px] font-normal text-muted-foreground">fond {fmtHours(r.monthlyFundHours)}</div>}
                           </td>
-                          <td className="px-2 py-2 text-right tnum whitespace-nowrap" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtHours(r.nightHours)} / {fmtHours(r.legalNightHours)}</td>
+                          <td className="px-2 py-2 text-right tnum whitespace-nowrap" title={`Interno ${ws.settings.nightStart}–${ws.settings.nightEnd}; referentno ${ws.settings.legalNightStart}–${ws.settings.legalNightEnd}`}>{fmtHours(r.nightHours)} / {fmtHours(r.legalNightHours)}
+                            {Number(r.payBreakdown?.nightPremium ?? 0) > 0 && <div className="text-[10px] font-normal text-muted-foreground">dodatak {fmtMoney(r.payBreakdown?.nightPremium, cur)}</div>}
+                          </td>
                            <td className="px-2 py-2 text-right tnum">
                               {r.overtimeHours > 0 ? fmtHours(r.overtimeHours) : '—'}
-                             {r.overtimeHours > 0 && <div className="text-[10px] font-normal text-muted-foreground">
-                               {fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown?.hourlyRate ?? 0) + Number(r.payBreakdown?.overtimePay ?? 0), cur)}
+                              {r.overtimeHours > 0 && Number(r.payBreakdown?.overtimePay ?? 0) > 0 && <div className="text-[10px] font-normal text-muted-foreground">
+                                dodatak {fmtMoney(r.payBreakdown?.overtimePay, cur)}
                              </div>}
                           </td>
-                           <td className="px-2 py-2 text-right tnum whitespace-nowrap">{r.shortfallHours > 0 ? fmtHours(r.shortfallHours) : '—'}</td>
+                            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{payrollShortfallHours(r) > 0 ? fmtHours(payrollShortfallHours(r)) : '—'}
+                              {Number(r.payBreakdown?.hoursAdjustment ?? 0) < 0 && <div className="text-[10px] font-normal text-muted-foreground">odbitak {fmtMoney(r.payBreakdown?.hoursAdjustment, cur)}</div>}
+                            </td>
                            <td className="min-w-48 px-2 py-2 text-right tnum" title={r.offDayExcess ? `${r.offDayExcess} dana preko kvote` : undefined}>
                              {fmtNum(r.offDays, 0)} / {fmtNum(r.offDayQuota, 0)}{r.offDayExcess > 0 && <span className="ml-1 text-amber-700">(+{r.offDayExcess})</span>}
                               {offDayDifference !== 0 && monthlyPay && !hasDailyWageSector && <div className="mt-1 space-y-1 text-left">

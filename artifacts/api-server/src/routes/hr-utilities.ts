@@ -116,10 +116,9 @@ router.get("/export", async (req, res) => {
   if (req.hr.role === "owner") headers.push("Slava dani");
   headers.push("Preostalo odmora");
   if (req.hr.role === "owner") headers.push(
-    "Model zarade", "Plaćeno bolovanje (dani)", `Naknada bolovanja (${rules.currency})`,
-    `Osnovica (${rules.currency})`, "Manjak/višak prema fondu (sati)", "Manjak/višak prema fondu (minuti)", `Satnica (${rules.currency})`,
-    `Noćni dodatak (${rules.currency})`, `Osnovni deo prekovremenog (informativno) (${rules.currency})`,
-    `Dodatak za prekovremene (${rules.currency})`, `Prekovremeni ukupno (informativno) (${rules.currency})`,
+     "Model zarade", "Plaćeno bolovanje (dani)", `Naknada bolovanja (${rules.currency})`,
+     `Osnovica (${rules.currency})`, "Manjak sati prema fondu (sati)", "Manjak sati prema fondu (minuti)", `Odbitak za manjak sati (${rules.currency})`, `Satnica (${rules.currency})`,
+     `Noćni dodatak (${rules.currency})`, `Dodatak za prekovremeni rad (${rules.currency})`,
     `Nagrada (${rules.currency})`, `Kazna (${rules.currency})`, `Manjak (${rules.currency})`, `Recka (${rules.currency})`,
     "Dnevnički dani po sektorima", "Dnevnice po sektorima", `Dnevnice ukupno (${rules.currency})`,
     `Odbitak rate pozajmice (${rules.currency})`, `Neto zarada posle rate (${rules.currency})`, "Pozajmice po planu",
@@ -144,13 +143,14 @@ router.get("/export", async (req, res) => {
     row.push(r.leaveRemaining ?? "Nije podešeno");
     if (req.hr.role === "owner") {
       const pay = r.payBreakdown;
-      const fundHoursDifference = String(pay?.payMode ?? "").startsWith("mesečna plata")
-        ? Math.round((Number(r.paidHours ?? 0) - Number(r.monthlyFundHours ?? 0) + Number.EPSILON) * 100) / 100
+      const isFixedMonthly = String(pay?.payMode ?? "").startsWith("mesečna plata");
+      const fundShortfallHours = isFixedMonthly
+        ? Number(r.fundShortfallHours ?? Math.max(0, Math.round((Number(r.monthlyFundHours ?? 0) - Number(r.paidHours ?? 0) + Number.EPSILON) * 100) / 100))
         : null;
-      const overtimeBasePay = Number(r.overtimeHours ?? 0) * Number(pay?.hourlyRate ?? 0);
+      const fundShortfallDeduction = Math.max(0, -Number(pay?.hoursAdjustment ?? 0));
       row.push(pay?.payMode ?? "", pay?.sickPaidDays ?? 0, pay?.sickPaidAmount ?? 0,
-        pay?.basePay ?? "", fundHoursDifference ?? "", fundHoursDifference == null ? "" : hoursToMinutes(fundHoursDifference), pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
-        overtimeBasePay, pay?.overtimePay ?? 0, overtimeBasePay + Number(pay?.overtimePay ?? 0),
+        pay?.basePay ?? "", fundShortfallHours ?? "", fundShortfallHours == null ? "" : hoursToMinutes(fundShortfallHours), fundShortfallDeduction, pay?.hourlyRate ?? "", pay?.nightPremium ?? "",
+        pay?.overtimePay ?? 0,
         pay?.bonus ?? "", pay?.fine ?? "", pay?.shortage ?? "", pay?.reckaDeduction ?? 0,
           (pay?.dailySectorWages ?? []).reduce((sum: number, item: Data) => sum + Number(item.days ?? 0), 0),
           (pay?.dailySectorWages ?? []).map((item: Data) => `${item.departmentName}: ${item.days} dana × ${item.dailyRate} ${rules.currency} = ${item.amount} ${rules.currency}`).join(" | "),

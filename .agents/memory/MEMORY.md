@@ -6,7 +6,7 @@
 - [Recka payroll deduction](recka-deduction.md) — use the exact spelling “Recka” without a diacritic; it is a negative payroll adjustment.
 - [Inventory shortage allocation](inventory-shortage-allocation.md) — monthly stock shortages can be scoped to selected sectors and employees, then allocated by worked hours as editable deductions.
 - [Payroll advances](payroll-advances.md) — record employee advances separately from bank transfers and deduct them from the remaining payout.
-- [Net hours adjustment display](net-hours-adjustment-display.md) — show overtime premium and the monthly hours correction as one signed net amount on the payslip.
+- [Net hours adjustment display](net-hours-adjustment-display.md) — show full salary base, overtime/night premiums, and a negative fund deficit once; never pay surplus fund hours separately.
 - [Free-day quota choices](off-day-quota-policy.md) — monthly-pay staff can choose quota handling; hourly staff use the base quota with no transfer or payout controls.
 - [Taxi route inputs](taxi-routing-inputs.md) — restaurant location is Luja Pastera br. 2; employees are in Kragujevac.
 - [Employee start dates](employee-start-dates.md) — all currently existing employee profiles use 2026-01-01 as the hire date.

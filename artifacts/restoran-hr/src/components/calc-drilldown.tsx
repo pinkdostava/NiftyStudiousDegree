@@ -4,7 +4,7 @@ import { Printer } from 'lucide-react';
 import type { HourRow } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { fmtNum, fmtHours, fmtHoursText, fmtMoney, fmtDate, fundHoursDifference, fundHoursDifferenceLabel, monthLabel } from '@/lib/hr';
+import { fmtNum, fmtHours, fmtHoursText, fmtMoney, fmtDate, fundHoursDifference, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
@@ -92,9 +92,9 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const fundDifference = b.payMode?.startsWith('mesečna plata')
     ? fundHoursDifference(row.paidHours, row.monthlyFundHours)
     : null;
-  const fundDifferenceLine = fundDifference == null
-    ? 'Razlika prema fondu'
-    : `${fundHoursDifferenceLabel(fundDifference)} · ${fmtHours(Math.abs(fundDifference))}`;
+  const fundShortfallHours = fundDifference == null
+    ? 0
+    : Number(row.fundShortfallHours ?? Math.max(0, -fundDifference));
   const bonus = Math.max(0, numeric(b.bonus));
   const fine = Math.abs(numeric(b.fine));
   const shortage = Math.abs(numeric(b.shortage));
@@ -102,16 +102,13 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   const executor = Math.abs(numeric(b.executorDeduction));
   const otherAdjustments = numeric(b.adjustments) - (bonus - fine - shortage - reckaDeduction - executor);
   const cashCarryIn = numeric(b.cashCarryIn);
-  const overtimeBasePay = Math.max(0, row.overtimeHours) * numeric(b.hourlyRate);
-  const overtimeTotalPay = overtimeBasePay + overtimePay;
-  const regularBasePay = numeric(b.basePay) - overtimeBasePay;
+  const regularBasePay = numeric(b.basePay);
 
-  if (regularBasePay >= 0) addPlus('Osnovica bez prekovremenog rada', regularBasePay);
-  else addMinus('Osnovica bez prekovremenog rada', regularBasePay);
-  addPlus('Prekovremeni rad', overtimeTotalPay);
-  if (hoursAdjustment > 0) addPlus(fundDifferenceLine, hoursAdjustment);
+  if (regularBasePay >= 0) addPlus('Osnovica', regularBasePay);
+  else addMinus('Osnovica', regularBasePay);
+  addPlus(`Dodatak za prekovremeni rad · ${fmtHours(row.overtimeHours)}`, overtimePay);
   addPlus('Naknada bolovanja', b.sickPaidAmount);
-  addPlus('Noćni rad', b.nightPremium);
+  addPlus(`Dodatak za noćni rad · ${fmtHours(row.nightHours)}`, b.nightPremium);
   addPlus('Nagrada', bonus);
   addPlus('Isplata slobodnih dana', b.offDayPayout);
   (b.dailySectorWages ?? []).forEach(item => addPlus(`Dnevnica · ${item.departmentName}`, item.amount));
@@ -119,9 +116,9 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   if (otherAdjustments > 0) addPlus('Ostale stavke', otherAdjustments);
   if (cashCarryIn > 0) addPlus('Novčani prenos iz prethodnog meseca', cashCarryIn);
 
-  if (hoursAdjustment < 0) addMinus(fundDifferenceLine, hoursAdjustment);
+  if (hoursAdjustment < 0) addMinus(`Manjak sati prema fondu · ${fmtHours(fundShortfallHours)}`, hoursAdjustment);
   addMinus('Bolovanje · umanjenje redovne dnevne vrednosti', b.sickDayDeduction);
-  addMinus('Manjak', shortage);
+  addMinus('Manjak robe', shortage);
   addMinus('Recka', reckaDeduction);
   addMinus('Kazna', fine);
   addMinus('Rate pozajmice', b.loanDeduction);
@@ -165,7 +162,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
     <div className="space-y-3">
       {row.overtimeHours > 0 && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-950">
-          <div className="font-semibold">Prekovremeni rad · {fmtHours(row.overtimeHours)} · {fmtMoney(overtimeTotalPay, currency)}</div>
+          <div className="font-semibold">Prekovremeni rad · {fmtHours(row.overtimeHours)} · dodatak {fmtMoney(overtimePay, currency)}</div>
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -201,6 +198,12 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
   monthlyOffDayQuota?: number;
   adjustments?: StatementAdjustment[];
 }) {
+  const shortfallLabel = showMoney && row?.payBreakdown?.payMode?.startsWith('mesečna plata')
+    ? 'Manjak sati prema fondu'
+    : 'Manjak po dnevnom pragu';
+  const summaryShortfallHours = shortfallLabel === 'Manjak sati prema fondu'
+    ? Number(row?.fundShortfallHours ?? (row ? Math.max(0, -fundHoursDifference(row.paidHours, row.monthlyFundHours)) : 0))
+    : Number(row?.shortfallHours ?? 0);
   const print = () => {
     document.body.classList.add('print-payslip');
     const clean = () => document.body.classList.remove('print-payslip');
@@ -221,13 +224,12 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       <div className="payslip-metrics">
         {[
           ['Planirano sati', fmtHours(row.plannedHours)], ['Odrađeno sati', fmtHours(row.actualHours)],
-          ['Manjak po dnevnom pragu', fmtHours(row.shortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
+          [shortfallLabel, fmtHours(summaryShortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
           ['Prekovremeni sati', fmtHours(row.overtimeHours)], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
            ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
              ? ([
-               ['Fond za mesec', fmtHours(row.monthlyFundHours)],
-               [fundHoursDifferenceLabel(fundHoursDifference(row.paidHours, row.monthlyFundHours)), fmtHours(Math.abs(fundHoursDifference(row.paidHours, row.monthlyFundHours)))],
+                ['Fond za mesec', fmtHours(row.monthlyFundHours)],
              ] as [string, string][])
              : []),
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
@@ -259,11 +261,10 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
               <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {[
                   ['Plan', fmtHours(row.plannedHours)], ['Odrađeno', fmtHours(row.actualHours)], ['Noćno', fmtHours(row.nightHours)],
-                  ['Prekovremeno', fmtHours(row.overtimeHours)], ['Manjak po dnevnom pragu', fmtHours(row.shortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
+                  ['Prekovremeno', fmtHours(row.overtimeHours)], [shortfallLabel, fmtHours(summaryShortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
                    ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
                      ? ([
-                       ['Fond za mesec', fmtHours(row.monthlyFundHours)],
-                       [fundHoursDifferenceLabel(fundHoursDifference(row.paidHours, row.monthlyFundHours)), fmtHours(Math.abs(fundHoursDifference(row.paidHours, row.monthlyFundHours)))],
+                        ['Fond za mesec', fmtHours(row.monthlyFundHours)],
                      ] as [string, string][])
                      : []),
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],

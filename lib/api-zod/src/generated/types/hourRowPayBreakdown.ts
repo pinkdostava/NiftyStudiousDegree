@@ -16,11 +16,13 @@ export type HourRowPayBreakdown = {
   /** Full monthly salary before prorating for dates employed. */
   monthlySalary?: number;
   employmentDaysInMonth?: number;
+  /** Negative deduction for hours below the prorated monthly fund; positive fund differences do not increase pay. */
   hoursAdjustment?: number;
-  /** Signed net payroll adjustment combining monthly hours difference and overtime premium; shown as a single positive or negative line. */
+  /** Internal total of a negative monthly-fund deduction and the overtime premium; displayed in separate plus/minus categories. */
   netHoursAdjustment: number;
   hourlyRate: number;
   nightPremium: number;
+  /** Overtime premium above the full monthly salary base; hourly-paid employees receive no overtime premium. */
   overtimePay: number;
   adjustments: number;
   bonus: number;

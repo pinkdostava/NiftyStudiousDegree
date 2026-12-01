@@ -43,6 +43,6 @@ Privatna HR administracija restorana na srpskom jeziku latinicom, prilagođena r
 - Dodatno planirano vreme je odvojeno od stvarnih sati: povećava plan, ali se ne računa kao odrađeno niti kao prekovremeni rad dok se ne unesu stvarna vremena.
 - Odobreno odsustvo kreira povezane ćelije samo na konfigurisanom skupu radnih dana. Menjati zahtev, ne direktno povezanu ćeliju. Zauzet plan se ne briše automatski.
 - Stvarni sati postoje samo ako su upisana oba stvarna vremena. Pauza se odbija od ukupnog vremena; u nedostatku položaja pauze, noćni minuti se umanjuju srazmerno. Računica koristi lokalno zidno vreme i jasno navodi tu metodologiju.
-- Fiksna plata se ne umanjuje automatski za odsustvo. Vlasnik koristi vidljive korekcije. Satna zarada koristi stvarne sate. Dodatak za prekovremeno ne duplira već plaćenu osnovnu satnicu.
+- Za mesečnu platu puna ugovorena osnovica ostaje zaseban deo obračuna. Manjak prema mesečnom fondu sati odbija se od osnovice; višak fonda se ne isplaćuje samostalno. Prekovremeni i noćni rad prikazuju samo dodatak iznad osnovice; prekovremeni dodatak važi za dnevni prag 8,5 sati nakon prebijanja dnevnog manjka, a satničari nemaju te dodatke.
 - CSV/Excel su izveštaji, JSON je poverljiv prenosivi izvoz za vlasnika, bez automatskog vraćanja podataka.
 - Web auth koristi Clerk cookies, nikada ručne bearer tokene. Razvojni i produkcioni Clerk identiteti su odvojeni.

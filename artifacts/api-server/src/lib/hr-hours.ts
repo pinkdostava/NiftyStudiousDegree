@@ -490,7 +490,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     row.paidHours = round(payrollHours);
     const fundHoursDifference = fixedMonthly ? round(row.paidHours - Number(row.monthlyFundHours ?? 0)) : 0;
     const fundShortfallHours = Math.max(0, -fundHoursDifference);
-    if (fixedMonthly) row.shortfallHours = fundShortfallHours;
+    row.fundShortfallHours = fixedMonthly ? fundShortfallHours : 0;
     const base = fixedMonthly ? salaryAmount * employmentFraction : payrollHours * rate;
     const rawHoursAdjustment = fixedMonthly ? round((payrollHours - proratedMonthlyFundHours) * rate) : 0;
     const hoursAdjustment = fixedMonthly
@@ -507,7 +507,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       internalLegalOverlapHours * overlapPremium +
       legalOnlyHours * legalOnlyPremium
     );
-    // The base hours are already covered by the monthly-vs-plan adjustment or hourly total; overtime adds only the configured premium.
+    // Monthly salary remains the full base; overtime adds only the configured premium. Hourly pay gets no overtime premium.
     const overtimeExtra = fixedMonthly ? payOvertimeHours * rate * (rules.overtimePremiumPercent / 100) : 0;
     const netHoursAdjustment = hoursAdjustment + overtimeExtra;
     const employeeAdjustments = all.filter(r => r.kind === "adjustments" && r.employeeId === e.id && r.month === month);
@@ -582,7 +582,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       fixedMonthly && employmentDaysInMonth < monthLength
         ? `Radni odnos traje ${employmentDaysInMonth}/${monthLength} kalendarskih dana; mesečni fond je srazmerno umanjen na ${row.monthlyFundHours} h, a osnovica na ${round(salaryAmount * employmentFraction)} ${rules.currency}.`
         : "",
-       role === "owner" && fixedMonthly ? `Naknada za bolovanje se obračunava odvojeno od korekcije sati: ${sickPaidDays} dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} = ${sickPaidAmount} ${rules.currency}.` : "",
+        role === "owner" && fixedMonthly ? `Naknada za bolovanje se obračunava odvojeno od manjka prema fondu: ${sickPaidDays} dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency} = ${sickPaidAmount} ${rules.currency}.` : "",
        `Slobodni dani: ${row.offDays} evidentirano; osnovna kvota ${baseOffDayQuota}, primenjena kvota za ${month} ${effectiveQuota}; preko kvote ${row.offDayExcess}.`,
         role === "owner" && offDayPayoutDays > 0
           ? `Isplata za ${offDayPayoutDays} neiskorišćenih slobodnih dana: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_WORK_DAYS} × ${offDayPayoutDays} = ${offDayPayout} ${rules.currency}.`
@@ -708,16 +708,24 @@ export function analyticsDateRange(
     const monthlyFundHours = round(monthRowsForEmployee.reduce((total, item) => {
       const b = item.row.payBreakdown as Data | null;
       if (!String(b?.payMode ?? "").startsWith("mesečna")) return total;
-      const fund = Number(employee?.monthlyHours) > 0 ? Number(employee.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
+      const fund = Number(employee?.monthlyHours) > 0 ? Number(employee?.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
       return total + fund * employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate) / daysInMonth(item.month);
     }, 0));
     const selectedPaidHours = sumDay("paidHours");
     const hasFixedMonthlyPay = monthRowsForEmployee.some(item =>
       String((item.row.payBreakdown as Data | null)?.payMode ?? "").startsWith("mesečna"),
     );
-    const displayedShortfallHours = hasFixedMonthlyPay
-      ? Math.max(0, round(monthlyFundHours - selectedPaidHours))
-      : Math.max(0, -netThresholdHours);
+    const monthlyFundShortfallHours = hasFixedMonthlyPay
+      ? round(monthRowsForEmployee.reduce((total, item) => {
+        const b = item.row.payBreakdown as Data | null;
+        if (!String(b?.payMode ?? "").startsWith("mesečna")) return total;
+        const selectedPaid = (item.row.days ?? []).filter((day: Data) => day.date >= fromDate && day.date <= toDate)
+          .reduce((sum: number, day: Data) => sum + Number(day.paidHours ?? 0), 0);
+        const fund = Number(employee?.monthlyHours) > 0 ? Number(employee?.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
+        const proratedFund = fund * employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate) / daysInMonth(item.month);
+        return total + Math.max(0, proratedFund - selectedPaid);
+      }, 0))
+      : 0;
     const row: Data = {
       ...source,
       plannedHours: sumDay("plannedHours"),
@@ -726,11 +734,12 @@ export function analyticsDateRange(
       nightHours: sumDay("nightHours"),
       legalNightHours: sumDay("legalNightHours"),
       overtimeHours: Math.max(0, netThresholdHours),
-      shortfallHours: displayedShortfallHours,
+      shortfallHours: Math.max(0, -netThresholdHours),
       workDays: workDates.size,
       offDays: offDates.size,
       offDayQuota: Math.round(quota),
       monthlyFundHours,
+      fundShortfallHours: monthlyFundShortfallHours,
       employmentDaysInMonth: monthRowsForEmployee.reduce(
         (total, item) => total + employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate), 0,
       ),

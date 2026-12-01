@@ -14,6 +14,7 @@ export interface HourRow {
   plannedHours: number;
   /** Hours counted for payroll; standard daily shift hours exclude the unpaid 30-minute portion. */
   paidHours: number;
+  /** Net daily-threshold shortfall after daily overtime offset; raw values remain available per day. */
   shortfallHours: number;
   actualHours: number;
   nightHours: number;
@@ -25,6 +26,8 @@ export interface HourRow {
   offDayQuota: number;
   /** Expected monthly hours, prorated for fixed-monthly employees by the number of employment calendar days in the selected period. */
   monthlyFundHours?: number;
+  /** Total negative difference between paid hours and the monthly fund for fixed-monthly employees, summed month by month; zero otherwise. */
+  fundShortfallHours?: number;
   /** Calendar days in the selected period during which the employee was employed. */
   employmentDaysInMonth?: number;
   offDayPaymentEligible?: boolean;

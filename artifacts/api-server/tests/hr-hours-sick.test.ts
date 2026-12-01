@@ -243,7 +243,9 @@ test("izveštaj po intervalu uključuje samo izabrane datume i srazmernu mesečn
   assert.equal(row.actualHours, 17);
   assert.equal(row.paidHours, 16);
   assert.equal(row.sickDays, 0);
-  assert.equal(row.estimatedPay, 4_333.33);
+  assert.equal(row.estimatedPay, 4_193.55);
+  assert.equal(row.shortfallHours, 0);
+  assert.equal(row.fundShortfallHours, 0);
 });
 
 test("izbor celog meseca daje isti obračun kao mesečni izveštaj", () => {
@@ -518,17 +520,23 @@ test("mesečna plata: bolovanje ne pravi odbitak, ali se dodatni manjak sati i d
   assert.equal(pay.sickPaidAmount, 1_500);
   assert.equal(pay.sickDayDeduction, 2_166.67);
   assert.equal(pay.hoursAdjustment, -2_166.67);
+  assert.equal(row.fundShortfallHours, 8);
   assert.equal(row.estimatedPay, 62_166.66);
 });
 
-test("mesečna plata: sati iznad fonda i dalje se plaćaju uz naknadu za bolovanje", () => {
-  const { row, pay } = payrollFor({ workedDays: 26 });
+test("mesečna plata: višak fonda bez dnevnog prekovremenog se ne isplaćuje", () => {
+  const { row, pay, all, schedule, rules } = payrollFor({ workedDays: 26 });
 
   assert.equal(pay.sickPaidDays, 1);
   assert.equal(pay.sickPaidAmount, 1_500);
   assert.equal(pay.sickDayDeduction, 2_166.67);
-  assert.equal(pay.hoursAdjustment, 2_166.67);
-  assert.equal(row.estimatedPay, 66_500);
+  assert.equal(pay.hoursAdjustment, 0);
+  assert.equal(row.shortfallHours, 0);
+  assert.equal(row.estimatedPay, 64_333.33);
+
+  const range = analyticsDateRange(`${month}-01`, `${month}-31`, all, schedule, rules, "owner", undefined, "employee-1").rows[0];
+  assert.equal(range?.payBreakdown?.hoursAdjustment, 0);
+  assert.equal(range?.estimatedPay, 64_333.33);
 });
 
 test("satnica: bolovanje se ne plaća niti ulazi u plaćene sate", () => {
@@ -554,6 +562,8 @@ test("dnevni prag računa 16:30–02:00 kao 1 prekovremeni i 4 noćna sata", () 
   assert.equal(row.shortfallHours, 0);
   assert.equal(row.days.find(day => day.scheduleEntryId === "work-26")?.overtimeHours, 1);
   assert.ok(Math.abs(Number(pay.overtimePay) - (65_000 / 240 * 0.0989)) < 0.01);
+  assert.equal(pay.hoursAdjustment, 0);
+  assert.ok(Math.abs(Number(row.estimatedPay) - (65_000 + 65_000 / 240 * 0.0989)) < 0.01);
 });
 
 test("satničarima se plaćaju sati, ali ne i dodaci za prekovremeni ili noćni rad", () => {
