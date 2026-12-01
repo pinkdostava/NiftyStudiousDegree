@@ -14,17 +14,12 @@ import { LoanManager } from '@/components/loan-manager';
 import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { useAnalytics, useHrMutations, useSchedule, useShortageDistribution } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtHours, fmtHoursText, fmtMoney, fmtNum, fundHoursDifference, fundHoursDifferenceLabel, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
+import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtHours, fmtHoursText, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
 
 type OffDayPolicy = 'pending' | 'carry_unused' | 'pay_unused' | 'deduct_excess' | 'reduce_next_month';
 
 function paymentDateLabel(date?: string | null) {
   return date ? `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}` : '';
-}
-
-function monthlyFundDifference(row: Pick<HourRow, 'paidHours' | 'monthlyFundHours' | 'payBreakdown'>): number | null {
-  if (!row.payBreakdown?.payMode?.startsWith('mesečna plata')) return null;
-  return fundHoursDifference(row.paidHours, row.monthlyFundHours);
 }
 
 function SalaryChangeDialog({ open, onOpenChange, change, month }: {
@@ -112,17 +107,16 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Manjak/višak prema fondu</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak robe</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
               {row.overtimeHours > 0 ? <>
                 {fmtHours(row.overtimeHours)}
-                <div className="text-[10px] font-normal text-muted-foreground">{fmtMoney(Math.max(0, row.overtimeHours) * Number(row.payBreakdown?.hourlyRate ?? 0) + Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
+                <div className="text-[10px] font-normal text-muted-foreground">dodatak {fmtMoney(Number(row.payBreakdown?.overtimePay ?? 0), run.currency)}</div>
               </> : '—'}
             </td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{row.shortfallHours > 0 ? fmtHours(row.shortfallHours) : '—'}</td>
-            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{monthlyFundDifference(row) == null ? '—' : `${fundHoursDifferenceLabel(monthlyFundDifference(row)!)} · ${fmtHours(Math.abs(monthlyFundDifference(row)!))}`}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
@@ -174,8 +168,7 @@ type PayrollRunDraft = {
 const payrollComparisonMetrics = [
   { key: 'actualHours', label: 'Odrađeno sati', unit: 'hours' },
   { key: 'overtimeHours', label: 'Prekovremeni sati', unit: 'hours' },
-  { key: 'shortfallHours', label: 'Manjak do 8,5 h dnevno', unit: 'hours' },
-  { key: 'fundHoursDifference', label: 'Manjak/višak prema fondu', unit: 'hours' },
+  { key: 'shortfallHours', label: 'Manjak sati', unit: 'hours' },
   { key: 'estimatedPay', label: 'Procena zarade', unit: 'money' },
   { key: 'adjustments', label: 'Stavke korekcija', unit: 'money' },
   { key: 'reckaDeduction', label: 'Recka', unit: 'money' },
@@ -187,7 +180,6 @@ const payrollComparisonMetrics = [
 
 function comparisonValue(row: HourRow | undefined, key: typeof payrollComparisonMetrics[number]['key']) {
   if (!row) return null;
-  if (key === 'fundHoursDifference') return monthlyFundDifference(row);
   if (key === 'actualHours' || key === 'overtimeHours' || key === 'shortfallHours' || key === 'estimatedPay') {
     return row[key] == null ? null : Number(row[key]);
   }
@@ -871,7 +863,7 @@ export default function PayrollPage() {
                   {payrollRows.length === 0 ? <p className="p-4 text-center text-xs text-muted-foreground">Nema zaposlenih koji odgovaraju pretrazi.</p> : <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground"><tr>
-                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
+                       <th className="px-4 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noć. int. / ref.</th><th className="px-2 py-2 text-right">Prekov.</th><th className="px-2 py-2 text-right">Manjak sati</th><th className="px-2 py-2 text-right">Slob. / kvota</th><th className="px-2 py-2 text-right">Zarada · rata / neto</th><th className="px-2 py-2 text-right">Prevoz</th><th className="px-2 py-2 text-right">Obrok · info</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina za isplatu</th><th className="px-2 py-2 text-right">Stvarno dato</th><th className="px-2 py-2 text-right">Prenos dalje</th><th className="px-4 py-2" />
                     </tr></thead>
                     <tbody className="divide-y">
                       {payrollRows.map((r) => {
@@ -900,7 +892,6 @@ export default function PayrollPage() {
                           : Math.round((cashBeforeFloor - parsedCash + Number.EPSILON) * 100) / 100;
                         const offDayDifference = r.offDayQuota - r.offDays;
                         const monthlyPay = r.payBreakdown?.payMode?.startsWith('mesečna plata') === true;
-                        const fundDifference = monthlyFundDifference(r);
                         const employeeDepartmentId = empMap.get(r.employeeId)?.departmentId ?? r.departmentId;
                         const primaryDepartmentHasDailyRate = ws.departments.some(department =>
                           department.id === employeeDepartmentId && Number(department.dailyRate ?? 0) > 0,

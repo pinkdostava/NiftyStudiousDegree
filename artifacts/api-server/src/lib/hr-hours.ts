@@ -489,10 +489,12 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
     const payrollHours = payActualHours + paidOffDayHours + employeeSlavaPaidHours + employeeVacationPaidHours + sickPaidHours;
     row.paidHours = round(payrollHours);
     const fundHoursDifference = fixedMonthly ? round(row.paidHours - Number(row.monthlyFundHours ?? 0)) : 0;
+    const fundShortfallHours = Math.max(0, -fundHoursDifference);
+    if (fixedMonthly) row.shortfallHours = fundShortfallHours;
     const base = fixedMonthly ? salaryAmount * employmentFraction : payrollHours * rate;
     const rawHoursAdjustment = fixedMonthly ? round((payrollHours - proratedMonthlyFundHours) * rate) : 0;
     const hoursAdjustment = fixedMonthly
-      ? Math.max(-Math.max(0, salaryAmount), rawHoursAdjustment)
+      ? Math.max(-Math.max(0, salaryAmount * employmentFraction), Math.min(0, rawHoursAdjustment))
       : 0;
     const internalPremium = Number(rules.nightPremiumPercent ?? 0);
     const legalFloor = Number(rules.legalNightPremiumFloorPercent ?? 0);
@@ -568,14 +570,14 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
       `Godišnji odmor: ${employeeVacationDays} dana; ne ulazi u odrađene, noćne ili prekovremene sate.`,
       role === "owner" ? `Slava: ${employeeSlavaDays} dana; ne ulazi u odrađene, noćne ni prekovremene sate.` : "",
       role === "owner" ? `Bolovanje: ${employeeSickDays} dana; ${fixedMonthly ? `${sickPaidDays} plaćenih dana × ${FIXED_MONTHLY_SICK_DAY_PAY} ${rules.currency}/dan = ${sickPaidAmount} ${rules.currency}` : "satnica: neplaćeno"}.` : "",
-        `Dnevni prag je ${rules.dailyOvertimeHours} h: sati preko i ispod praga se sabiraju, a zatim međusobno prebijaju. Prikazuje se i obračunava samo neto prekovremeni rad ili neto manjak. Uneti stvarni početak i kraj imaju prednost nad planom.`,
+        `Dnevni prag je ${rules.dailyOvertimeHours} h: sati preko i ispod praga se sabiraju i međusobno prebijaju za obračun dodatka za prekovremeni rad. Prekovremeni i noćni dodaci su samo uvećanja preko mesečne osnovice. Uneti stvarni početak i kraj imaju prednost nad planom.`,
       `Interni noćni period: ${rules.nightStart}–${rules.nightEnd} = ${row.nightHours} h; referentni period: ${rules.legalNightStart ?? "22:00"}–${rules.legalNightEnd ?? "06:00"} = ${row.legalNightHours} h.`,
-         `Neto rezultat dnevnih odstupanja: prebijeni prekovremeni ${row.overtimeHours} h; prebijeni manjak ${row.shortfallHours} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}. Detalj po danima prikazuje pojedinačna odstupanja.`,
+         `Neto rezultat dnevnih odstupanja: prebijeni prekovremeni ${Math.max(0, netThresholdHours)} h; prebijeni manjak ${Math.max(0, -netThresholdHours)} h${departmentId ? " raspodeljeno po stvarnim satima u izabranom sektoru" : ""}. Detalj po danima prikazuje pojedinačna odstupanja.`,
        fixedMonthly
           ? `Satnica za preračun: mesečna plata ${salaryAmount} ÷ ${FIXED_SALARY_HOUR_BASIS} = ${round(rate)} ${rules.currency}/h; interni obračun koristi mesečni fond i unete smene.`
         : `Satnica je direktno uneta: ${round(rate)} ${rules.currency}/h; mesečna osnovica se ne koristi.`,
       fixedMonthly
-          ? `${fundHoursDifference < 0 ? "Manjak" : fundHoursDifference > 0 ? "Višak" : "Nema razlike"} prema mesečnom fondu: ${Math.abs(fundHoursDifference)} h. Novčani efekat je već uključen u procenu zarade${rawHoursAdjustment < -Math.max(0, salaryAmount) ? " (odbitak je ograničen na visinu mesečne osnovice)" : ""}.`
+          ? `${fundHoursDifference < 0 ? `Manjak prema fondu: ${fundShortfallHours} h` : "Nema manjka prema fondu"}. Odbitak za manjak je uključen u minuse obračuna${rawHoursAdjustment < -Math.max(0, salaryAmount * employmentFraction) ? " (odbitak je ograničen na visinu osnovice za ovaj period)" : ""}; višak fonda se ne isplaćuje zasebno.`
             : `Satni obračun prema unetoj satnici: ${round(base)} ${rules.currency}; za bolovanje i druga odsustva nema satnice.`,
       fixedMonthly && employmentDaysInMonth < monthLength
         ? `Radni odnos traje ${employmentDaysInMonth}/${monthLength} kalendarskih dana; mesečni fond je srazmerno umanjen na ${row.monthlyFundHours} h, a osnovica na ${round(salaryAmount * employmentFraction)} ${rules.currency}.`
@@ -601,7 +603,7 @@ function monthRows(month: string, all: Data[], schedule: Data[], rules: Data, ro
         : "",
       role === "owner" ? `Pozajmice: planirani odbitak za ${month} je ${loanDeduction} ${rules.currency}; neto zarada nakon rata je ${netPay} ${rules.currency}. Preostali dug prikazan je po ugovorenom planu otplate.` : "",
        role === "owner" ? `Gotovina: osnovni iznos ${cashBaseDue} ${rules.currency} (neto posle rate − uplata preko računa − obična akontacija + prevoz − akontacija za taksi) + prenos iz prethodnog meseca ${cashCarryIn} ${rules.currency} = za isplatu ${cashPayment} ${rules.currency}. Obrok korišćen od firme (${mealDays} dana; informativna vrednost ${mealAllowance} ${rules.currency}) nije deo isplate. Stvarno dato na ruke: ${actualCashPaid == null ? "nije uneto" : `${actualCashPaid} ${rules.currency}`}; prenos za sledeći mesec: ${cashCarryOut == null ? "čeka unos stvarne gotovine" : `${cashCarryOut} ${rules.currency}`} (pozitivno = dug zaposlenom, negativno = preplata).` : "",
-       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + novčani efekat manjka/viška prema fondu i dodatak za prekovremeni ${round(netHoursAdjustment)} + naknada bolovanja ${sickPaidAmount} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak ${round(shortage)}, Recka ${round(reckaDeduction)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "mesečna plata korigovana prema ostvarenom fondu sati" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
+       role === "owner" ? `PROCENA, nije zvaničan obračun: osnovica ${round(base)} + dodatak za prekovremeni ${round(overtimeExtra)} + naknada bolovanja ${sickPaidAmount} − manjak sati prema fondu ${round(Math.abs(hoursAdjustment))} − umanjenje redovne vrednosti za bolovanje ${sickDayDeduction} + noćni dodatak ${round(nightExtra)} (${contract?.nightPremiumIncludedInBase ? "već uračunat u osnovnu zaradu po ugovoru" : `interno ${internalPremium}%, referentni minimum ${legalFloor}% primenjen`}) + dodaci/odbitci ${round(adjustments)} + dnevnice po sektorima ${dailySectorWageTotal} + isplata slobodnih dana ${offDayPayout} − odbitak slobodnih dana ${offDayDeduction} = zarada ${row.estimatedPay} ${rules.currency}. Nagrada ${round(bonus)}, kazna ${round(fine)}, manjak robe ${round(shortage)}, Recka ${round(reckaDeduction)}, izvršitelj ${round(executorDeduction)}. Rate pozajmica ${loanDeduction}; neto posle rate ${netPay}. Prevoz: ${transportEligibleDays} taksi vožnji × ${round(transportRate)} ${rules.currency}/vožnja = ${round(transportAllowance)} ${rules.currency}, dodaje se gotovini. Obrok korišćen od firme: ${mealDays} dana, informativna vrednost ${round(mealAllowance)} ${rules.currency}; ne ulazi u zaradu ni isplatu. Preko računa ${round(bankPayment)}; gotovina za isplatu ${cashPayment} (${cashBaseDue} + prenos ${cashCarryIn}). Satnica ${round(rate)}. Model: ${fixedMonthly ? "osnovica mesečne plate; manjak fonda se odbija, višak fonda bez dnevnog prekovremenog se ne isplaćuje" : "satnica × ostvareni sati"}. Nisu uključeni porezi/doprinosi.` : "",
     ].filter(Boolean).join("\n");
     row.days = days;
     return row;
@@ -703,24 +705,32 @@ export function analyticsDateRange(
       const monthLength = new Date(Date.UTC(Number(item.month.slice(0, 4)), Number(item.month.slice(5, 7)), 0)).getUTCDate();
       quota += Number(item.row.offDayQuota ?? 0) * daysIncludedInMonth(item.month, fromDate, toDate) / monthLength;
     }
+    const monthlyFundHours = round(monthRowsForEmployee.reduce((total, item) => {
+      const b = item.row.payBreakdown as Data | null;
+      if (!String(b?.payMode ?? "").startsWith("mesečna")) return total;
+      const fund = Number(employee?.monthlyHours) > 0 ? Number(employee.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
+      return total + fund * employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate) / daysInMonth(item.month);
+    }, 0));
+    const selectedPaidHours = sumDay("paidHours");
+    const hasFixedMonthlyPay = monthRowsForEmployee.some(item =>
+      String((item.row.payBreakdown as Data | null)?.payMode ?? "").startsWith("mesečna"),
+    );
+    const displayedShortfallHours = hasFixedMonthlyPay
+      ? Math.max(0, round(monthlyFundHours - selectedPaidHours))
+      : Math.max(0, -netThresholdHours);
     const row: Data = {
       ...source,
       plannedHours: sumDay("plannedHours"),
-      paidHours: sumDay("paidHours"),
+      paidHours: selectedPaidHours,
       actualHours: sumDay("actualHours"),
       nightHours: sumDay("nightHours"),
       legalNightHours: sumDay("legalNightHours"),
       overtimeHours: Math.max(0, netThresholdHours),
-      shortfallHours: Math.max(0, -netThresholdHours),
+      shortfallHours: displayedShortfallHours,
       workDays: workDates.size,
       offDays: offDates.size,
       offDayQuota: Math.round(quota),
-      monthlyFundHours: round(monthRowsForEmployee.reduce((total, item) => {
-        const b = item.row.payBreakdown as Data | null;
-        if (!String(b?.payMode ?? "").startsWith("mesečna")) return total;
-        const fund = Number(employee?.monthlyHours) > 0 ? Number(employee?.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
-        return total + fund * employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate) / daysInMonth(item.month);
-      }, 0)),
+      monthlyFundHours,
       employmentDaysInMonth: monthRowsForEmployee.reduce(
         (total, item) => total + employedDaysInSelectedMonth(employee ?? {}, item.month, fromDate, toDate), 0,
       ),
@@ -737,7 +747,7 @@ export function analyticsDateRange(
     };
     const latest = monthRowsForEmployee.at(-1)?.row;
     row.leaveRemaining = latest?.leaveRemaining ?? null;
-    row.calculation = `Period ${fromDate}–${toDate}. Obuhvaćeni su samo smenski unosi u ovom intervalu. Prekovremeni i manjak po dnevnom pragu su prebijeni u okviru izabranog perioda. Za mesečnu platu prikazuje se i manjak ili višak plaćenih sati prema srazmernom fondu; njegov novčani efekat je već uključen u procenu zarade. Mesečne korekcije i isplate bez sopstvenog datuma uključuju se samo kada je izabran ceo mesec.`;
+    row.calculation = `Period ${fromDate}–${toDate}. Obuhvaćeni su samo smenski unosi u ovom intervalu. Prekovremeni i manjak po dnevnom pragu su prebijeni u okviru izabranog perioda. Kod mesečne plate prikazuje se manjak sati prema srazmernom fondu i odbija od osnovice; višak fonda se ne isplaćuje zasebno, a prekovremeni i noćni rad donose samo dodatak preko osnovice. Mesečne korekcije i isplate bez sopstvenog datuma uključuju se samo kada je izabran ceo mesec.`;
 
     if (role !== "owner" || !monthRowsForEmployee.some(item => item.row.payBreakdown)) {
       row.payBreakdown = null;
@@ -781,7 +791,8 @@ export function analyticsDateRange(
       if (fixedMonthly) {
         const fundHours = Number(employee?.monthlyHours) > 0 ? Number(employee?.monthlyHours) : FIXED_SALARY_HOUR_BASIS;
         basePay += round(monthlySalary * employmentFraction);
-        hoursAdjustment += round((selectedPaidHours - fundHours * employmentFraction) * rate);
+         const rawHoursAdjustment = round((selectedPaidHours - fundHours * employmentFraction) * rate);
+         hoursAdjustment += Math.max(-monthlySalary * employmentFraction, Math.min(0, rawHoursAdjustment));
       } else {
         basePay += round(selectedPaidHours * rate);
       }
