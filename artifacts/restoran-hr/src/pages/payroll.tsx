@@ -14,12 +14,17 @@ import { LoanManager } from '@/components/loan-manager';
 import { normalizeSearchText, SearchableSelect } from '@/components/searchable-select';
 import { useAnalytics, useHrMutations, useSchedule, useShortageDistribution } from '@/hooks/use-hr';
 import { useToast } from '@/hooks/use-toast';
-import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtHours, fmtHoursText, fmtMoney, fmtNum, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
+import { can, convertPayAmount, currentMonth, errorMessage, fmtDateTime, fmtHours, fmtHoursText, fmtMoney, fmtNum, fundHoursDifference, fundHoursDifferenceLabel, fullName, monthLabel, num, type PayMode } from '@/lib/hr';
 
 type OffDayPolicy = 'pending' | 'carry_unused' | 'pay_unused' | 'deduct_excess' | 'reduce_next_month';
 
 function paymentDateLabel(date?: string | null) {
   return date ? `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}` : '';
+}
+
+function monthlyFundDifference(row: Pick<HourRow, 'paidHours' | 'monthlyFundHours' | 'payBreakdown'>): number | null {
+  if (!row.payBreakdown?.payMode?.startsWith('mesečna plata')) return null;
+  return fundHoursDifference(row.paidHours, row.monthlyFundHours);
 }
 
 function SalaryChangeDialog({ open, onOpenChange, change, month }: {
@@ -107,7 +112,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
       {run && <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground"><tr>
-            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Korekcija sati</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
+            <th className="px-3 py-2 text-left">Zaposleni</th><th className="px-2 py-2 text-right">Odrađeno h</th><th className="px-2 py-2 text-right">Noćni</th><th className="px-2 py-2 text-right">Prekovremeni</th><th className="px-2 py-2 text-right">Manjak do 8,5 h</th><th className="px-2 py-2 text-right">Manjak/višak prema fondu</th><th className="px-2 py-2 text-right">Nagrada</th><th className="px-2 py-2 text-right">Kazna</th><th className="px-2 py-2 text-right">Manjak</th><th className="px-2 py-2 text-right">Recka</th><th className="px-2 py-2 text-right">Izvršitelj</th><th className="px-2 py-2 text-right">Rate pozajmica</th><th className="px-2 py-2 text-right">Taksi prevoz</th><th className="px-2 py-2 text-right">Obrok · informativno</th><th className="px-2 py-2 text-right">Preko računa</th><th className="px-2 py-2 text-right">Akontacija</th><th className="px-2 py-2 text-right">Akontacija taksi</th><th className="px-2 py-2 text-right">Gotovina</th><th className="px-3 py-2 text-right">Procena zarade</th>
           </tr></thead><tbody className="divide-y">{run.rows.map(row => <tr key={row.employeeId}>
             <td className="px-3 py-2">{row.name}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.actualHours)}</td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(row.nightHours)}</td><td className="px-2 py-2 text-right tnum whitespace-nowrap">
@@ -117,7 +122,7 @@ function PayrollRunDialog({ run, onClose }: { run: PayrollRun | null; onClose: (
               </> : '—'}
             </td>
             <td className="px-2 py-2 text-right tnum whitespace-nowrap">{row.shortfallHours > 0 ? fmtHours(row.shortfallHours) : '—'}</td>
-            <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.hoursAdjustment ?? 0, run.currency)}</td>
+            <td className="px-2 py-2 text-right tnum whitespace-nowrap">{monthlyFundDifference(row) == null ? '—' : `${fundHoursDifferenceLabel(monthlyFundDifference(row)!)} · ${fmtHours(Math.abs(monthlyFundDifference(row)!))}`}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.bonus ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.fine ?? 0, run.currency)}</td>
             <td className="px-2 py-2 text-right tnum">{fmtMoney(row.payBreakdown?.shortage ?? 0, run.currency)}</td>
@@ -169,9 +174,9 @@ type PayrollRunDraft = {
 const payrollComparisonMetrics = [
   { key: 'actualHours', label: 'Odrađeno sati', unit: 'hours' },
   { key: 'overtimeHours', label: 'Prekovremeni sati', unit: 'hours' },
-  { key: 'shortfallHours', label: 'Manjak sati', unit: 'hours' },
+  { key: 'shortfallHours', label: 'Manjak do 8,5 h dnevno', unit: 'hours' },
+  { key: 'fundHoursDifference', label: 'Manjak/višak prema fondu', unit: 'hours' },
   { key: 'estimatedPay', label: 'Procena zarade', unit: 'money' },
-  { key: 'netHoursAdjustment', label: 'Neto korekcija sati', unit: 'money' },
   { key: 'adjustments', label: 'Stavke korekcija', unit: 'money' },
   { key: 'reckaDeduction', label: 'Recka', unit: 'money' },
   { key: 'bankPayment', label: 'Preko računa', unit: 'money' },
@@ -182,6 +187,7 @@ const payrollComparisonMetrics = [
 
 function comparisonValue(row: HourRow | undefined, key: typeof payrollComparisonMetrics[number]['key']) {
   if (!row) return null;
+  if (key === 'fundHoursDifference') return monthlyFundDifference(row);
   if (key === 'actualHours' || key === 'overtimeHours' || key === 'shortfallHours' || key === 'estimatedPay') {
     return row[key] == null ? null : Number(row[key]);
   }
@@ -894,6 +900,7 @@ export default function PayrollPage() {
                           : Math.round((cashBeforeFloor - parsedCash + Number.EPSILON) * 100) / 100;
                         const offDayDifference = r.offDayQuota - r.offDays;
                         const monthlyPay = r.payBreakdown?.payMode?.startsWith('mesečna plata') === true;
+                        const fundDifference = monthlyFundDifference(r);
                         const employeeDepartmentId = empMap.get(r.employeeId)?.departmentId ?? r.departmentId;
                         const primaryDepartmentHasDailyRate = ws.departments.some(department =>
                           department.id === employeeDepartmentId && Number(department.dailyRate ?? 0) > 0,
@@ -930,7 +937,7 @@ export default function PayrollPage() {
                               <div><Button size="sm" variant="ghost" className="mt-1 h-6 px-1.5 text-[10px] text-primary" onClick={() => openNewAdjustment(r.employeeId)}
                                 data-testid={`button-add-employee-adjustment-${r.employeeId}`}><Plus className="mr-1 h-3 w-3" />Dodaj stavku obračuna</Button></div>
                             {r.payBreakdown && <div className="mt-0.5 text-[10px] font-normal text-muted-foreground">
-                              Korekcija prema fondu {fmtMoney(r.payBreakdown.hoursAdjustment ?? 0, cur)}{r.overtimeHours > 0 ? ` · Prekovremeni rad ${fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown.hourlyRate ?? 0) + Number(r.payBreakdown.overtimePay ?? 0), cur)}` : ''} · Neto korekcija sati {fmtMoney(r.payBreakdown.netHoursAdjustment ?? 0, cur)} · Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Recka {fmtMoney(r.payBreakdown.reckaDeduction ?? 0, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
+                              {fundDifference != null && <>{fundHoursDifferenceLabel(fundDifference)}: {fmtHours(Math.abs(fundDifference))} · </>}{r.overtimeHours > 0 ? `Prekovremeni rad ${fmtMoney(Math.max(0, r.overtimeHours) * Number(r.payBreakdown.hourlyRate ?? 0) + Number(r.payBreakdown.overtimePay ?? 0), cur)} · ` : ''}Nagrada {fmtMoney(r.payBreakdown.bonus, cur)} · Kazna {fmtMoney(r.payBreakdown.fine, cur)} · Manjak {fmtMoney(r.payBreakdown.shortage, cur)} · Recka {fmtMoney(r.payBreakdown.reckaDeduction ?? 0, cur)} · Izvršitelj {fmtMoney(r.payBreakdown.executorDeduction ?? 0, cur)}
                             </div>}
                           </td>
                           <td className="px-2 py-2 text-right tnum whitespace-nowrap">{fmtHours(r.actualHours)}

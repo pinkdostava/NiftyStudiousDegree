@@ -4,12 +4,12 @@ import { Printer } from 'lucide-react';
 import type { HourRow } from '@workspace/api-client-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { fmtNum, fmtHours, fmtHoursText, fmtMoney, fmtDate, monthLabel } from '@/lib/hr';
+import { fmtNum, fmtHours, fmtHoursText, fmtMoney, fmtDate, fundHoursDifference, fundHoursDifferenceLabel, monthLabel } from '@/lib/hr';
 
 const KEY_LABELS: Record<string, string> = {
   date: 'Datum', department: 'Sektor', code: 'Šifra / odsustvo', shift: 'Smena', shiftType: 'Smena', category: 'Kategorija', planned: 'Plan h', plannedHours: 'Plan h',
   actual: 'Odrađeno h', actualHours: 'Odrađeno h', night: 'Noćno h', nightHours: 'Noćno h', overtime: 'Prekov. h', overtimeHours: 'Prekov. h',
-  shortfallHours: 'Manjak do 8,5 h',
+  shortfallHours: 'Manjak po dnevnom pragu',
   plannedStart: 'Plan od', plannedEnd: 'Plan do', actualStart: 'Stvarno od', actualEnd: 'Stvarno do',
   countedStart: 'Obračun od', countedEnd: 'Obračun do',
   hoursSource: 'Izvor sati', actualEntered: 'Stvarno vreme uneto', taxiRideEligible: 'Taksi vožnja se računa',
@@ -89,6 +89,12 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
 
   const hoursAdjustment = numeric(b.hoursAdjustment);
   const overtimePay = numeric(b.overtimePay ?? (numeric(b.netHoursAdjustment) - hoursAdjustment));
+  const fundDifference = b.payMode?.startsWith('mesečna plata')
+    ? fundHoursDifference(row.paidHours, row.monthlyFundHours)
+    : null;
+  const fundDifferenceLine = fundDifference == null
+    ? 'Razlika prema fondu'
+    : `${fundHoursDifferenceLabel(fundDifference)} · ${fmtHours(Math.abs(fundDifference))}`;
   const bonus = Math.max(0, numeric(b.bonus));
   const fine = Math.abs(numeric(b.fine));
   const shortage = Math.abs(numeric(b.shortage));
@@ -103,7 +109,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   if (regularBasePay >= 0) addPlus('Osnovica bez prekovremenog rada', regularBasePay);
   else addMinus('Osnovica bez prekovremenog rada', regularBasePay);
   addPlus('Prekovremeni rad', overtimeTotalPay);
-  if (hoursAdjustment > 0) addPlus('Korekcija sati prema fondu', hoursAdjustment);
+  if (hoursAdjustment > 0) addPlus(fundDifferenceLine, hoursAdjustment);
   addPlus('Naknada bolovanja', b.sickPaidAmount);
   addPlus('Noćni rad', b.nightPremium);
   addPlus('Nagrada', bonus);
@@ -113,7 +119,7 @@ function MoneyBreakdown({ row, currency, monthlyOffDayQuota }: {
   if (otherAdjustments > 0) addPlus('Ostale stavke', otherAdjustments);
   if (cashCarryIn > 0) addPlus('Novčani prenos iz prethodnog meseca', cashCarryIn);
 
-  if (hoursAdjustment < 0) addMinus('Korekcija sati prema fondu', hoursAdjustment);
+  if (hoursAdjustment < 0) addMinus(fundDifferenceLine, hoursAdjustment);
   addMinus('Bolovanje · umanjenje redovne dnevne vrednosti', b.sickDayDeduction);
   addMinus('Manjak', shortage);
   addMinus('Recka', reckaDeduction);
@@ -215,12 +221,15 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
       <div className="payslip-metrics">
         {[
           ['Planirano sati', fmtHours(row.plannedHours)], ['Odrađeno sati', fmtHours(row.actualHours)],
-          ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
+          ['Manjak po dnevnom pragu', fmtHours(row.shortfallHours)], ['Noćni sati', fmtHours(row.nightHours)],
           ['Prekovremeni sati', fmtHours(row.overtimeHours)], ['Radni dani', row.workDays],
           ['Slobodni dani', row.offDays], ['Kvota slobodnih', row.offDayQuota],
-          ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
-            ? ([['Fond za mesec', fmtHours(row.monthlyFundHours)]] as [string, string][])
-            : []),
+           ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
+             ? ([
+               ['Fond za mesec', fmtHours(row.monthlyFundHours)],
+               [fundHoursDifferenceLabel(fundHoursDifference(row.paidHours, row.monthlyFundHours)), fmtHours(Math.abs(fundHoursDifference(row.paidHours, row.monthlyFundHours)))],
+             ] as [string, string][])
+             : []),
           ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays],
           ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} dana`]] as [string, string][]) : []),
           ['Druga odsustva', row.otherDays], ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],
@@ -250,10 +259,13 @@ export function CalcDialog({ row, onClose, currency, showMoney, period, employee
               <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-2 text-xs">
                 {[
                   ['Plan', fmtHours(row.plannedHours)], ['Odrađeno', fmtHours(row.actualHours)], ['Noćno', fmtHours(row.nightHours)],
-                  ['Prekovremeno', fmtHours(row.overtimeHours)], ['Manjak do 8,5 h', fmtHours(row.shortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
-                  ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
-                    ? ([['Fond za mesec', fmtHours(row.monthlyFundHours)]] as [string, string][])
-                    : []),
+                  ['Prekovremeno', fmtHours(row.overtimeHours)], ['Manjak po dnevnom pragu', fmtHours(row.shortfallHours)], ['Radnih dana', row.workDays], ['Slobodnih', row.offDays],
+                   ...(showMoney && row.payBreakdown?.payMode?.startsWith('mesečna plata')
+                     ? ([
+                       ['Fond za mesec', fmtHours(row.monthlyFundHours)],
+                       [fundHoursDifferenceLabel(fundHoursDifference(row.paidHours, row.monthlyFundHours)), fmtHours(Math.abs(fundHoursDifference(row.paidHours, row.monthlyFundHours)))],
+                     ] as [string, string][])
+                     : []),
                   ['Godišnji', row.vacationDays], ['Bolovanje', row.sickDays], ['Druga odsustva', row.otherDays],
                   ...(showMoney ? ([['Slava', `${fmtNum(row.payBreakdown?.slavaDays ?? row.slavaDays ?? 0, 0)} d`]] as [string, string][]) : []),
                   ['GO preostalo', row.leaveRemaining ?? 'Nije podešeno'],

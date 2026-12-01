@@ -124,6 +124,14 @@ export function fmtHours(value: number | null | undefined): string {
   }
   return `${hoursText} h (${minutes.toLocaleString('sr-Latn-RS', { maximumFractionDigits: 0 })} min)`;
 }
+export function fundHoursDifference(paidHours: number | null | undefined, fundHours: number | null | undefined): number {
+  const difference = Number(paidHours ?? 0) - Number(fundHours ?? 0);
+  return Math.round((difference + Number.EPSILON) * 100) / 100;
+}
+export function fundHoursDifferenceLabel(difference: number): string {
+  if (Math.abs(difference) < 0.005) return 'Fond sati usklađen';
+  return difference < 0 ? 'Manjak prema fondu' : 'Višak prema fondu';
+}
 export function fmtHoursText(text: string): string {
   return text.replace(/(-?\d+(?:[.,]\d+)?)\s+(plaćenih sati|sati|sata|sat|h)\b/gi, (match, raw: string, unit: string) => {
     const value = Number(raw.replace(',', '.'));
