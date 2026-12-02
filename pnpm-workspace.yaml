@@ -66,6 +66,7 @@ overrides:
   '@tailwindcss/oxide>@tailwindcss/oxide-win32-x64-msvc': '-'
   body-parser@^2: 2.4.0
   brace-expansion@^5: ^5.0.12
+  cross-spawn@^7: 7.1.2
   esbuild: 0.28.2
   esbuild>@esbuild/aix-ppc64: '-'
   esbuild>@esbuild/android-arm: '-'
@@ -93,6 +94,7 @@ overrides:
   esbuild>@esbuild/win32-ia32: '-'
   esbuild>@esbuild/win32-x64: '-'
   fast-uri@^3: ^3.1.9
+  fast-xml-parser@^5: 5.12.1
   js-yaml: 4.3.2
   lightningcss>lightningcss-android-arm64: '-'
   lightningcss>lightningcss-darwin-arm64: '-'
@@ -104,8 +106,8 @@ overrides:
   lightningcss>lightningcss-linux-x64-musl: '-'
   lightningcss>lightningcss-win32-arm64-msvc: '-'
   lightningcss>lightningcss-win32-x64-msvc: '-'
-  minimatch@^3: 11.0.1
-  minimatch@^5: 11.0.1
+  minimatch@^3: 11.0.8
+  minimatch@^5: 11.0.8
   postcss-selector-parser@^6: 6.1.5
   proxy-addr@^2: ^2.0.8
   qs@^6: 6.17.1
